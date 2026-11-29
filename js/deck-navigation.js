@@ -87,6 +87,7 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
       if (dialog.open) rollName();
     }
     pick.addEventListener('click', () => openPicker());
+    if (classKey !== 'ESL') addGroupMaker(pick, classKey);
     window.DeckNamePicker = {
       open: openPicker,
       close(content) {
@@ -97,4 +98,67 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
   if (!document.getElementById('stage') && !document.getElementById('app')) {
     document.body.classList.add('deck-game-activity');
   }
+}
+
+function addGroupMaker(pickerButton, className) {
+  const opener = document.createElement('button');
+  opener.type = 'button';
+  opener.className = 'deck-make-groups';
+  opener.textContent = 'Make groups';
+  opener.setAttribute('aria-haspopup', 'dialog');
+  pickerButton.after(opener);
+  opener.addEventListener('keydown', event => event.stopPropagation());
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'deck-name-dialog deck-group-dialog';
+  dialog.setAttribute('aria-labelledby', 'deck-group-title');
+  dialog.innerHTML = `
+    <div class="deck-name-heading"><h2 id="deck-group-title"></h2><button type="button">Close</button></div>
+    <fieldset class="deck-group-sizes"><legend>Students per group</legend></fieldset>
+    <p class="deck-group-status" role="status"></p>
+    <div class="deck-group-results"></div>`;
+  dialog.querySelector('h2').textContent = 'Make groups · ' + className;
+  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('keydown', event => event.stopPropagation());
+  const sizes = dialog.querySelector('fieldset');
+  const status = dialog.querySelector('[role="status"]');
+  const results = dialog.querySelector('.deck-group-results');
+
+  for (const size of [2, 3, 4, 5]) {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.textContent = size;
+    choice.setAttribute('aria-label', size + ' students per group');
+    choice.setAttribute('aria-pressed', 'false');
+    if (size === 2) choice.autofocus = true;
+    sizes.append(choice);
+    choice.addEventListener('click', async () => {
+      try {
+        await import('/tools/name-randomiser.js');
+      } catch {
+        status.textContent = 'Could not load the roster. Select a group size to try again.';
+        return;
+      }
+      const groups = window.SylCornerTools.makeGroups(className, size);
+      for (const button of sizes.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button === choice));
+      }
+      results.replaceChildren(...groups.map((names, index) => {
+        const card = document.createElement('section');
+        const heading = document.createElement('h3');
+        heading.textContent = 'Group ' + (index + 1);
+        const list = document.createElement('ul');
+        for (const name of names) {
+          const item = document.createElement('li');
+          item.textContent = name;
+          list.append(item);
+        }
+        card.append(heading, list);
+        return card;
+      }));
+      status.textContent = groups.length + ' groups. Select a size again to reshuffle.';
+    });
+  }
+  document.body.append(dialog);
+  opener.addEventListener('click', () => dialog.showModal());
 }

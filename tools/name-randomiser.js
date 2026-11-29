@@ -1,13 +1,27 @@
 window.SylCornerTools = window.SylCornerTools || {};
+const classRosters = {
+  '6LVA': ['Arielle', 'Mathys', 'Ferdinand', 'Victor', 'Hugo', 'Louise', 'Siara Nais', 'Kerry', 'Alma', 'Philippine', 'Charlotte'],
+  '6SI': ['Matteo', 'Amine', 'Leo', 'Henry', 'Eva', 'Elise', 'Julie', 'Valentine', 'Charlotte', 'Theodore', 'Elyana', 'Andreas', 'Sidonie', 'Noemie', 'Sarah', 'Elanor', 'Alex', 'Milan', 'Hugo', 'Louenn', 'Emma', 'Lea', 'Giuila', 'Xavier'],
+  '5SI': ['Karl', 'Selene', 'Rayhane', 'Valentina', 'Elliott', 'Ayumi', 'Jeanne', 'Adelie', 'Louise', 'Halvyse', 'Manon', 'Leina', 'Christian', 'Keo', 'Arsene', 'Deesha', 'Amelia', 'Alexis', 'Leo', 'Octave', 'Victoria', 'Jade', 'Mengxi'],
+  'ESL': ['Come', 'Elia', 'Emilien', 'Emma']
+};
+
+window.SylCornerTools.makeGroups = function makeGroups(className, size) {
+  const names = [...classRosters[className]];
+  for (let i = names.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [names[i], names[j]] = [names[j], names[i]];
+  }
+  const groups = [];
+  for (let start = 0; start < names.length; start += size) {
+    groups.push(names.slice(start, start + size));
+  }
+  return groups;
+};
+
 window.SylCornerTools.createNameRandomiser = function createNameRandomiser(root, { className, onSelect } = {}) {
-  const initialRosters = {
-    '6LVA': ['Arielle', 'Mathys', 'Ferdinand', 'Victor', 'Hugo', 'Louise', 'Siara Nais', 'Kerry', 'Alma', 'Philippine', 'Charlotte'],
-    '6SI': ['Matteo', 'Amine', 'Leo', 'Henry', 'Eva', 'Elise', 'Julie', 'Valentine', 'Charlotte', 'Theodore', 'Elyana', 'Andreas', 'Sidonie', 'Noemie', 'Sarah', 'Elanor', 'Alex', 'Milan', 'Hugo', 'Louenn', 'Emma', 'Lea', 'Giuila', 'Xavier'],
-    '5SI': ['Karl', 'Selene', 'Rayhane', 'Valentina', 'Elliott', 'Ayumi', 'Jeanne', 'Adelie', 'Louise', 'Halvyse', 'Manon', 'Leina', 'Christian', 'Keo', 'Arsene', 'Deesha', 'Amelia', 'Alexis', 'Leo', 'Octave', 'Victoria', 'Jade', 'Mengxi'],
-    'ESL': ['Come', 'Elia', 'Emilien', 'Emma']
-  };
   const modeStorageKey = 'syls-corner-name-randomiser-mode';
-  const rosters = Object.fromEntries(Object.entries(initialRosters).map(([className, names]) => [className, [...names]]));
+  const rosters = Object.fromEntries(Object.entries(classRosters).map(([className, names]) => [className, [...names]]));
   let selectedClass = '';
   let rolling = false;
   let mode = 'keep';
@@ -111,7 +125,7 @@ window.SylCornerTools.createNameRandomiser = function createNameRandomiser(root,
         if (names.length) {
           status.textContent = `${chosenName} selected. ${names.length} left in this round.`;
         } else {
-          names.push(...initialRosters[selectedClass]);
+          names.push(...classRosters[selectedClass]);
           status.textContent = 'Everyone has had a turn. A new round is ready.';
         }
       } else {
