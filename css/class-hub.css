@@ -21,8 +21,8 @@ main { flex: 1; }
 .classes { padding: 28px 24px 38px; }
 .tabs { max-width: 1220px; margin: auto; }
 .chooser-label { margin: 0 0 12px; font-size: 13px; color: var(--deck-muted); }
-.tab-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.tab[data-class="ESL"] { flex-direction: column; align-items: flex-start; gap: 5px; }
+.tab-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.tab[data-class^="ESLC"] { flex-direction: column; align-items: flex-start; gap: 5px; }
 .tab {
   display: flex;
   align-items: center;

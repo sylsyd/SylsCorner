@@ -1,4 +1,6 @@
-const classes = ['6LVA', '6SI', '5SI', 'ESL'];
+(async function () {
+const { ESL_CLASSES, rememberEslClass, withEslClass, applyEslContext } = await import('/js/esl-context.js');
+const classes = ['6LVA', '6SI', '5SI', 'ESLC5', 'ESLC4'];
 const classUnits = {
   '6LVA': {
     theme: 'legends', title: 'Irish Legends', subtitle: 'Ireland, its stories, and the making of a hero.',
@@ -12,12 +14,13 @@ const classUnits = {
     theme: 'amc', title: 'A Monster Calls', subtitle: 'Three stories, one truth, and a monster at the window.',
     image: '/lessons/5si/unit-2/assets/resources/0a6912665f9149b7.webp', previous: 'Short Stories'
   },
-  'ESL': {
-    label: 'ESL Support', theme: 'esl', title: "Let's Talk",
+  'ESLC5': {
+    label: 'ESLC5', theme: 'esl', title: "Let's Talk",
     subtitle: 'Build confidence in speaking, asking questions and sharing your ideas.',
-    image: '/lessons/esl-support/unit-1/assets/park.webp', path: 'esl-support', unit: 1
+    image: '/lessons/esl-support/assets/lesson-1.webp', path: 'esl-support', unit: 1
   }
 };
+classUnits.ESLC4 = { ...classUnits.ESLC5, label: 'ESLC4' };
 const panels = document.getElementById('panels');
 const tabs = [...document.querySelectorAll('.tab')];
 
@@ -29,19 +32,19 @@ panels.innerHTML = classes.map((className, index) => {
   <section class="panel" id="panel-${className}" role="tabpanel" aria-labelledby="tab-${className}" ${index ? 'hidden' : ''}>
     <div class="class-heading"><h1>${unit.label || className} classroom</h1></div>
     <div class="hub-destinations">
-      <a class="unit-cover" href="${base}unit-${currentUnit}/">
+      <a class="unit-cover" href="${withEslClass(base + 'unit-' + currentUnit + '/', className)}">
         <img src="${unit.image}" alt="" fetchpriority="high">
         <div class="unit-cover-copy"><p class="hub-eyebrow">Current unit · Unit ${currentUnit}</p><h2>${unit.title}</h2>
           <p>${unit.subtitle}</p><span class="hub-action">Explore the unit <span aria-hidden="true">→</span></span>
         </div>
       </a>
       <div class="hub-secondary">
-        ${className === 'ESL' ? `
-        <a class="hub-destination" href="${base}unit-1/week-1/">
-          <p class="hub-eyebrow">Week 1</p><h2>Speaking &amp; communication</h2><p>Personal introductions, questions, descriptions and opinions.</p>
+        ${ESL_CLASSES.includes(className) ? `
+        <a class="hub-destination" href="${withEslClass(base + 'unit-1/', className)}">
+          <p class="hub-eyebrow">Unit 1</p><h2>Speaking &amp; communication</h2><p>Personal introductions, questions, descriptions and opinions.</p>
           <span class="hub-action">Browse lessons <span aria-hidden="true">→</span></span>
         </a>
-        <a class="hub-destination" href="${base}unit-1/week-1/lesson-1/">
+        <a class="hub-destination" href="${withEslClass(base + 'unit-1/lesson-1/', className)}">
           <p class="hub-eyebrow">Lesson 1</p><h2>Let's Talk</h2><p>Open the first speaking-support activity.</p>
           <span class="hub-action">Open activity <span aria-hidden="true">→</span></span>
         </a>` : `
@@ -67,6 +70,7 @@ function select(tab, persist = true) {
     panel.hidden = !selected;
   });
   document.body.dataset.deckTheme = classUnits[tab.dataset.class].theme;
+  rememberEslClass(tab.dataset.class);
   if (persist) {
     try {
       localStorage.setItem('syls-corner-class', tab.dataset.class);
@@ -92,7 +96,10 @@ tabs.forEach((tab, index) => {
 const requested = new URLSearchParams(location.search).get('class');
 let saved;
 try { saved = localStorage.getItem('syls-corner-class'); } catch {}
-const migrations = { '6ABCD': '6LVA', '6H': '6SI', '5EFG': '5SI' };
-const initial = requested || migrations[saved] || saved;
+const migrations = { '6ABCD': '6LVA', '6H': '6SI', '5EFG': '5SI', 'ESL': 'ESLC5' };
+const initial = migrations[requested] || requested || migrations[saved] || saved;
 select(tabs.find(tab => tab.dataset.class === initial) || tabs[0], false);
+applyEslContext();
 document.getElementById('year').textContent = new Date().getFullYear();
+
+})();

@@ -3,11 +3,12 @@ const classRosters = {
   '6LVA': ['Arielle', 'Mathys', 'Ferdinand', 'Victor', 'Hugo', 'Louise', 'Siara Nais', 'Kerry', 'Alma', 'Philippine', 'Charlotte', 'Jules'],
   '6SI': ['Matteo', 'Amine', 'Leo', 'Henry', 'Eva', 'Elise', 'Julie', 'Valentine', 'Charlotte', 'Theodore', 'Elyana', 'Andreas', 'Sidonie', 'Noemie', 'Sarah', 'Elanor', 'Alex', 'Milan', 'Hugo', 'Louenn', 'Emma', 'Lea', 'Giuila', 'Xavier'],
   '5SI': ['Karl', 'Selene', 'Rayhane', 'Valentina', 'Elliott', 'Ayumi', 'Jeanne', 'Adelie', 'Louise', 'Halvyse', 'Manon', 'Leina', 'Christian', 'Keo', 'Arsene', 'Deesha', 'Amelia', 'Alexis', 'Leo', 'Octave', 'Victoria', 'Jade', 'Mengxi'],
-  'ESL': ['Come', 'Elia', 'Emilien', 'Emma']
+  'ESLC5': ['Come', 'Elia', 'Emilien', 'Emma'],
+  'ESLC4': ['Guilhem', 'Amir', 'Camille', 'Eloi', 'Romain', 'Paul', 'Celestine', 'Zelie', 'Daphne']
 };
 
 window.SylCornerTools.makeGroups = function makeGroups(className, size) {
-  const names = [...classRosters[className]];
+  const names = [...classRosters[className === 'ESL' ? 'ESLC5' : className]];
   for (let i = names.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [names[i], names[j]] = [names[j], names[i]];
@@ -20,6 +21,7 @@ window.SylCornerTools.makeGroups = function makeGroups(className, size) {
 };
 
 window.SylCornerTools.createNameRandomiser = function createNameRandomiser(root, { className, onSelect } = {}) {
+  if (className === 'ESL') className = 'ESLC5';
   const modeStorageKey = 'syls-corner-name-randomiser-mode';
   const rosters = Object.fromEntries(Object.entries(classRosters).map(([className, names]) => [className, [...names]]));
   let selectedClass = '';

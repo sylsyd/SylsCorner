@@ -1,5 +1,7 @@
+(async function () {
+const { ESL_CLASSES, resolveEslClass, applyEslContext } = await import('/js/esl-context.js');
+applyEslContext();
 for (const select of document.querySelectorAll('[data-deck-switch]')) {
-  if (!select.querySelector('option[value="ESL"]')) select.add(new Option('ESL Support', 'ESL'));
   select.addEventListener('change', () => {
     location.href = '/classes.html?class=' + encodeURIComponent(select.value);
   });
@@ -13,10 +15,10 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
     '5si': { title: 'A Monster Calls', theme: 'amc' },
     '6si': { title: 'Holes', theme: 'holes' },
     '6lva': { title: 'Irish Legends', theme: 'legends' },
-    'esl-support': { title: 'Speaking support', theme: 'esl', label: 'ESL Support' }
+    'esl-support': { title: 'Speaking support', theme: 'esl', label: resolveEslClass() }
   };
   const active = units[classId];
-  const classKey = classId === 'esl-support' ? 'ESL' : classId.toUpperCase();
+  const classKey = classId === 'esl-support' ? resolveEslClass() : classId.toUpperCase();
   document.body.dataset.deckTheme = active.theme;
   document.body.classList.add('deck-navigation-ready');
   const nav = document.createElement('nav');
@@ -29,8 +31,8 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
   const select = document.createElement('select');
   select.className = 'deck-class-select';
   select.setAttribute('aria-label', 'Switch class');
-  for (const className of ['6LVA', '6SI', '5SI', 'ESL']) {
-    const option = new Option(className === 'ESL' ? 'ESL Support' : className, className);
+  for (const className of ['6LVA', '6SI', '5SI', 'ESLC5', 'ESLC4']) {
+    const option = new Option(className, className);
     option.selected = className === classKey;
     select.append(option);
   }
@@ -43,6 +45,7 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
   all.textContent = 'All classes';
   nav.append(back, label, select, all);
   document.body.prepend(nav);
+  applyEslContext(classKey);
   const hasSlides = document.querySelector('.slide') || (['6lva', 'esl-support'].includes(classId) && document.querySelector('main#stage'));
   if (hasSlides && typeof window.HTMLDialogElement?.prototype.showModal === 'function') {
     const pick = document.createElement('button');
@@ -87,7 +90,7 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
       if (dialog.open) rollName();
     }
     pick.addEventListener('click', () => openPicker());
-    if (classKey !== 'ESL') addGroupMaker(pick, classKey);
+    if (!ESL_CLASSES.includes(classKey)) addGroupMaker(pick, classKey);
     window.DeckNamePicker = {
       open: openPicker,
       close(content) {
@@ -162,3 +165,5 @@ function addGroupMaker(pickerButton, className) {
   document.body.append(dialog);
   opener.addEventListener('click', () => dialog.showModal());
 }
+
+})();

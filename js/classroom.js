@@ -1,4 +1,6 @@
-const validClasses = new Set(['6LVA', '6SI', '5SI', 'ESL']);
+(async function () {
+const { rememberEslClass, withEslClass, applyEslContext } = await import('/js/esl-context.js');
+const validClasses = new Set(['6LVA', '6SI', '5SI', 'ESLC5', 'ESLC4']);
 const destinations = {
   lessons: { label: 'Lessons', symbol: '≋', description: 'Lesson activities and learning materials will appear here.', emptyTitle: 'Lessons are on their way.', emptyCopy: 'This class does not have lesson materials posted yet.' },
   resources: { label: 'Resources', symbol: '◇', description: 'Extra materials, useful links and class activities.', emptyTitle: 'Resources are on their way.', emptyCopy: 'This class does not have extra resources posted yet.' }
@@ -16,11 +18,14 @@ const games = {
   ]
 };
 const lessonItems = {
-  'ESL': [{ title: "Let's Talk", copy: 'Unit 1 · First speaking-support lesson.', href: '/lessons/esl-support/unit-1/lesson-1/', theme: 'first-week' }],
+  'ESLC5': [{ title: "Let's Talk", copy: 'Unit 1 · First speaking-support lesson.', href: '/lessons/esl-support/unit-1/lesson-1/', theme: 'first-week' }],
   '6LVA': [{ title: 'Junior Detective', copy: 'Week 2 · Intro Unit reading resource.', href: '/lessons/6lva/unit-1/week-2/intro-unit/juniordetective.pdf', theme: 'junior-detective' }]
 };
+lessonItems.ESLC4 = lessonItems.ESLC5;
 const params = new URLSearchParams(window.location.search);
-const className = validClasses.has(params.get('class')) ? params.get('class') : '6LVA';
+const requestedClass = params.get('class') === 'ESL' ? 'ESLC5' : params.get('class');
+const className = validClasses.has(requestedClass) ? requestedClass : '6LVA';
+rememberEslClass(className);
 const section = destinations[params.get('section')] ? params.get('section') : 'lessons';
 const page = destinations[section];
 const itemList = section === 'lessons' ? lessonItems[className] : games[className];
@@ -43,10 +48,13 @@ if (itemList) {
   document.getElementById('games-title').textContent = itemList.length === 1 ? itemList[0].title : `${className} ${page.label.toLowerCase()}`;
   document.getElementById('games-copy').textContent = itemList.length === 1 ? itemList[0].copy : `Choose a ${section === 'lessons' ? 'lesson' : 'game'} to open in a new tab.`;
   document.getElementById('games-list').innerHTML = itemList.map(game => `
-    <a class="game-card-link" href="${game.href}" target="_blank" rel="noopener">
+    <a class="game-card-link" href="${withEslClass(game.href, className)}" target="_blank" rel="noopener">
       <span class="game-preview game-preview--${game.theme}" aria-hidden="true">✦</span>
       <span class="game-link-copy"><span class="game-link-label">${section === 'lessons' ? 'Open lesson' : 'Open game'}</span><span>${game.title}</span></span>
       <span class="game-arrow" aria-hidden="true">→</span>
     </a>
   `).join('');
 }
+
+applyEslContext();
+})();
