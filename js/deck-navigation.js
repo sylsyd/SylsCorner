@@ -90,7 +90,7 @@ if (path && back && (path[3] || path[1] === 'esl-support')) {
       if (dialog.open) rollName();
     }
     pick.addEventListener('click', () => openPicker());
-    if (!ESL_CLASSES.includes(classKey)) addGroupMaker(pick, classKey);
+    if (!ESL_CLASSES.includes(classKey) || classKey === 'ESLC4') addGroupMaker(pick, classKey);
     window.DeckNamePicker = {
       open: openPicker,
       close(content) {
