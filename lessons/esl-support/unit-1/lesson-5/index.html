@@ -298,6 +298,15 @@ body:has([data-tab="6"][aria-current=true]) {--chapter-photo:var(--spare-photo);
   .vt {grid-template-columns:repeat(3,minmax(0,1fr))}
   .vt .tile {overflow-wrap:anywhere}
 }
+
+/* Additional drama choices keep the existing board readable instead of squeezing the tabs. */
+#tabs {display:flex;overflow-x:auto;scrollbar-width:thin}
+#tabs .tab {flex:0 0 auto;min-width:115px;max-width:190px}
+#stage .wrap,#stage .grid2 > *,#stage .grid3 > * {min-width:0}
+body:has(#tabs .tab:is([data-tab="5"],[data-tab="6"],[data-tab="7"])[aria-current="true"]) #stage h1 {font-size:1.6em;line-height:1.12}
+#stage p {max-width:88ch}
+@media(max-width:580px){#stage .nb{padding-left:20px;background-image:none}#stage .nb .tag{margin-left:0}}
+
 </style><link rel="stylesheet" href="/css/unit-activity-nav.css"><script src="/js/deck-navigation.js?v=esl-unit-1" defer></script></head><body class="student-activity"><a class="unit-return" href="/lessons/esl-support/unit-1/">← Unit 1</a>
 <div id="app">
   <header><div id="brand">Already, Yet, Still<small>3ème Speaking Support · Unit 1 · Lesson 5 of 6</small></div><nav id="tabs"></nav></header>
@@ -377,6 +386,44 @@ var STAGES=[
    tier('c','C','No frames','Talk for <b>90 seconds</b>. Use <b>already, yet, still</b>, three past verbs, and <b>because</b> or <b>so</b>.')+'</div>'+
    card(qset([{n:'T1',q:'Model talk (Tier B)',a:'This year was good because I made new friends at school. In the summer I went to France and I saw my grandparents. I\'ve already finished my first term in 3ème, but I haven\'t got my report yet. Before the end of the year, I still want to go to Universal Studios with my cousin. I haven\'t been there yet!'}]))+
    tn('')}},
+ {id:'drama-solo',name:'Solo drama (optional)',min:8,c:'#7b5ea7',mode:'mix',html:function(){return h1('Solo drama: the voice message that changes everything')+
+card('<b>Your task:</b> leave a <b>60–90-second voice message</b> to someone who cannot see you. Invent a character and a situation. We must hear the plan, the problem, your feelings and what you need the listener to do.')+
+'<div class="grid3">'+
+card('<h3>1. The birthday surprise</h3><p>You are preparing a surprise party. The guest of honour is early. The cake is ready, but an important job is unfinished. Leave a message for a friend who can help.</p>')+
+card('<h3>2. The missing suitcase</h3><p>You are about to leave for a school trip. You have packed some things, but one essential item has disappeared. Your lift has just arrived. Leave a message asking for help.</p>')+
+card('<h3>3. The show starts soon</h3><p>You are organising a school show. The audience is arriving, but a performer or prop is missing. Tell the stage manager what is ready and what urgently needs to happen.</p>')+
+'</div><div class="grid2">'+
+nb('Prepare four beats - keywords only','<ol><li><b>Opening:</b> who are you talking to, and why now?</li><li><b>Progress:</b> what have you already done? What has just happened?</li><li><b>Pressure:</b> what have you not done yet? What still has not happened?</li><li><b>Ending:</b> give a specific request and explain why it matters.</li></ol>')+
+card('<h3>Make it a performance</h3><p>Begin calmly, then let your mood change. Use a pause, a change of pace and a clear stressed word. Speak to an imagined person, not to your notebook.</p><p>Include <b>already, yet, just and still</b>, plus <b>because</b> or <b>so</b>. Give at least <b>three specific details</b>.</p><p><b>Timing:</b> plan 2 min; rehearse 2 min; perform and respond 4 min. Perform for a small group if time is short.</p>')+
+'</div>'+
+card('<b>Audience:</b> note the speaker’s original plan, the unfinished job and the request. Which moment changed their mood? After the performance, ask one follow-up question. <b>Performer:</b> answer in character for two or three connected sentences.')+
+card(qset([{"n": "Model", "q": "One possible opening - reveal after rehearsing", "a": "Hi Nora, it’s Maya. Please call me back! I’ve already decorated the room and the cake is ready, but I still haven’t collected the drinks. The guests have just arrived, and I haven’t called the singer yet. Could you collect the drinks on your way here? I’m trying to sound calm, but everyone is staring at me."}]))+
+card('<b>Stretch:</b> include a short past-simple explanation of what went wrong yesterday, then return to what needs doing now. Finish without saying “That’s all”.')}},
+ {id:'drama-pair',name:'Pair drama (optional)',min:12,c:'#7b5ea7',mode:'mix',html:function(){return h1('Pair drama: the doorbell disaster')+
+card('Create a <b>two-minute scene</b> with a beginning, a growing problem and an ending. Each actor needs at least <b>four substantial turns</b>. React to your partner’s words: do not deliver two separate speeches.')+
+'<div class="grid2">'+
+card('<h3>Actor A: the organiser</h3><p>Your event starts in ten minutes. You want it to succeed and you are hiding one unfinished job.</p><ul><li>Choose three jobs you have already completed.</li><li>Choose one thing you still have not done.</li><li>At first, insist everything is fine. Later, admit the problem and ask for specific help.</li></ul>')+
+card('<h3>Actor B: the unexpected arrival</h3><p>You arrive early to help, but you bring news that changes the plan.</p><ul><li>Ask at least two <b>Have you… yet?</b> questions.</li><li>Choose something useful you have just done.</li><li>Reveal a complication: extra guests, a cancelled delivery or a missing performer.</li><li>Challenge an unclear answer, then agree on a realistic plan.</li></ul>')+
+'</div>'+
+nb('Choose a setting and sketch the scene','<p><b>Settings:</b> a birthday party, a school performance, a charity café or departure for a trip.</p><p>Write <b>8–12 lines of dialogue</b> with a short stage direction for each actor. Include a misunderstanding or a moment of disagreement, then a decision. Each actor must use <b>three of the four target words</b>; across the scene use all four.</p>')+
+card('<b>Rehearse:</b> 3 min to plan; 3 min to rehearse. Perform in small groups, then give feedback and replay the ending (6 min). Face the audience, leave space for your partner’s response and show feelings through voice or movement. No props are required. <b>Odd number?</b> One student directs the first take, then swaps into an acting role for the replay.')+
+card('<b>Language support:</b> Have you … yet? / I’ve already …, but … / I’ve just … / I still haven’t … because … / Do you mean …? / Why don’t we …? / Let’s … so that …')+
+card(qset([{"n": "Model", "q": "A model exchange - use the structure, not every word", "a": "<b>A:</b> Welcome! I’ve already prepared the food. Everything is under control.<br><b>B:</b> Great. Have you checked the number of guests yet?<br><b>A:</b> Not yet. Why are you asking?<br><b>B:</b> I’ve just received a message: six extra people are coming.<br><b>A:</b> Six? I still haven’t bought enough drinks for the original guests!<br><b>B:</b> I’ve already brought some water. Have you asked anyone else to help yet?<br><b>A:</b> No, because I wanted to do everything myself. Could you call Sam while I set more places?<br><b>B:</b> Yes. Let’s share the jobs so that we’re ready when they arrive."}]))+
+card('<b>Audience:</b> explain how the problem changed and identify one believable reaction. Quote one target phrase you heard. <b>Actors:</b> replay the final four turns after using the feedback.')+
+card('<b>Stretch:</b> swap roles and repeat the scene with a different problem. Use less of the written script and make the ending different.')}},
+ {id:'drama-freeze',name:'Freeze and change (optional)',min:8,c:'#7b5ea7',mode:'mix',html:function(){return h1('Drama challenge: freeze, change, continue')+
+card('<b>Solo or pair:</b> begin a scene in which someone is getting ready for an important event. After 30 seconds, the director says <b>“Freeze!”</b> and chooses a new complication below. Continue the same story without starting again.')+
+'<div class="grid3">'+
+card('<h3>The deadline changes</h3><p>The event now starts in two minutes. Explain what is already ready and what still needs doing. Decide what you can leave out.</p>')+
+card('<h3>Help arrives</h3><p>Someone has just solved one problem, but created another. Thank them, explain the new problem and negotiate a solution.</p>')+
+card('<h3>The message was wrong</h3><p>You misunderstood an important detail. Ask for clarification and explain what you have not checked yet. Change the plan.</p>')+
+'</div><div class="grid2">'+
+card('<h3>If you perform alone</h3><p>Play both sides of a phone call. Change your posture or position to show who is speaking. Make each character want something different.</p><p>Alternatively, perform one side of the call and leave pauses so we can infer the other speaker’s replies.</p>')+
+card('<h3>If you perform as a pair</h3><p>Stay in character. Ask a real question and respond to the answer you receive. Both characters must offer a solution rather than making one actor do everything.</p><p>The director gives a second “Freeze!” if the actors solve the first problem quickly.</p>')+
+'</div>'+
+nb('Audience: follow the changing situation','Write a <b>four- or five-sentence review</b>: what was the plan, what changed, how did the characters respond, and was the ending convincing? Refer to one phrase using <b>already, yet, just or still</b>.')+
+card('<b>Timing:</b> 1 min to choose roles; 2 min to prepare; 3 min for performances; 2 min for feedback. Performers replay one short section to improve clarity or expression.')+
+card('<b>Challenge:</b> the director changes the mood as well as the situation: relieved → suspicious, confident → worried, or annoyed → grateful. Keep the language natural and make the change visible.')}},
  {id:'nb',name:'Notebook and exit',min:7,c:'#8a5a09',mode:'write',html:function(){return h1('Notebook and exit ticket'+fr('Cahier et ticket de sortie'))+'<div class="grid2">'+
    nb('Grammar and little words','<div><b>already</b>: I\'ve already eaten. (done)</div><div><b>yet</b>: I haven\'t finished yet. Have you finished yet?</div><div><b>just</b>: I\'ve just arrived. (a moment ago)</div><div><b>still</b>: I still haven\'t called her. / I still live here.</div><div><b>ever</b>: Have you ever been to Japan?</div><div>With yesterday, last week, ago: <b>past simple</b>.</div>')+
    nb('Exit ticket: three sentences',qset([
