@@ -62,7 +62,18 @@ const schedule = [
   ['2026-11-30', '6lva', 2, 5, [16], []],
   ['2026-12-01', '6lva', 2, 5, [17], []],
   ['2026-12-03', '6lva', 2, 5, [18], []],
-  ['2026-12-04', '6lva', 2, 5, [19], []]
+  ['2026-12-04', '6lva', 2, 5, [19], []],
+  ['2026-12-07', '6si', 2, 6, [35], [49, 50]],
+  ['2026-12-08', '6si', 2, 6, [36], []],
+  ['2026-12-09', '6si', 2, 6, [37], []],
+  ['2026-12-09', '6si', 2, 6, [38], []],
+  ['2026-12-10', '6si', 2, 6, [39], []],
+  ['2026-12-10', '6si', 2, 6, [40], []],
+  ['2026-12-11', '6si', 2, 6, [41], []],
+  ['2026-12-07', '6lva', 2, 6, [20], []],
+  ['2026-12-08', '6lva', 2, 6, [21], []],
+  ['2026-12-10', '6lva', 2, 6, [22], []],
+  ['2026-12-11', '6lva', 2, 6, [23], []]
 ];
 
 export const lessonReleases = new Map();
@@ -92,11 +103,11 @@ export const privateLessonFiles = new Set([
   '/lessons/6si/unit-2/audiobook/chapter-20.mp3'
 ]);
 
-// Week 3 to 5 material lives in the private release store until its teaching day.
+// Week 3 to 6 material lives in the private release store until its teaching day.
 for (const [route] of lessonReleases) {
-  if (/\/week-[345]\/lesson-/.test(route)) privateLessonFiles.add(route + '/index.html');
+  if (/\/week-[3456]\/lesson-/.test(route)) privateLessonFiles.add(route + '/index.html');
   if (/^\/lessons\/5si\/unit-2\/(?:reading|audiobook)\/chapter-(?:1[2-9]|2[0-9]|3[0-2])\./.test(route) ||
-      /^\/lessons\/6si\/unit-2\/(?:reading|audiobook)\/chapter-(?:2[1-9]|3[0-9]|4[0-8])\./.test(route)) {
+      /^\/lessons\/6si\/unit-2\/(?:reading|audiobook)\/chapter-(?:2[1-9]|3[0-9]|[45][0-9]|50)\./.test(route)) {
     privateLessonFiles.add(route);
   }
 }

@@ -74,7 +74,8 @@ function openLesson(id) {
     : selectedLesson.dataset.week === 'w2' && classroomNumber >= 8 && classroomNumber <= 13 ? 2
     : selectedLesson.dataset.week === 'w3' && classroomNumber >= 14 && classroomNumber <= 20 ? 3
     : selectedLesson.dataset.week === 'w4' && classroomNumber >= 21 && classroomNumber <= 27 ? 4
-    : selectedLesson.dataset.week === 'w5' && classroomNumber >= 28 && classroomNumber <= 34 ? 5 : null;
+    : selectedLesson.dataset.week === 'w5' && classroomNumber >= 28 && classroomNumber <= 34 ? 5
+    : selectedLesson.dataset.week === 'w6' && classroomNumber >= 35 && classroomNumber <= 41 ? 6 : null;
   if (classroomWeek) {
     const href = '/lessons/6si/unit-2/week-' + classroomWeek + '/lesson-' + classroomNumber + '/';
     if (!document.getElementById('lesson-body').querySelector('a[href="' + href + '"]')) {
