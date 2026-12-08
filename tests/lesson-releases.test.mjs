@@ -60,7 +60,27 @@ test('private audio supports byte ranges after release', async () => {
 
 test('each private file has a release and is absent from the public checkout', () => {
   for (const file of privateLessonFiles) {
-    assert.ok(lessonReleases.has(file.replace(/\/index\.html$/, '')), file);
+    const parent = file.match(/^\/lessons\/[^/]+\/unit-\d+\/week-\d+\/lesson-\d+(?=\/|$)/)?.[0];
+    assert.ok(lessonReleases.has(parent ?? file), file);
     assert.equal(existsSync(new URL('..' + file, import.meta.url)), false, file);
+  }
+});
+
+test('Lesson 2 menu options inherit the lesson date and teacher preview access', async () => {
+  const parent = '/lessons/5si/unit-2/week-6/lesson-2';
+  const release = lessonReleases.get(parent);
+  for (const name of ['quiz.html', 'body-paragraphs.html']) {
+    const path = parent + '/' + name;
+    assert.ok(privateLessonFiles.has(path));
+    const request = new Request(root + path);
+    assert.equal((await handleLessonRelease(request, release - 1, noLoad)).status, 403);
+    for (const [now, preview] of [[release - 1, true], [release, false]]) {
+      const response = await handleLessonRelease(request, now, key => {
+        assert.equal(key, path.slice(1));
+        return new Blob(['lesson option']);
+      }, preview);
+      assert.equal(response.status, 200);
+      assert.equal(await response.text(), 'lesson option');
+    }
   }
 });
