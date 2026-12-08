@@ -33,11 +33,11 @@ test('shared lesson links retain their class, other parameters and section', () 
   assert.equal(api.withEslClass('/lessons/6si/unit-2/', '6SI'), '/lessons/6si/unit-2/');
 });
 
-test('ESLC4 has the supplied nine-name roster and ESLC5 retains its four names', () => {
+test('ESLC4 has the updated eight-name roster and ESLC5 retains its four names', () => {
   const sandbox = { window: {}, Math };
   vm.runInNewContext(fs.readFileSync(new URL('../tools/name-randomiser.js', import.meta.url), 'utf8'), sandbox);
   const names = key => Array.from(sandbox.window.SylCornerTools.makeGroups(key, 3).flat()).sort();
-  assert.deepEqual(names('ESLC4'), ['Guilhem', 'Amir', 'Camille', 'Eloi', 'Romain', 'Paul', 'Celestine', 'Zelie', 'Daphne'].sort());
+  assert.deepEqual(names('ESLC4'), ['Guilhem', 'Amir', 'Camille', 'Eloi', 'Romain', 'Paul', 'Celestine', 'Daphne'].sort());
   assert.deepEqual(names('ESLC5'), ['Come', 'Elia', 'Emilien', 'Emma'].sort());
   assert.deepEqual(names('ESL'), names('ESLC5'));
 });

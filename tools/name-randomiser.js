@@ -4,7 +4,7 @@ const classRosters = {
   '6SI': ['Matteo', 'Amine', 'Leo', 'Henry', 'Eva', 'Elise', 'Julie', 'Valentine', 'Charlotte', 'Theodore', 'Elyana', 'Andreas', 'Sidonie', 'Noemie', 'Sarah', 'Elanor', 'Alex', 'Milan', 'Hugo', 'Louenn', 'Emma', 'Lea', 'Giuila', 'Xavier'],
   '5SI': ['Karl', 'Selene', 'Rayhane', 'Valentina', 'Elliott', 'Ayumi', 'Jeanne', 'Adelie', 'Louise', 'Halvyse', 'Manon', 'Leina', 'Christian', 'Keo', 'Arsene', 'Deesha', 'Amelia', 'Alexis', 'Leo', 'Octave', 'Victoria', 'Jade', 'Mengxi'],
   'ESLC5': ['Come', 'Elia', 'Emilien', 'Emma'],
-  'ESLC4': ['Guilhem', 'Amir', 'Camille', 'Eloi', 'Romain', 'Paul', 'Celestine', 'Zelie', 'Daphne']
+  'ESLC4': ['Guilhem', 'Amir', 'Camille', 'Eloi', 'Romain', 'Paul', 'Celestine', 'Daphne']
 };
 
 window.SylCornerTools.makeGroups = function makeGroups(className, size) {
