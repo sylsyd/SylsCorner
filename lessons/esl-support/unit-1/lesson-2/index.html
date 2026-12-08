@@ -296,7 +296,15 @@ body:has([data-tab="7"][aria-current=true]) {--chapter-photo:var(--spare-photo);
   .vt {grid-template-columns:repeat(3,minmax(0,1fr))}
   .vt .tile {overflow-wrap:anywhere}
 }
-</style><link rel="stylesheet" href="/css/unit-activity-nav.css"><script src="/js/deck-navigation.js?v=esl-unit-1" defer></script></head><body class="student-activity"><a class="unit-return" href="/lessons/esl-support/unit-1/">← Unit 1</a>
+</style><link rel="stylesheet" href="/css/unit-activity-nav.css"><script src="/js/deck-navigation.js?v=esl-unit-1" defer></script><style>
+.eslc4-rounds{display:flex;flex-wrap:wrap;gap:8px}.eslc4-rounds button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.eslc4-word-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.eslc4-word-tile{min-height:78px;border:3px solid var(--line);border-radius:8px;box-shadow:3px 3px var(--shade,#24243e);background:var(--pop,#ffd25f);font-weight:800;padding:10px;font-size:1.05em}
+.eslc4-word-tile:nth-child(3n){background:#ffab96}.eslc4-word-tile .word{display:none}.eslc4-word-tile.on{background:var(--panel);color:var(--ink)}.eslc4-word-tile.on .word{display:inline}.eslc4-word-tile.on .number{display:none}
+.question-track{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;margin:10px 0}.question-track span{border:2px solid var(--line);border-radius:6px;text-align:center;padding:5px;background:var(--panel);font-weight:800}.question-track .used{background:var(--ink);color:var(--panel)}
+.question-count{font-weight:800;font-size:1.2em}.eslc4-speaking .card p{margin:5px 0}.eslc4-speaking .grid2{align-items:start}
+@media(max-width:600px){.eslc4-word-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.eslc4-word-tile{min-height:64px;font-size:.9em}.question-track{grid-template-columns:repeat(5,minmax(0,1fr))}.eslc4-speaking .grid2{grid-template-columns:1fr}}
+</style></head><body class="student-activity"><a class="unit-return" href="/lessons/esl-support/unit-1/">← Unit 1</a>
 <div id="app">
   <header><div id="brand">Building a Sentence<small>3ème Speaking Support · Unit 1 · Lesson 2 of 6</small></div><nav id="tabs"></nav></header>
   <main id="stage"></main>
@@ -315,7 +323,9 @@ body:has([data-tab="7"][aria-current=true]) {--chapter-photo:var(--spare-photo);
 </div>
 <div id="pack"></div>
 <script>
-(function(){'use strict';
+(async function(){'use strict';
+const { resolveEslClass } = await import('/js/esl-context.js');
+var isESLC4 = resolveEslClass() === 'ESLC4';
 /* ===== CONTENT ===== */
 function car(k,t){return '<span class="car '+k+'">'+t+'</span>'}
 function train(a){var k=['who','does','what','where','when'];return '<div class="train">'+a.map(function(t,i){return t?car(k[i],t):''}).join('')+'</div>'}
@@ -421,6 +431,35 @@ var STAGES=[
    nb('Write three sentences',frame('My partner usually ___ after school.')+frame('My partner ___, but I ___.')+frame('We both ___ / We never ___.'))+'</div>'+
    card(qset([{n:'Model',q:'Reveal a model after you write.',a:'My partner usually reads after school. She reads at home, but I read on the bus. We both read on Fridays.'}]))}}
 ];
+
+var wordRound=0, questionsUsed=0;
+var descriptionWords=[
+ {name:'Warm-up',words:['umbrella','teacher','pizza','phone','beach','football','sleep','birthday','Singapore']},
+ {name:'People, places and things',words:['library','airport','dentist','chef','helmet','wallet','backpack','bicycle','microwave']},
+ {name:'Actions and feelings',words:['whisper','borrow','improve','share','apologise','exhausted','relieved','embarrassed','generous']},
+ {name:'Challenge words',words:['charger','toothbrush','traffic jam','receipt','island','decision','advertisement','recycling','imagination']}
+];
+function descriptionRound(){return '<div class="eslc4-rounds">'+descriptionWords.map(function(round,i){return '<button type="button" class="btn" data-word-round="'+i+'" aria-pressed="'+(i===wordRound)+'">'+(i+1)+'. '+round.name+'</button>'}).join('')+'</div><div class="eslc4-word-tiles">'+descriptionWords[wordRound].words.map(function(word,i){return '<button type="button" class="eslc4-word-tile" data-flip title="Reveal or hide this word"><span class="number">'+(i+1)+'</span><span class="word">'+word+'</span></button>'}).join('')+'</div>';}
+function questionTrack(){return '<div class="question-count" role="status" aria-live="polite">'+questionsUsed+' / 20 questions used'+(questionsUsed===20?' - round finished!':'')+'</div><div class="question-track" aria-hidden="true">'+Array.from({length:20},function(_,i){return '<span class="'+(i<questionsUsed?'used':'')+'">'+(i+1)+'</span>'}).join('')+'</div><div class="eslc4-rounds"><button type="button" class="btn pri" data-question-count="add" '+(questionsUsed===20?'disabled':'')+'>Question asked +1</button><button type="button" class="btn" data-question-count="undo" '+(!questionsUsed?'disabled':'')+'>Undo</button><button type="button" class="btn" data-question-count="reset">New round</button></div>';}
+if(isESLC4) STAGES.push(
+ {id:'describe-more',name:'Extra: Describe it',min:8,c:'#c14509',mode:'say',html:function(){return '<div class="eslc4-speaking">'+h1('Describe it, don\'t say it: 36 words')+
+ card('Work in pairs. The guesser looks away while the speaker reveals a tile. Give at least <b>three connected clues</b> without saying the word, translating it or using gestures. Swap roles after each word.')+
+ frame('It\'s a kind of... / You use it to... / You find it in... / You feel this when... / It\'s the opposite of...')+
+ descriptionRound()+card('<b>Challenge:</b> include a relative clause with <b>who</b>, <b>which</b> or <b>where</b>, and explain one clue with <b>because</b>. After the guess, use the word in a complete sentence.')+'</div>';}},
+ {id:'twenty-questions',name:'Extra: 20 Questions',min:10,c:'#007c74',mode:'say',html:function(){return '<div class="eslc4-speaking">'+h1('20 Questions: find the secret')+
+ card('One student secretly chooses an <b>object, animal, person or place</b>. Everyone else asks yes/no questions. You have <b>20 questions together</b> to identify it. An exact guess also uses a question.')+
+ '<div class="grid2">'+card('<h3>Build better questions</h3><p><b>Is it...?</b> alive / bigger than a school bag / a place?</p><p><b>Does it...?</b> move / need electricity / help people?</p><p><b>Can it...?</b> fly / fit in a pocket / make a noise?</p><p><b>Do people...?</b> use it indoors / eat it / visit it?</p>')+
+ card('<h3>Play thoughtfully</h3><p>1. Start with a broad category, then narrow it down.</p><p>2. Answer fully: <b>Yes, it is. No, it doesn\'t.</b></p><p>3. Listen carefully. Do not repeat a question.</p><p>4. Before guessing, say: <b>It could be ___ because ___, but it cannot be ___ because ___.</b></p>')+'</div>'+
+ '<div id="twenty-question-track">'+questionTrack()+'</div>'+frame('After the reveal: We discovered that... We ruled out... Our most useful question was... because...')+'</div>';}}
+);
+document.addEventListener('keydown',function(event){if((event.key==='Enter'||event.key===' ')&&event.target.closest('[data-word-round],[data-question-count],.eslc4-word-tile')){event.preventDefault();event.stopImmediatePropagation();event.target.closest('button').click();}},true);
+document.addEventListener('click',function(event){
+ var round=event.target.closest('[data-word-round]');
+ if(round){wordRound=Number(round.dataset.wordRound);render();return;}
+ var counter=event.target.closest('[data-question-count]');
+ if(counter){var action=counter.dataset.questionCount;questionsUsed=action==='reset'?0:Math.max(0,Math.min(20,questionsUsed+(action==='add'?1:-1)));document.getElementById('twenty-question-track').innerHTML=questionTrack();}
+});
+
 var PACK='';
 /* ===== ENGINE ===== */
 var $=function(s){return document.querySelector(s)};
