@@ -67,9 +67,9 @@ test('each private file has a release and is absent from the public checkout', (
 });
 
 test('Lesson 2 menu options inherit the lesson date and teacher preview access', async () => {
-  const parent = '/lessons/5si/unit-2/week-6/lesson-2';
+  const parent = '/lessons/5si/unit-2/week-5/lesson-2';
   const release = lessonReleases.get(parent);
-  for (const name of ['quiz.html', 'body-paragraphs.html']) {
+  for (const name of ['quiz.html', 'peel-feedback.html']) {
     const path = parent + '/' + name;
     assert.ok(privateLessonFiles.has(path));
     const request = new Request(root + path);
