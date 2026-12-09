@@ -95,6 +95,7 @@ for (const [date, classId, unitNumber, weekNumber, lessons, chapters] of schedul
 }
 
 export const privateLessonFiles = new Set([
+  '/lessons/6si/unit-2/week-6/lesson-38/character-top-trumps.html',
   '/lessons/5si/unit-2/week-5/lesson-2/peel-feedback.html',
   '/lessons/5si/unit-2/week-5/lesson-2/quiz.html',
   '/lessons/5si/unit-2/audiobook/chapter-8.mp3',
