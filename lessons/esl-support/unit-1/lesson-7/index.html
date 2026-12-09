@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speaking Games · ESL Support · Unit 1 · Lesson 7</title>
+<link rel="stylesheet" href="/css/unit-activity-nav.css">
+<script src="/js/deck-navigation.js" defer></script>
+<style>
+.speaking-games {
+  --ink: #191a32;
+  --paper: #fffaec;
+  --board: #fff1d9;
+  --lime: #d6f440;
+  --accent: #ffcb78;
+  --display: "Arial Black", "DejaVu Sans", system-ui, sans-serif;
+  margin: 0;
+  background: var(--ink);
+}
+.speaking-games * { box-sizing: border-box; }
+.speaking-games #app {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1fr);
+  height: 100dvh;
+  color: var(--ink);
+  font: 1rem/1.4 system-ui,sans-serif;
+}
+.speaking-games.deck-navigation-ready #app { margin-top: 44px; height: calc(100dvh - 44px); }
+.games-header, .games-footer {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 9px clamp(12px,3vw,44px);
+}
+.games-header { border-top: 4px solid var(--lime); }
+.speaking-games:not(.deck-navigation-ready) .games-header { padding-left: max(95px, 3vw); }
+.speaking-games #brand { display: flex; flex-wrap: wrap; gap: 3px 13px; align-items: baseline; font-weight: 850; }
+.speaking-games #brand small { color: #e4e0f3; font-weight: 500; }
+.game-tabs { display: flex; gap: 6px; margin-top: 7px; overflow-x: auto; }
+#app button, #app summary { cursor: pointer; font: inherit; }
+#app button:focus-visible, #app summary:focus-visible { outline: 3px solid #6057e8; outline-offset: 2px; }
+.game-tabs button, .games-footer button, .board-button {
+  border: 1px solid #7f7e9d;
+  background: #2b2d48;
+  color: var(--paper);
+  border-radius: 4px;
+  padding: 5px 10px;
+}
+.game-tabs button { flex: 1 0 auto; text-align: left; white-space: nowrap; }
+.game-tabs button small { display: block; color: #e0dff0; line-height: 1.15; }
+.game-tabs button[aria-current="step"] { background: var(--accent); color: var(--ink); border-color: var(--accent); font-weight: 750; }
+.game-tabs button[aria-current="step"] small { color: inherit; }
+.speaking-games #stage {
+  overflow: auto;
+  padding: clamp(14px,2.3vw,34px) clamp(12px,3vw,44px);
+  background:
+    repeating-linear-gradient(122deg,transparent 0 17px,#a5512917 17px 18px,transparent 18px 24px),
+    linear-gradient(115deg,var(--board) 72%,var(--accent));
+}
+#app:has(.slide[data-stage="twenty"]:not([hidden])) { --accent: #b5d9ff; }
+#app:has(.slide[data-stage="truths"]:not([hidden])) { --accent: #f8bedf; }
+#app:has(.slide[data-stage="describe"]:not([hidden])) { --accent: #ffcd83; }
+#app:has(.slide[data-stage="decide"]:not([hidden])) { --accent: #a6e9da; }
+#app:has(.slide[data-stage="finish"]:not([hidden])) { --accent: #cbbdff; }
+.speaking-games .slide { max-width: 1460px; margin: auto; }
+.speaking-games .slide[hidden] { display: none; }
+.activity-heading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  margin-bottom: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px var(--ink);
+  background: var(--accent);
+  overflow: hidden;
+}
+.activity-heading.has-photo { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); }
+.activity-heading > div { padding: clamp(12px,1.6vw,24px); }
+.activity-heading img { display: block; width: 100%; height: 100%; max-height: 176px; object-fit: cover; border-left: 2px solid var(--ink); }
+.activity-heading h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 900 clamp(2rem,4.2vw,4.4rem)/.99 var(--display);
+  letter-spacing: -.065em;
+  text-wrap: balance;
+  text-transform: uppercase;
+}
+.activity-label {
+  display: inline-block;
+  background: var(--lime);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  margin: 0 0 9px;
+  padding: 3px 8px;
+  font-size: .76rem;
+  font-weight: 850;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.activity-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 12px; align-items: start; }
+.activity-card {
+  padding: clamp(12px,1.45vw,21px);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 3px 3px var(--ink);
+}
+.activity-card h2 { margin: 0 0 .4em; color: var(--ink); font: 850 clamp(1.18rem,1.85vw,1.8rem)/1.12 system-ui,sans-serif; }
+.activity-card p, .activity-card li, .activity-card summary {
+  font-size: clamp(1rem,1.55vw,1.4rem);
+}
+.activity-card p { margin: .42em 0; }
+.activity-card ul, .activity-card ol { margin: .45em 0 .55em; padding-left: 1.35em; }
+.activity-card li + li { margin-top: .23em; }
+.activity-card details { border-top: 1px solid #191a3260; margin-top: .72em; padding-top: .58em; }
+.activity-card summary { font-weight: 780; }
+.activity-card .cue { background: color-mix(in srgb, var(--accent) 48%, var(--paper)); padding: .55em .65em; border-left: 3px solid var(--ink); }
+.activity-card .prompt { font: 770 clamp(1.24rem,2vw,1.85rem)/1.19 system-ui,sans-serif; margin: .55em 0; }
+.word-bank { display: flex; flex-wrap: wrap; gap: 5px; }
+.word-bank span { font-size: clamp(.9rem,1.25vw,1.15rem); border: 1px solid var(--ink); border-radius: 4px; background: #fff; padding: 2px 7px; }
+.board-button { display: inline-block; margin-top: .45em; background: var(--ink); font-weight: 700; }
+.games-footer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.games-footer button:disabled { opacity: .55; cursor: default !important; }
+.game-clock { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 3.3em; }
+.games-forward { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+@media (min-width: 721px) and (max-height: 800px) {
+  .speaking-games #stage { padding-block: 16px; }
+  .activity-heading { margin-bottom: 12px; }
+  .activity-heading > div { padding-block: 13px; }
+  .activity-label { margin-bottom: 6px; }
+  .activity-heading img { max-height: 144px; }
+}
+@media (max-width: 720px) {
+  .activity-grid { grid-template-columns: 1fr; }
+  .activity-heading img { max-height: 130px; }
+}
+@media (max-width: 420px) {
+  .speaking-games #brand small { font-size: .7em; }
+  .games-footer button { padding-inline: 6px; }
+}
+</style>
+</head>
+<body class="student-activity speaking-games">
+<a class="unit-return" href="/lessons/esl-support/unit-1/">← Unit 1</a>
+<div id="app">
+  <header class="games-header">
+    <div id="brand">Speaking Games <small>ESLC5 · Unit 1 · Lesson 7</small></div>
+    <nav class="game-tabs" aria-label="Lesson activities">
+      <button type="button" data-slide="warm-up" aria-controls="warm-up" aria-current="step">Either / Or<small>6 min</small></button>
+      <button type="button" data-slide="twenty" aria-controls="twenty">20 Questions<small>13 min</small></button>
+      <button type="button" data-slide="truths" aria-controls="truths">Two Truths<small>12 min</small></button>
+      <button type="button" data-slide="describe" aria-controls="describe">Describe It<small>9 min</small></button>
+      <button type="button" data-slide="decide" aria-controls="decide">Choose Together<small>10 min</small></button>
+      <button type="button" data-slide="finish" aria-controls="finish">One Last Question<small>5 min</small></button>
+    </nav>
+  </header>
+
+  <main id="stage">
+    <section id="warm-up" class="slide" data-stage="warm-up" data-minutes="6" aria-labelledby="warm-up-title">
+      <header class="activity-heading has-photo">
+        <div><p class="activity-label">With a partner</p><h1 id="warm-up-title">Either / Or</h1></div>
+        <img src="/lessons/esl-support/assets/lesson-1.webp" alt="">
+      </header>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <h2>Pick one and say why</h2>
+          <p>Think for a few seconds. Take turns answering, then ask your partner one more question.</p>
+          <p class="cue">“I’d choose ___ because ___.”<br>“What about you?”</p>
+          <p>You can say “new prompt, please” at any time.</p>
+        </div>
+        <div class="activity-card">
+          <h2>Which would you choose?</h2>
+          <p class="prompt" role="status">A beach day or a swimming pool?</p>
+          <button class="board-button" type="button" data-prompts="A beach day or a swimming pool?|A robot helper or a pet dragon?|Music or a podcast?|A five-minute walk in the rain or a 20-minute detour in the sun?|Breakfast for dinner or dinner for breakfast?|A board game or a video game?|Build a tree house or a giant blanket fort?">Next prompt</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="twenty" class="slide" data-stage="twenty" data-minutes="13" aria-labelledby="twenty-title" hidden>
+      <header class="activity-heading"><div><p class="activity-label">Pairs or threes</p><h1 id="twenty-title">20 Questions</h1></div></header>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <h2>Guess the secret word</h2>
+          <ol>
+            <li>Choose an animal, object or place. Keep the word secret.</li>
+            <li>Take turns asking questions with yes or no answers. Start broad, then get more specific.</li>
+            <li>Try a guess when you’re ready. If you get stuck, ask for a clue. Swap roles after a correct guess or after 20 questions.</li>
+          </ol>
+          <p class="cue">“Is it an animal?” · “Can it fly?”<br>“Do people use it at school?” · “Is it a ___?”</p>
+        </div>
+        <div class="activity-card">
+          <h2>Secret word ideas</h2>
+          <p>Choose quietly from the board or think of your own.</p>
+          <div class="word-bank" aria-label="Secret word ideas">
+            <span>penguin</span><span>gecko</span><span>turtle</span><span>parrot</span>
+            <span>helmet</span><span>umbrella</span><span>torch</span><span>backpack</span>
+            <span>library</span><span>airport</span><span>cinema</span><span>playground</span>
+          </div>
+          <details>
+            <summary>Try a demo</summary>
+            <p>Is it alive? No. Can you carry it? Yes. Do you use it when it rains? Yes.</p>
+            <details><summary>Reveal the word</summary><p>An umbrella.</p></details>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="truths" class="slide" data-stage="truths" data-minutes="12" aria-labelledby="truths-title" hidden>
+      <header class="activity-heading"><div><p class="activity-label">Pairs or threes</p><h1 id="truths-title">Two Truths and a Lie</h1></div></header>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <h2>Tell three things</h2>
+          <ol>
+            <li>Think of two true things and one made-up thing. Use yourself, a familiar character or an object.</li>
+            <li>Say all three. Your partner asks a follow-up question before guessing.</li>
+            <li>Reveal the lie. Swap roles and try a different topic.</li>
+          </ol>
+          <p class="cue">“When did you do that?” · “What was it like?”<br>“I think number ___ is made up because ___.”</p>
+          <p>Need a start? <b>I like …</b> · <b>I can …</b> · <b>Once I …</b></p>
+        </div>
+        <div class="activity-card">
+          <h2>Try one together</h2>
+          <p>Which statement about an octopus is made up?</p>
+          <ol><li>It has three hearts.</li><li>It can change colour.</li><li>It uses its ears to hear.</li></ol>
+          <details><summary>Reveal the lie</summary><p>Number 3. An octopus has no ears.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section id="describe" class="slide" data-stage="describe" data-minutes="9" aria-labelledby="describe-title" hidden>
+      <header class="activity-heading"><div><p class="activity-label">Pairs or threes</p><h1 id="describe-title">Describe It, Don’t Say It</h1></div></header>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <h2>Give three clues</h2>
+          <p>Choose a word. Give a clue about its <b>shape, use or location</b>. After each clue, your partner can ask one question or guess.</p>
+          <p>If you can’t think of a word, try a gesture or say what it looks like. Swap when your partner gets it.</p>
+          <p class="cue">“You use it to ___.” · “You might see it in ___.”<br>“It looks like ___.”</p>
+        </div>
+        <div class="activity-card">
+          <h2>Choose a word quietly</h2>
+          <div class="word-bank" aria-label="Words to describe">
+            <span>headphones</span><span>skateboard</span><span>pencil sharpener</span><span>kettle</span>
+            <span>traffic light</span><span>postcard</span><span>binoculars</span><span>pillow</span>
+            <span>hammock</span><span>suitcase</span><span>water bottle</span><span>compass</span>
+          </div>
+          <details><summary>Show example clues</summary><p>“It’s small and round. It can fit in your hand. It helps you find north.”</p><details><summary>Reveal the word</summary><p>A compass.</p></details></details>
+        </div>
+      </div>
+    </section>
+
+    <section id="decide" class="slide" data-stage="decide" data-minutes="10" aria-labelledby="decide-title" hidden>
+      <header class="activity-heading"><div><p class="activity-label">Pairs or threes</p><h1 id="decide-title">Choose Together</h1></div></header>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <h2>Can you agree?</h2>
+          <ol>
+            <li>Each person suggests something and gives a reason.</li>
+            <li>Ask someone to explain their idea a bit more.</li>
+            <li>Agree on one plan together, or combine your ideas.</li>
+          </ol>
+          <p class="cue">“What if we ___?” · “Why that one?”<br>“We could do both if we ___.”</p>
+        </div>
+        <div class="activity-card">
+          <h2>Decide what you’d do</h2>
+          <p class="prompt" role="status">It’s raining at break. You have 15 minutes and one classroom. What could everyone do?</p>
+          <button class="board-button" type="button" data-prompts="It’s raining at break. You have 15 minutes and one classroom. What could everyone do?|A visitor has one afternoon in Singapore. Where would you take them and what would you do there?|You’re making a snack for your group. What would you choose so everyone can have some?|Your class can add one thing to its classroom. What would you add and where would it go?|You can teach another class a game in five minutes. Which game would you teach and how would you start?">Next situation</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="finish" class="slide" data-stage="finish" data-minutes="5" aria-labelledby="finish-title" hidden>
+      <header class="activity-heading"><div><p class="activity-label">With a partner</p><h1 id="finish-title">One Last Question</h1></div></header>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <h2>Keep it going for one more turn</h2>
+          <p>Ask your partner a question from the board or make up your own. Listen, then ask about one detail from their answer. Swap.</p>
+          <p class="cue">“Tell me more about ___.”<br>“How did you learn that?”</p>
+        </div>
+        <div class="activity-card">
+          <h2>Pick a question</h2>
+          <p class="prompt" role="status">What’s something you’d love to learn how to do?</p>
+          <button class="board-button" type="button" data-prompts="What’s something you’d love to learn how to do?|What’s a game you could teach me?|What’s an ordinary thing that always makes you smile?|If you had a free hour after school, what would you do?|What’s the best thing to do on a rainy day?">Next question</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="games-footer">
+    <span class="game-clock" role="timer" aria-label="Time remaining">06:00</span>
+    <button id="start-timer" type="button">Start timer</button>
+    <button id="reset-timer" type="button">Reset</button>
+    <div class="games-forward">
+      <button id="previous-game" type="button" disabled>← Back</button>
+      <button id="next-game" type="button">Next →</button>
+      <button id="full-screen" type="button" aria-pressed="false">Full screen</button>
+    </div>
+  </footer>
+</div>
+<script>
+const tabs = [...document.querySelectorAll('.game-tabs button')];
+const slides = tabs.map(tab => document.getElementById(tab.dataset.slide));
+const stage = document.getElementById('stage');
+const clock = document.querySelector('.game-clock');
+const start = document.getElementById('start-timer');
+const previous = document.getElementById('previous-game');
+const next = document.getElementById('next-game');
+const fullScreen = document.getElementById('full-screen');
+let current = 0;
+let remaining;
+let deadline;
+let interval;
+
+function drawClock() {
+  const minutes = String(Math.floor(remaining / 60)).padStart(2, '0');
+  const seconds = String(remaining % 60).padStart(2, '0');
+  clock.textContent = minutes + ':' + seconds;
+}
+
+function pauseTimer() {
+  clearInterval(interval);
+  interval = undefined;
+  start.textContent = 'Start timer';
+}
+
+function resetTimer() {
+  pauseTimer();
+  remaining = Number(slides[current].dataset.minutes) * 60;
+  drawClock();
+}
+
+function showSlide(index) {
+  if (index < 0 || index >= slides.length || index === current) return;
+  slides[current].hidden = true;
+  tabs[current].removeAttribute('aria-current');
+  current = index;
+  slides[current].hidden = false;
+  tabs[current].setAttribute('aria-current', 'step');
+  tabs[current].scrollIntoView({block: 'nearest', inline: 'nearest'});
+  stage.scrollTop = 0;
+  previous.disabled = index === 0;
+  next.disabled = index === slides.length - 1;
+  resetTimer();
+}
+
+tabs.forEach((tab, index) => tab.addEventListener('click', () => showSlide(index)));
+previous.addEventListener('click', () => showSlide(current - 1));
+next.addEventListener('click', () => showSlide(current + 1));
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.closest?.('button, a, select, summary, dialog')) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    showSlide(current + (event.key === 'ArrowRight' ? 1 : -1));
+  }
+});
+
+document.querySelectorAll('[data-prompts]').forEach(button => {
+  const prompts = button.dataset.prompts.split('|');
+  let index = 0;
+  button.addEventListener('click', () => {
+    index = (index + 1) % prompts.length;
+    button.previousElementSibling.textContent = prompts[index];
+  });
+});
+
+start.addEventListener('click', () => {
+  if (interval !== undefined) {
+    pauseTimer();
+    return;
+  }
+  if (remaining === 0) resetTimer();
+  deadline = Date.now() + remaining * 1000;
+  start.textContent = 'Pause timer';
+  interval = setInterval(() => {
+    remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    drawClock();
+    if (remaining === 0) pauseTimer();
+  }, 200);
+});
+document.getElementById('reset-timer').addEventListener('click', resetTimer);
+
+fullScreen.hidden = !document.fullscreenEnabled;
+fullScreen.addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    fullScreen.hidden = true;
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  const active = Boolean(document.fullscreenElement);
+  fullScreen.setAttribute('aria-pressed', String(active));
+  fullScreen.textContent = active ? 'Exit full screen' : 'Full screen';
+});
+resetTimer();
+</script>
+</body>
+</html>
