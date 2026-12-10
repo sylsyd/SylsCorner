@@ -11,6 +11,7 @@ const games = {
     { title: 'First Week English Games', copy: 'Fifteen ready-to-run English activities for the classroom.', href: 'games/first-week-english-games.html', theme: 'first-week' }
   ],
   '6SI': [
+    { title: 'Holes Showdown', copy: 'Draft characters from Holes and face off in a two-team card battle.', href: 'games/holes-showdown/', theme: 'holes-showdown' },
     { title: 'Twelve Trials', copy: 'A classroom adventure game built around the twelve stages of a hero\'s journey.', href: 'games/twelve-trials.html', theme: 'twelve-trials' },
     { title: 'Conjunction Aura Farm', copy: 'Build stronger sentences by choosing the right conjunction.', href: 'games/conjunction-aura-farm.html', theme: 'aura-farm' }
   ],
