@@ -1,0 +1,142 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Irish Legends Word Search</title>
+<meta name="claude:search" content="A giant 24 by 24 word search with 50 words from Irish myths and legends: characters, creatures, magic objects, places and story words. Tap or drag from the first to the last letter of a word to circle it; found words are crossed off the list. Two team colours, a stopwatch and an answer key make it a class game on the board. Puzzle, wordsearch, word hunt.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a class game on the board
+   IDEA an old printed puzzle page from a book of Irish legends, inked on parchment
+   PICTURE the 24x24 letter grid itself, with found words circled in team ink
+   COLOUR parchment ground, iron-gall ink, rust and slate for the two teams, ochre for answers
+   TYPE Georgia italic title (the unit's boards) + Atkinson Hyperlegible for letters and list
+   LAYOUT laptop: grid left at full height, word list right; phone: bar, grid, list stacked */
+:root{color-scheme:light dark;--bg:light-dark(#efe8d6,#1c1916);--panel:light-dark(#f7f2e6,#262220);--ink:light-dark(#2a2420,#efe8d6);--muted:light-dark(#6b6157,#b3a796);--line:light-dark(#cfc4ad,#4a423a);--t0:light-dark(#4c615b,#8fb3a6);--t1:light-dark(#9d2b2d,#e0787a);--t2:light-dark(#344b55,#8fb3c6);--ans:light-dark(#c29438,#e2b33a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 'Atkinson Hyperlegible',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{height:100%;display:grid;grid-template-rows:auto 1fr}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px;padding-left:max(2vw,16px,env(safe-area-inset-left,0px));padding-right:max(2vw,16px,env(safe-area-inset-right,0px));border-bottom:2px solid var(--line);background:var(--panel)}
+h1{font:italic 400 clamp(24px,2.4vw,34px)/1.05 Georgia,serif;margin:0;letter-spacing:-.01em}
+h1 small{display:block;font:700 13px 'Atkinson Hyperlegible',sans-serif;font-style:normal;color:var(--muted);letter-spacing:0;margin-top:3px}
+.count{font:700 22px/1 Georgia,serif;white-space:nowrap}
+.count b{font-size:30px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{border:2px solid var(--line);background:var(--bg);padding:7px 13px;font-weight:700;border-radius:0;min-height:40px}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tm{border-color:var(--c)}
+.tm[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff8e8}
+.tm i{font-style:normal;opacity:.85;margin-left:6px}
+#clock{font:700 24px Georgia,serif;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:center}
+.push{margin-left:auto}
+main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding-block:14px;padding-left:max(2vw,16px,env(safe-area-inset-left,0px));padding-right:max(2vw,16px,env(safe-area-inset-right,0px));min-height:0}
+#gwrap{height:100%;aspect-ratio:1;max-width:62vw;position:relative}
+#grid{position:absolute;inset:0;display:grid;background:#fbf7ec;border:3px solid #2a2420;touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{display:grid;place-items:center;font:700 calc(var(--cs,30px)*.6)/1 'Atkinson Hyperlegible',sans-serif;color:#2a2420;position:relative;z-index:1}
+.cell.sel{background:#e6d6a8}
+#lines{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none;z-index:2}
+.side{overflow:auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;align-content:start}
+.cat{border:1px solid var(--line);border-top:5px solid var(--k);background:var(--panel);padding:8px 12px 10px}
+.cat h2{font:italic 400 21px Georgia,serif;margin:0 0 6px;color:var(--k)}
+.cat ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.w{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:3px 2px;text-align:left;font-weight:700;font-size:17px;letter-spacing:.04em}
+.w small{display:block;font-weight:400;color:var(--muted);letter-spacing:0;font-size:13px;line-height:1.1}
+.w .bx{flex:none;width:16px;height:16px;border:2px solid var(--line)}
+.w.got{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+.w.got .bx{background:var(--f);border-color:var(--f)}
+#msg{font-weight:700;min-height:1.4em}
+#msg.no{color:var(--t1)}
+#win{position:absolute;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none}
+#win div{background:#2a2420;color:#efe8d6;font:italic 400 clamp(26px,4vw,52px) Georgia,serif;padding:18px 34px;border:3px solid #c29438;text-align:center}
+#win small{display:block;font:700 18px 'Atkinson Hyperlegible',sans-serif;font-style:normal;margin-top:6px}
+@media (max-width:900px){body{overflow:auto}#app{height:auto;min-height:100%}main{grid-template-columns:1fr}#gwrap{height:auto;width:100%;max-width:none}.side{overflow:visible}}
+@media (max-width:600px){.bar{gap:8px}.push{margin-left:0}.w{font-size:15px}}
+@media (prefers-reduced-motion:no-preference){.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}}
+</style>
+<div id="app">
+ <header class="bar">
+  <h1>Irish Legends Word Search<small>50 words · They go → ↓ ↘ ↗ · Tap the first and the last letter</small></h1>
+  <span class="count"><b id="nfound">0</b> / 50</span>
+  <span class="grp" id="teams"></span>
+  <span class="grp"><span id="clock">00:00</span><button class="btn" id="tgo">Start</button></span>
+  <span class="grp push"><button class="btn" id="bans" aria-pressed="false">Answers</button><button class="btn" id="breset">Reset</button></span>
+  <span id="msg" aria-live="polite"></span>
+ </header>
+ <main>
+  <div id="gwrap"><div id="grid" aria-label="Word search grid"></div><svg id="lines" aria-hidden="true"></svg><div id="win" hidden></div></div>
+  <section class="side" id="side" aria-label="Words to find"></section>
+ </main>
+</div>
+<script>
+{
+const D={"n": 24, "grid": ["OIRELANDONADRAGONNASTOYO", "LYALCMNANIIRAINBOWSWGSIT", "REBENANDONNERTMAMLDOAESC", "HLPGWGSRRRTSEALRCEDRAEUE", "SUHRIIMTHAOIFEENLEHDRBWR", "KTRAECCOLEMRSTAAUMLORGEP", "NUOLICRAWEOMSHWIVSFLETTK", "TDHRELHISLANDEOLEGENDTCN", "IODAMYAAUMOHMIRRORLINOER", "RSWANTOKUMSALMONELIARLHT", "NCSHRCHNENBGOLDAEMIMASAF", "AHEROANAOONAGHNPOGATFTNU", "NIURCULFRNNRGNSVLHLFNHOO", "OEATCSIUIPNRBUDDSLIACOLA", "GPORLERKCOFWOAEFELTEURRO", "EOLIFWHPSLNIDOWBCENOCSET", "NKMEDAIOCCONOLARSAAIHESC", "BTHNNYETOUCANNKIDESSUNEY", "FIUAILOITVVRKRNIUMOILCLU", "MOTSATIOLDRLEIDUNIANAUKH", "HTWNMAMNANTTCNTIAGRIIRIE", "LSWEHCYLNPEEATMNTLRSNIEA", "TSTSFSTCDEMNVHMRIEAENNEA", "DAROILHFAIRYEEUADIGADLLE"], "pos": {"BENANDONNER": [2, 2, 2, 12], "CUCHULAINN": [13, 20, 22, 20], "LEPRECHAUN": [1, 0, 10, 9], "FIONNUALA": [14, 10, 22, 18], "SHAMROCK": [13, 16, 6, 23], "TIRNANOG": [7, 0, 14, 0], "CAUSEWAY": [10, 5, 17, 5], "SCOTLAND": [15, 8, 22, 8], "SETANTA": [16, 16, 10, 22], "MONSTER": [9, 9, 3, 15], "RAINBOW": [1, 11, 1, 17], "IRELAND": [0, 1, 0, 7], "OONAGH": [11, 8, 11, 13], "SELKIE": [16, 22, 21, 22], "DRAGON": [0, 11, 0, 16], "SALMON": [9, 10, 9, 15], "MIRROR": [8, 12, 8, 17], "POTION": [15, 7, 20, 7], "HURLEY": [3, 0, 8, 5], "CLIFFS": [15, 16, 10, 21], "CASTLE": [1, 4, 6, 9], "ISLAND": [7, 7, 7, 12], "FOREST": [6, 18, 1, 23], "LEGEND": [7, 15, 7, 20], "FIONN": [12, 7, 16, 11], "OISIN": [15, 19, 19, 19], "NIAMH": [17, 4, 21, 4], "AOIFE": [4, 9, 4, 13], "GIANT": [11, 17, 7, 21], "FAIRY": [23, 7, 23, 11], "HORSE": [12, 21, 16, 21], "HOUND": [20, 0, 16, 4], "SWORD": [0, 19, 4, 19], "CLOAK": [14, 8, 18, 12], "SHORE": [5, 12, 9, 16], "MAGIC": [1, 5, 5, 5], "SPELL": [12, 14, 8, 18], "STORM": [4, 0, 8, 4], "KING": [17, 14, 20, 17], "HERO": [11, 1, 11, 4], "SWAN": [9, 1, 9, 4], "SEAL": [3, 11, 3, 14], "HARP": [10, 6, 13, 9], "WAND": [3, 4, 0, 7], "GOLD": [10, 11, 10, 14], "BELL": [15, 15, 12, 18], "LAKE": [7, 5, 10, 8], "CAVE": [20, 12, 23, 12], "MYTH": [20, 6, 23, 6], "LIR": [12, 6, 14, 6]}, "cats": [["Characters", [["FIONN", ""], ["SETANTA", ""], ["CUCHULAINN", "C\u00fachulainn"], ["OISIN", "Ois\u00edn"], ["NIAMH", ""], ["LIR", ""], ["AOIFE", ""], ["OONAGH", ""], ["BENANDONNER", ""], ["FIONNUALA", ""], ["KING", ""], ["HERO", ""]]], ["Creatures", [["GIANT", ""], ["LEPRECHAUN", ""], ["SELKIE", ""], ["FAIRY", ""], ["DRAGON", ""], ["MONSTER", ""], ["SWAN", ""], ["SEAL", ""], ["SALMON", ""], ["HORSE", ""], ["HOUND", ""]]], ["Magic objects", [["HARP", ""], ["MIRROR", ""], ["WAND", ""], ["SWORD", ""], ["CLOAK", ""], ["POTION", ""], ["GOLD", ""], ["RAINBOW", ""], ["HURLEY", ""], ["SHAMROCK", ""], ["BELL", ""]]], ["Places", [["IRELAND", ""], ["TIRNANOG", "T\u00edr na n\u00d3g"], ["CAUSEWAY", ""], ["CLIFFS", ""], ["CASTLE", ""], ["LAKE", ""], ["ISLAND", ""], ["CAVE", ""], ["FOREST", ""], ["SHORE", ""], ["SCOTLAND", ""]]], ["Story words", [["LEGEND", ""], ["MYTH", ""], ["MAGIC", ""], ["SPELL", ""], ["STORM", ""]]]]};
+const N=D.n,G=D.grid;
+const KC=['#4c615b','#9d2b2d','#a87418','#2f6f73','#6a5d8c'];
+const TEAMS=[['One colour','--t0'],['Team 1','--t1'],['Team 2','--t2']];
+const SAYS={FIONN:'Finn',CUCHULAINN:'Coo Hullin',OISIN:'Usheen',NIAMH:'Neeve',AOIFE:'Eefa',OONAGH:'Oona',FIONNUALA:'Finnoola',TIRNANOG:'Teer na Nogue',BENANDONNER:'Benandonner',LIR:'Leer',SELKIE:'Selkee'};
+let found={},team=0,sel=null,drag=false,hover=null,showAns=false,secs=0,tick=null;
+try{const s=JSON.parse(localStorage.getItem('ilws50')||'null');if(s&&s.found)found=s.found}catch(e){}
+const save=()=>{try{localStorage.setItem('ilws50',JSON.stringify({found}))}catch(e){}};
+const $=s=>document.querySelector(s);
+const grid=$('#grid'),svg=$('#lines');
+grid.style.gridTemplateColumns=`repeat(${N},1fr)`;
+grid.innerHTML=G.map((row,r)=>[...row].map((ch,c)=>`<div class="cell" data-r="${r}" data-c="${c}">${ch}</div>`).join('')).join('');
+svg.setAttribute('viewBox',`0 0 ${N} ${N}`);
+const col=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ro=new ResizeObserver(()=>{grid.style.setProperty('--cs',(grid.clientWidth/N)+'px')});ro.observe(grid);
+function seg(a,b,stroke,op,dash,w){return `<line x1="${a[1]+.5}" y1="${a[0]+.5}" x2="${b[1]+.5}" y2="${b[0]+.5}" stroke="${stroke}" stroke-opacity="${op}" stroke-width="${w||.78}" stroke-linecap="round"${dash?' stroke-dasharray=".25 .25"':''}/>`}
+function aligned(a,b){const dr=b[0]-a[0],dc=b[1]-a[1];return dr===0||dc===0||Math.abs(dr)===Math.abs(dc)}
+function draw(){
+ let h='';
+ if(showAns)for(const w in D.pos)if(!found[w]){const p=D.pos[w];h+=seg([p[0],p[1]],[p[2],p[3]],col('--ans'),.3,false,.5)}
+ for(const w in found){const p=D.pos[w];h+=seg([p[0],p[1]],[p[2],p[3]],col(TEAMS[found[w]][1]),.38)}
+ if(sel&&hover&&aligned(sel,hover))h+=seg(sel,hover,'#c29438',.45);
+ svg.innerHTML=h;
+ grid.querySelectorAll('.cell.sel').forEach(e=>e.classList.remove('sel'));
+ if(sel)grid.querySelector(`[data-r="${sel[0]}"][data-c="${sel[1]}"]`).classList.add('sel');
+}
+function side(){
+ $('#side').innerHTML=D.cats.map((c,i)=>`<div class="cat" style="--k:${KC[i]}"><h2>${c[0]}</h2><ul>${c[1].map(([w,d])=>{const f=found[w];return `<li><button class="w${f!==undefined?' got':''}" data-w="${w}" style="--f:var(${f!==undefined?TEAMS[f][1]:'--t0'})"><span class="bx"></span><span>${w}${d?`<small>${d}</small>`:''}</span></button></li>`}).join('')}</ul></div>`).join('');
+ const n=Object.keys(found).length;$('#nfound').textContent=n;
+ const sc=[0,0,0];for(const w in found)sc[found[w]]++;
+ $('#teams').innerHTML=TEAMS.map((t,i)=>`<button class="btn tm" data-team="${i}" style="--c:var(${t[1]})" aria-pressed="${team===i}">${t[0]}${i?`<i>${sc[i]}</i>`:''}</button>`).join('');
+ const win=$('#win');
+ if(n===50){win.hidden=false;win.innerHTML=`<div>All 50 found!<small>${fmt(secs)}${sc[1]+sc[2]?` · Team 1: ${sc[1]} · Team 2: ${sc[2]}`:''}</small></div>`;stop()}else win.hidden=true;
+}
+function say(w){try{const u=new SpeechSynthesisUtterance((SAYS[w]||w).toLowerCase());u.lang='en-GB';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function attempt(a,b){
+ for(const w in D.pos){const p=D.pos[w];
+  const m=(p[0]===a[0]&&p[1]===a[1]&&p[2]===b[0]&&p[3]===b[1])||(p[0]===b[0]&&p[1]===b[1]&&p[2]===a[0]&&p[3]===a[1]);
+  if(m){if(found[w]===undefined){found[w]=team;save();msg(w+'!','');say(w)}else msg(w+': already found','');side();return}}
+ msg('Not a word. Try again!','no');grid.classList.remove('shake');void grid.offsetWidth;grid.classList.add('shake');
+}
+function msg(t,c){const m=$('#msg');m.textContent=t;m.className=c}
+const cellAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.classList.contains('cell')?[+e.dataset.r,+e.dataset.c]:null};
+grid.addEventListener('pointerdown',e=>{const c=cellAt(e.clientX,e.clientY);if(!c)return;e.preventDefault();
+ if(!sel){sel=c;hover=c;drag=true}else{if(c[0]!==sel[0]||c[1]!==sel[1])attempt(sel,c);sel=null;drag=false}
+ draw()});
+grid.addEventListener('pointermove',e=>{if(!sel)return;const c=cellAt(e.clientX,e.clientY);if(c&&(!hover||c[0]!==hover[0]||c[1]!==hover[1])){hover=c;draw()}});
+window.addEventListener('pointerup',e=>{if(!drag)return;drag=false;const c=cellAt(e.clientX,e.clientY);if(sel&&c&&(c[0]!==sel[0]||c[1]!==sel[1])){attempt(sel,c);sel=null;draw()}});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-team],[data-w],#bans,#breset,#tgo');if(!t)return;
+ if(t.dataset.team){team=+t.dataset.team;side()}
+ else if(t.dataset.w)say(t.dataset.w);
+ else if(t.id==='bans'){showAns=!showAns;t.setAttribute('aria-pressed',showAns);draw()}
+ else if(t.id==='breset'){if(t.dataset.ok){found={};save();sel=null;showAns=false;$('#bans').setAttribute('aria-pressed',false);stop();secs=0;$('#clock').textContent='00:00';side();draw();msg('','');t.textContent='Reset';delete t.dataset.ok}else{t.dataset.ok=1;t.textContent='Sure? Tap again';setTimeout(()=>{t.textContent='Reset';delete t.dataset.ok},3000)}}
+ else if(t.id==='tgo'){tick?stop():start()}
+});
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function start(){tick=setInterval(()=>{secs++;$('#clock').textContent=fmt(secs)},1000);$('#tgo').textContent='Pause'}
+function stop(){clearInterval(tick);tick=null;$('#tgo').textContent='Start'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;draw()}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+side();draw();
+}
+</script>
+
+</body></html>
