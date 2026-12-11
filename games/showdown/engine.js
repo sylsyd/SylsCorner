@@ -1,6 +1,6 @@
 export function mountShowdown({
   fighters: C, costs: COST, stats: STAT, sprites: SPR, aliases: REAL, groups: GROUPS,
-  bank: BANK, challengeQuestions: CHALLENGE_QUESTIONS, customQuestionsKey, healMessage, computer
+  bank: BANK, challengeQuestions: CHALLENGE_QUESTIONS, customQuestionsKey, healMessage, computer, gradedQuestions=false
 }) {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -10,7 +10,7 @@ const budget=()=>size*2+1;
 const spent=t=>draft.p[t].reduce((a,i)=>a+COST[i],0);
 
 
-let size=3,questionMode="challenge",pts=true,muted=false,deck=[],S=null,draft=null,pend=null;
+let size=3,questionMode=gradedQuestions?"recall":"challenge",pts=true,muted=false,deck=[],S=null,draft=null,pend=null;
 let opponent=computer?null:"friend", difficulty="medium", computerTimer;
 const computerTurn=team=>opponent==="computer"&&team===1;
 function queueComputer(action) {
@@ -66,7 +66,10 @@ if(computer) {
   updateDifficulty();
 }
 seg($("sizeSeg"),"Fighters per team",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],()=>size,v=>size=+v);
-seg($("qSeg"),"Questions",[["challenge","Challenge"],["mixed","Mixed"],["off","Off (quick fight)"]],()=>questionMode,v=>questionMode=v);
+const questionModes=gradedQuestions
+  ? [["recall","A2: Story recall"],["challenge","B1: Story challenge"]]
+  : [["challenge","Challenge"],["mixed","Mixed"]];
+seg($("qSeg"),"Questions",[...questionModes,["off","Off (quick fight)"]],()=>questionMode,v=>questionMode=v);
 seg($("pSeg"),"Draft points",[["true","On (fair teams)"],["false","Off (free pick)"]],()=>pts,v=>pts=v==="true");
 function parseCustom(){return $("custom").value.split("\n").map(l=>l.split("|").map(s=>s.trim()).filter(Boolean)).filter(p=>p.length>=3).map(p=>({q:p[0],a:p.slice(1,5),k:"Teacher's question"}))}
 $("custom").oninput=()=>{try{localStorage.setItem(customQuestionsKey,$("custom").value)}catch(e){}$("customN").textContent=parseCustom().length+" question(s) ready"};
@@ -171,7 +174,7 @@ function buildDeck(){
     deck=[];
     return;
   }
-  const questions=CHALLENGE_QUESTIONS.concat(parseCustom());
+  const questions=(questionMode==="recall"?BANK:CHALLENGE_QUESTIONS).concat(parseCustom());
   if(questionMode==="mixed"){
     questions.push(...BANK);
     REAL.forEach(([i,r])=>{questions.push({q:`What is ${C[i].name}'s real name?`,a:[r,...shuf(REAL.filter(x=>x[1]!==r).map(x=>x[1])).slice(0,3)],k:"Who's who"})});
