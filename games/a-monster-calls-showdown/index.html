@@ -20,10 +20,7 @@
 </header>
 
 <dialog id="intro-dialog" aria-label="A Monster Calls Showdown intro">
-  <div class="intro-scene">
-    <p>A Monster Calls</p>
-    <strong>Showdown</strong>
-  </div>
+  <video id="intro-video" src="monsterintro.mp4" playsinline preload="none" disablepictureinpicture disableremoteplayback aria-label="A Monster Calls Showdown intro video"></video>
   <div class="intro-actions"><button class="tb" id="intro-skip" type="button" autofocus>Skip intro</button></div>
 </dialog>
 <section id="setup" class="screen">
@@ -122,16 +119,46 @@ mountShowdown({
 });
 
 const intro = document.getElementById("intro-dialog");
-let introEnd;
-function openIntro(){
+const video = document.getElementById("intro-video");
+
+async function openIntro() {
+  if (intro.open) return;
+  video.currentTime = 0;
+  video.muted = false;
   intro.showModal();
-  introEnd = setTimeout(() => intro.close(), 5000);
+  try {
+    await video.play();
+  } catch (error) {
+    if (!intro.open || error.name === "AbortError") return;
+    if (error.name !== "NotAllowedError") {
+      finishIntro();
+      return;
+    }
+    video.muted = true;
+    try {
+      await video.play();
+    } catch (fallbackError) {
+      if (fallbackError.name !== "AbortError") finishIntro();
+    }
+  }
 }
+
+function finishIntro() {
+  if (!intro.open) return;
+  video.pause();
+  intro.close();
+}
+
+video.addEventListener("ended", finishIntro);
+video.addEventListener("error", finishIntro);
+intro.addEventListener("cancel", event => {
+  event.preventDefault();
+  finishIntro();
+});
 intro.addEventListener("close", () => {
-  clearTimeout(introEnd);
   (document.querySelector("#opponentSeg button.on") || document.querySelector("#opponentSeg button")).focus();
 });
-document.getElementById("intro-skip").addEventListener("click", () => intro.close());
+document.getElementById("intro-skip").addEventListener("click", finishIntro);
 document.getElementById("intro-replay").addEventListener("click", openIntro);
 openIntro();
 </script>

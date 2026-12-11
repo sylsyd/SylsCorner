@@ -49,34 +49,7 @@ body.amc-showdown[data-screen="battle"]::before {
 .amc-showdown .atk[data-s="power"] { --button-highlight:#ffe6c9; --button-base:#eac28e; --button-rim:#936835; }
 .amc-showdown .atk[data-s="wit"] { --button-highlight:#e6f2e1; --button-base:#badcc8; --button-rim:#497768; }
 
-.amc-showdown #intro-dialog {
-  background:#151521;
-}
-.amc-showdown .intro-scene {
-  height:100%;
-  display:grid;
-  align-content:center;
-  justify-items:center;
-  padding:24px;
-  text-align:center;
-  background:linear-gradient(#15162536,#12131d99),var(--setup-art) center / cover;
-  color:#fff4d5;
-  text-shadow:0 4px #24213a,0 8px 30px #131222;
-  animation:amc-opening 5s ease-out both;
-}
-.amc-showdown .intro-scene p {
-  font:400 clamp(26px,5vw,68px)/1.1 "Alfa Slab One",Georgia,serif;
-  margin:0 0 .35em;
-}
-.amc-showdown .intro-scene strong {
-  font:400 clamp(44px,10vw,148px)/1 "Alfa Slab One",Georgia,serif;
-  letter-spacing:-.04em;
-  color:#ffcf74;
-}
-@keyframes amc-opening {
-  from { filter:brightness(.66); transform:scale(1.04) }
-  to { filter:brightness(1); transform:scale(1) }
-}
+.amc-showdown #intro-dialog, .amc-showdown #intro-dialog::backdrop { background:#000; }
 
 .amc-showdown .opponent-choice { align-items:stretch; }
 .amc-showdown .opponent-choice button { flex:1 1 210px; min-height:58px; }
