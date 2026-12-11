@@ -24,8 +24,23 @@ export const fighters = roster.map(([name,sub,grp,hp,power,anger,intelligence,,m
 export const costs = roster.map(row=>row[7]);
 export const groups = [...new Set(fighters.map(fighter=>fighter.grp))];
 
+// Each pose gives the source rectangle and its horizontal anchor.
+const conorAtlas = {
+  url: new URL("./img/conor-battle.png", import.meta.url).href,
+  frames: {
+    idle: [111, 15, 173, 375, 87],
+    walk: [[515, 16, 203, 373, 101], [917, 13, 206, 376, 106]],
+    punch: [77, 440, 289, 355, 91],
+    throw: [462, 440, 313, 354, 121],
+    kick: [912, 431, 264, 361, 71],
+    hurt: [61, 852, 242, 381, 134],
+    ko: [482, 945, 247, 286, 133],
+    special: [895, 829, 266, 406, 127]
+  }
+};
+
 export const sprites = [
-  {"sk":"#deb291","hr":"#362b30","hs":["short"],"top":"#535d7e","bot":"#31364c","pc":"#a4c8ed"},
+  {"sk":"#deb291","hr":"#362b30","hs":["short"],"top":"#535d7e","bot":"#31364c","pc":"#a4c8ed",atlas:conorAtlas},
   {"sk":"#67543d","hr":"#39472f","hs":["branches"],"top":"#5c4d37","bot":"#3d402d","eye":"#f9cf6c","pc":"#d3cf77","big":1},
   {"sk":"#e3b8a6","hr":"#bdc2d2","hs":["long"],"top":"#6f4974","bot":"#3d344e","pc":"#d6b9e6"},
   {"sk":"#c18d73","hr":"#492f32","hs":["long"],"top":"#3d5868","bot":"#313849","pc":"#b8e3de"},

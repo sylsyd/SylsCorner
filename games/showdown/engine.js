@@ -190,11 +190,24 @@ function nextQ(){if(!deck.length)buildDeck();return deck.pop()}
 const shade=(h,a)=>"#"+[1,3,5].map(i=>Math.max(0,Math.min(255,parseInt(h.substr(i,2),16)+a)).toString(16).padStart(2,"0")).join("");
 const stage=(()=>{
   const box=$("stage"),cv=$("cv"),c=cv.getContext("2d"),RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const atlases=new Map();
+  for(const {atlas} of SPR){
+    if(!atlas)continue;
+    const image=new Image();
+    image.src=atlas.url;
+    atlases.set(atlas,{image,frames:atlas.frames});
+  }
+  const resolution=atlases.size?2:1;
   const H=54,FOOT=49;let W=200,fr=0,fx=[],flash=0,shake=0;
   const sides=[{x:-30,bx:60,y:0,pose:"idle",flash:0,ko:0,glow:0},{x:230,bx:140,y:0,pose:"idle",flash:0,ko:0,glow:0}];
   const tw=(ms,fn)=>new Promise(res=>{if(RM){fn(1);return res()}const t0=performance.now();const st=n=>{const p=Math.min(1,(n-t0)/ms);fn(p);p<1?requestAnimationFrame(st):res()};requestAnimationFrame(st)});
   const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
-  function size(){const r=box.getBoundingClientRect();if(r.height<10)return;const nw=Math.max(120,Math.round(H*r.width/r.height));if(nw===W&&cv.width===W)return;W=nw;cv.width=W;cv.height=H;
+  function size(){const r=box.getBoundingClientRect();if(r.height<10)return;const nw=Math.max(120,Math.round(H*r.width/r.height));if(nw===W&&cv.width===W*resolution&&cv.height===H*resolution)return;
+    W=nw;
+    cv.width=W*resolution;
+    cv.height=H*resolution;
+    c.setTransform(resolution,0,0,resolution,0,0);
+    c.imageSmoothingEnabled=false;
     sides[0].bx=Math.round(W*.36);sides[1].bx=Math.round(W*.64);sides.forEach(s=>{if(s.pose==="idle")s.x=s.bx});}
   function spr(sp,pose,fl){const R=(x,y,w,h,col)=>{c.fillStyle=fl?"#ffffff":col;c.fillRect(x,y,w,h)};const SH="#3a2414";
     if(sp.form){
@@ -255,16 +268,33 @@ const stage=(()=>{
     else if(pose==="special"){R(17+bw,5+by,2,8,sp.top);R(17+bw,3+by,2,2,sp.sk)}
     else if(pose==="hurt"){R(17+bw,12+by,2,7,sp.top);R(18+bw,19+by,2,2,sp.sk)}
     else{R(16+bw,13+by,2,8,sp.top);R(16+bw,21+by,2,2,sp.sk);if(has("onion")){R(17,21+by,3,3,"#efe3b0");R(18,20+by,1,1,"#6a9a30")}if(has("seeds"))R(17,21+by,3,3,"#eeeeee")}}
+  function drawAtlas(atlas,pose,flashing){
+    const {image,frames}=atlas;
+    const [x,y,w,h,anchor]=pose==="walk"?frames.walk[(fr>>3)%2]:frames[pose]??frames.idle;
+    const scale=1/12;
+    if(flashing)c.filter="brightness(1.8)";
+    c.drawImage(image,x,y,w,h,-anchor*scale,-h*scale,w*scale,h*scale);
+  }
   function frame(){requestAnimationFrame(frame);if(!S||$("battle").hidden)return;size();fr++;
     c.clearRect(0,0,W,H);
     c.save();if(shake>0){shake--;c.translate(Math.round((Math.random()-.5)*3),Math.round((Math.random()-.5)*2))}
     sides.forEach((s,t)=>{const sp=SPR[fighter(t).i];if(s.flash>0)s.flash--;
       c.fillStyle="rgba(70,40,10,.35)";c.fillRect(Math.round(s.x)-8,FOOT,16,2);
       c.save();c.translate(Math.round(s.x),FOOT+Math.round(s.y));if(t===1)c.scale(-1,1);
-      if(s.ko)c.rotate(-s.ko*Math.PI/4);if(s.pose==="hurt")c.translate(-2,0);c.translate(-12,-32);
-      if(s.glow&&fr%6<3){c.fillStyle=sp.pc;c.globalAlpha=.45;c.fillRect(-3,-5,30,39);c.globalAlpha=1}
+      const atlas=atlases.get(sp.atlas);
+      const hasSprite=atlas?.image.complete&&atlas.image.naturalWidth>0;
+      if(s.ko&&!hasSprite)c.rotate(-s.ko*Math.PI/4);
+      if(s.pose==="hurt")c.translate(-2,0);
+      if(s.glow&&fr%6<3){c.fillStyle=sp.pc;c.globalAlpha=.45;c.fillRect(-15,-37,30,39);c.globalAlpha=1}
       c.globalAlpha=sp.opacity??1;
-      spr(sp,s.pose,s.flash>0&&fr%4<2);c.restore()});
+      const flashing=s.flash>0&&fr%4<2;
+      if(hasSprite)drawAtlas(atlas,s.pose,flashing);
+      else {
+        c.translate(-12,-32);
+        spr(sp,s.pose,flashing);
+      }
+      c.restore();
+    });
     fx=fx.filter(f=>{if(f.t!==undefined&&++f.t>14)return false;
       if(f.type==="proj"){const z=f.sz;c.fillStyle=f.glow&&fr%4<2?"#ffffff":f.c;c.fillRect(Math.round(f.x-z/2),Math.round(f.y-z/2),z,z);if(f.glow){c.fillStyle=f.c;c.globalAlpha=.4;c.fillRect(Math.round(f.x-z),Math.round(f.y-z),z*2,z*2);c.globalAlpha=1}}
       if(f.type==="spark"){const r=2+f.t;c.fillStyle=f.t%4<2?"#fff7b0":"#ffffff";[[0,-r],[0,r],[-r,0],[r,0],[r-2,r-2],[2-r,r-2],[r-2,2-r],[2-r,2-r]].forEach(([dx,dy])=>c.fillRect(Math.round(f.x+dx),Math.round(f.y+dy),2,2))}
