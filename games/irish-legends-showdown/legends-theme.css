@@ -49,31 +49,4 @@ body.irish-showdown[data-screen="battle"]::before {
 .irish-showdown .atk[data-s="strength"] { --button-highlight:#ffe6c9; --button-base:#eac28e; --button-rim:#936835; }
 .irish-showdown .atk[data-s="clever"] { --button-highlight:#e6f2e1; --button-base:#badcc8; --button-rim:#497768; }
 
-.irish-showdown #intro-dialog {
-  background:#142523;
-}
-.irish-showdown .intro-scene {
-  height:100%;
-  display:grid;
-  align-content:center;
-  justify-items:center;
-  padding:24px;
-  text-align:center;
-  background:linear-gradient(#101e1b42,#101e1b80),var(--setup-art) center / cover;
-  color:#fff4d5;
-  text-shadow:0 4px #1a3029,0 8px 30px #0f1d1c;
-  animation:legends-opening 5s ease-out both;
-}
-.irish-showdown .intro-scene p {
-  font:400 clamp(26px,5vw,68px)/1.1 "Alfa Slab One",Georgia,serif;
-  margin:0 0 .35em;
-}
-.irish-showdown .intro-scene strong {
-  font:400 clamp(44px,10vw,148px)/1 "Alfa Slab One",Georgia,serif;
-  letter-spacing:-.04em;
-  color:#ffcf74;
-}
-@keyframes legends-opening {
-  from { filter:brightness(.66); transform:scale(1.04) }
-  to { filter:brightness(1); transform:scale(1) }
-}
+.irish-showdown #intro-dialog, .irish-showdown #intro-dialog::backdrop { background:#000; }
