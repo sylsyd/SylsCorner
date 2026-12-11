@@ -174,6 +174,96 @@ const apothecaryAtlas = {
   }
 };
 
+const kwanAtlas = {
+  url: new URL("./img/kwan-battle.png", import.meta.url).href,
+  scale: 33/373,
+  frames: {
+    idle: [113, 17, 172, 373, 88],
+    walk: [[522, 18, 196, 371, 100], [930, 18, 209, 372, 112]],
+    punch: [76, 439, 280, 356, 100],
+    throw: [471, 439, 296, 356, 125],
+    kick: [929, 439, 254, 356, 88],
+    hurt: [68, 856, 223, 367, 133],
+    ko: [484, 934, 229, 289, 138],
+    special: [909, 840, 229, 383, 133]
+  }
+};
+
+const marlAtlas = {
+  url: new URL("./img/marl-battle.png", import.meta.url).href,
+  scale: 34/376,
+  frames: {
+    idle: [110, 17, 175, 376, 91],
+    walk: [[514, 16, 205, 377, 108], [920, 17, 209, 376, 122]],
+    punch: [76, 438, 287, 358, 100],
+    throw: [470, 437, 297, 359, 126],
+    kick: [920, 435, 265, 360, 97],
+    hurt: [62, 854, 230, 376, 139],
+    ko: [475, 932, 239, 301, 147],
+    special: [885, 833, 245, 400, 157]
+  }
+};
+
+const daughterAtlas = {
+  url: new URL("./img/daughter-battle.png", import.meta.url).href,
+  scale: 32/373,
+  frames: {
+    idle: [114, 11, 175, 373, 89],
+    walk: [[509, 12, 211, 371, 118], [928, 13, 209, 371, 123]],
+    punch: [70, 430, 278, 354, 108],
+    throw: [473, 430, 296, 353, 129],
+    kick: [931, 430, 261, 354, 95],
+    hurt: [64, 841, 227, 364, 139],
+    ko: [462, 909, 250, 296, 165],
+    special: [861, 859, 367, 346, 190]
+  }
+};
+
+const invisibleAtlas = {
+  url: new URL("./img/invisible-battle.png", import.meta.url).href,
+  scale: 35/378,
+  frames: {
+    idle: [109, 12, 178, 378, 90],
+    walk: [[509, 13, 208, 377, 106], [917, 12, 210, 378, 113]],
+    punch: [72, 437, 286, 358, 102],
+    throw: [466, 436, 306, 357, 124],
+    kick: [914, 431, 260, 361, 91],
+    hurt: [58, 850, 235, 381, 141],
+    ko: [474, 944, 238, 288, 141],
+    special: [865, 825, 318, 408, 165]
+  }
+};
+
+const antonAtlas = {
+  url: new URL("./img/anton-battle.png", import.meta.url).href,
+  scale: 33/389,
+  frames: {
+    idle: [102, 9, 197, 389, 97],
+    walk: [[491, 12, 232, 388, 124], [894, 10, 240, 389, 136]],
+    punch: [64, 437, 297, 367, 110],
+    throw: [453, 431, 316, 373, 137],
+    kick: [891, 430, 292, 374, 114],
+    hurt: [62, 846, 247, 388, 137],
+    ko: [456, 928, 268, 307, 159],
+    special: [867, 832, 306, 402, 163]
+  }
+};
+
+const sullyAtlas = {
+  url: new URL("./img/sully-battle.png", import.meta.url).href,
+  scale: 31/374,
+  frames: {
+    idle: [115, 17, 181, 374, 87],
+    walk: [[515, 17, 212, 374, 109], [923, 17, 207, 374, 122]],
+    punch: [84, 436, 285, 355, 93],
+    throw: [465, 436, 307, 355, 133],
+    kick: [917, 436, 269, 356, 103],
+    hurt: [69, 844, 237, 374, 133],
+    ko: [483, 933, 247, 285, 141],
+    special: [868, 830, 271, 388, 177]
+  }
+};
+
 export const sprites = [
   {"sk":"#deb291","hr":"#362b30","hs":["short"],"top":"#535d7e","bot":"#31364c","pc":"#a4c8ed",atlas:conorAtlas},
   {"sk":"#67543d","hr":"#39472f","hs":["branches"],"top":"#5c4d37","bot":"#3d402d","eye":"#f9cf6c","pc":"#d3cf77","big":1,atlas:monsterAtlas},
@@ -181,14 +271,14 @@ export const sprites = [
   {"sk":"#c18d73","hr":"#492f32","hs":["long"],"top":"#3d5868","bot":"#313849","pc":"#b8e3de",atlas:lilyAtlas},
   {"sk":"#e6b99e","hr":"#b48358","hs":["short"],"top":"#283448","bot":"#282733","pc":"#a3b0eb",atlas:harryAtlas},
   {"sk":"#d9ac8d","hr":"#422b26","hs":["short"],"top":"#92745b","bot":"#49434a","acc":["beard"],"bd":"#432e2d","pc":"#ffd2af",atlas:dadAtlas},
-  {"sk":"#dcb49e","hr":"#32262c","hs":["long"],"top":"#2b5d63","bot":"#333749","acc":["glasses"],"pc":"#97d3d2"},
-  {"sk":"#d3a385","hr":"#644638","hs":["curly"],"top":"#663e52","bot":"#4a3b42","pc":"#d3a5bb"},
+  {"sk":"#dcb49e","hr":"#32262c","hs":["long"],"top":"#2b5d63","bot":"#333749","acc":["glasses"],"pc":"#97d3d2",atlas:kwanAtlas},
+  {"sk":"#d3a385","hr":"#644638","hs":["curly"],"top":"#663e52","bot":"#4a3b42","pc":"#d3a5bb",atlas:marlAtlas},
   {"sk":"#dcae93","hr":"#a88753","hs":["short","circlet"],"top":"#344f81","bot":"#303b5d","pc":"#cbd4ff",atlas:princeAtlas},
   {"sk":"#eab9ab","hr":"#574050","hs":["long","circlet"],"top":"#74374d","bot":"#582d43","pc":"#ffc1dc","dress":1,atlas:queenAtlas},
-  {"sk":"#d19d79","hr":"#53302a","hs":["long"],"top":"#934e42","bot":"#73534b","pc":"#ffd3a6","dress":1},
+  {"sk":"#d19d79","hr":"#53302a","hs":["long"],"top":"#934e42","bot":"#73534b","pc":"#ffd3a6","dress":1,atlas:daughterAtlas},
   {"sk":"#d4a789","hr":"#beb6a9","hs":["wild"],"top":"#8f653d","bot":"#5c4635","acc":["beard"],"bd":"#bbb3a7","pc":"#eed18e",atlas:apothecaryAtlas},
   {"sk":"#d5ad96","hr":"#6b574e","hs":["short"],"top":"#36343d","bot":"#2b2933","pc":"#d9dee9",atlas:parsonAtlas},
-  {"sk":"#a3b9be","hr":"#688388","hs":["long"],"top":"#58747b","bot":"#40535f","eye":"#e4ffff","pc":"#a4fbf4","opacity":0.68},
-  {"sk":"#9d674f","hr":"#322932","hs":["curly"],"top":"#3d516d","bot":"#36384d","pc":"#a9c2f8"},
-  {"sk":"#dca889","hr":"#694633","hs":["short"],"top":"#3c534e","bot":"#343945","pc":"#a9cdba"}
+  {"sk":"#a3b9be","hr":"#688388","hs":["long"],"top":"#58747b","bot":"#40535f","eye":"#e4ffff","pc":"#a4fbf4","opacity":0.88,atlas:invisibleAtlas},
+  {"sk":"#9d674f","hr":"#322932","hs":["curly"],"top":"#3d516d","bot":"#36384d","pc":"#a9c2f8",atlas:antonAtlas},
+  {"sk":"#dca889","hr":"#694633","hs":["short"],"top":"#3c534e","bot":"#343945","pc":"#a9cdba",atlas:sullyAtlas}
 ];
