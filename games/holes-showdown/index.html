@@ -43,6 +43,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 </header>
 
 <style>
+#intro-dialog {
+  position:fixed; inset:0; margin:0; border:0;
+  width:100%; height:100dvh; max-width:none; max-height:none;
+  padding:12px max(12px,2vw); background:#160f0a; color:var(--card);
+}
+#intro-dialog[open] { display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px }
+#intro-dialog::backdrop { background:#160f0a }
+#intro-video { display:block; width:100%; height:100%; min-height:0; object-fit:contain }
+.intro-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px }
+.intro-actions .tb { background:var(--card); color:var(--ink) }
 #setup .panel{max-width:1100px;margin:0 auto;display:grid;gap:22px}
 #setup h2{font-size:clamp(30px,3.2vw,48px)}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
@@ -61,6 +71,14 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
 .big.alt{background:var(--B);box-shadow:0 6px 0 #0b4248}
 .small{font-size:15px;opacity:.8}
 </style>
+<dialog id="intro-dialog" aria-label="Holes Showdown intro">
+  <video id="intro-video" src="intro.mp4" controls playsinline preload="none" aria-label="Holes Showdown intro video"></video>
+  <div class="intro-actions">
+    <button class="tb" id="intro-play" type="button" hidden>Play intro</button>
+    <button class="tb" id="intro-sound" type="button" hidden>Turn sound on</button>
+    <button class="tb" id="intro-skip" type="button" autofocus>Skip intro</button>
+  </div>
+</dialog>
 <section id="setup" class="screen">
   <div class="panel">
     <h2>Pick your teams</h2>
@@ -71,17 +89,13 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
     <div class="row seg" id="sizeSeg"><b>Fighters per team</b></div>
     <div class="row seg" id="qSeg"><b>Questions</b></div>
     <div class="row seg" id="pSeg"><b>Draft points</b></div>
-    <details id="intro-panel">
-      <summary>Watch intro</summary>
-      <video id="intro-video" src="intro.mp4" controls playsinline preload="none" aria-label="Holes Showdown intro" style="display:block;width:min(100%,720px);margin-top:10px"></video>
-    </details>
     <details>
       <summary>Add your own questions</summary>
       <p class="small">One per line: question | right answer | wrong answer | wrong answer | wrong answer. They join the question deck and stay in this browser.</p>
       <textarea id="custom" placeholder="What does Stanley's name read backwards? | Stanley | Yelnats | Caveman | Zero"></textarea>
       <p class="small" id="customN"></p>
     </details>
-    <div class="row"><button class="big" id="toDraft" type="button">Draft fighters</button><span class="small">The class answers aloud; tap the answer they agree on.</span></div>
+    <div class="row"><button class="big" id="toDraft" type="button">Draft fighters</button><button class="tb" id="intro-replay" type="button">Replay intro</button><span class="small">The class answers aloud; tap the answer they agree on.</span></div>
   </div>
 </section>
 
@@ -335,8 +349,6 @@ const col=t=>t?"var(--B)":"var(--A)";
 /* draft */
 $("toDraft").onclick=()=>{draft={p:[[],[]],turn:0,names:[$("nA").value.trim()||"Team 1",$("nB").value.trim()||"Team 2"]};renderDraft();show("draft")};
 $("backB").onclick=()=>show("setup");
-$("intro-panel").addEventListener("toggle",()=>{if(!$("intro-panel").open)$("intro-video").pause()});
-$("toDraft").addEventListener("click",()=>{$("intro-video").pause()});
 function renderDraft(){
   const full=draft.p[0].length>=size&&draft.p[1].length>=size;
   $("pickT").textContent=full?"Squads ready":draft.names[draft.turn]+" picks";
@@ -548,6 +560,61 @@ function win(t,early){
 }
 $("reB").onclick=()=>startBattle(S.t.map(T=>T.sq),S.t.map(T=>T.name));
 $("newB").onclick=()=>show("setup");
+
+const introDialog = $("intro-dialog");
+const introVideo = $("intro-video");
+const introPlay = $("intro-play");
+const introSound = $("intro-sound");
+
+async function playIntro() {
+  introPlay.hidden = true;
+  try {
+    await introVideo.play();
+  } catch (error) {
+    if (!introDialog.open || error.name === "AbortError") return;
+    if (error.name !== "NotAllowedError") {
+      finishIntro();
+      return;
+    }
+    if (!introVideo.muted) {
+      introVideo.muted = true;
+      return playIntro();
+    }
+    introPlay.hidden = false;
+  }
+}
+
+function openIntro() {
+  introVideo.currentTime = 0;
+  introVideo.muted = false;
+  introSound.hidden = true;
+  introDialog.showModal();
+  playIntro();
+}
+
+function finishIntro() {
+  if (!introDialog.open) return;
+  introVideo.pause();
+  introDialog.close();
+}
+introVideo.addEventListener("ended", finishIntro);
+introVideo.addEventListener("error", finishIntro);
+introVideo.addEventListener("volumechange", () => {
+  introSound.hidden = !introVideo.muted;
+});
+introDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  finishIntro();
+});
+introDialog.addEventListener("close", () => $("toDraft").focus());
+$("intro-skip").onclick = finishIntro;
+introPlay.onclick = playIntro;
+introSound.onclick = () => {
+  introVideo.muted = false;
+  playIntro();
+};
+$("intro-replay").onclick = openIntro;
+openIntro();
 }
 </script>
 </body>
