@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Monster Calls Showdown | 5SI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Press+Start+2P&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../showdown/layout.css">
+<link rel="stylesheet" href="../holes-showdown/art-theme.css">
+<link rel="stylesheet" href="monster-theme.css">
+</head>
+<body class="showdown amc-showdown" data-screen="setup">
+
+<header class="top">
+  <h1>A Monster Calls <span>Showdown</span></h1>
+  <div class="sp"></div>
+  <button class="tb" id="muteB" type="button">Sound on</button>
+  <button class="tb" id="fsB" type="button">Full screen</button>
+</header>
+
+<dialog id="intro-dialog" aria-label="A Monster Calls Showdown intro">
+  <div class="intro-scene">
+    <p>A Monster Calls</p>
+    <strong>Showdown</strong>
+  </div>
+  <div class="intro-actions"><button class="tb" id="intro-skip" type="button" autofocus>Skip intro</button></div>
+</dialog>
+<section id="setup" class="screen">
+  <div class="panel">
+    <h2>Pick your teams</h2>
+    <div class="teams">
+      <div class="tin"><label for="nA">Team 1</label><input id="nA" value="Team Yew" maxlength="22"></div>
+      <div class="tin b"><label for="nB">Team 2</label><input id="nB" value="Team Lantern" maxlength="22"></div>
+    </div>
+    <div class="row seg" id="sizeSeg"><b>Fighters per team</b></div>
+    <div class="row seg" id="qSeg"><b>Questions</b></div>
+    <div class="row seg" id="pSeg"><b>Draft points</b></div>
+    <details>
+      <summary>Add your own questions</summary>
+      <p class="small">One per line: question | right answer | wrong answer | wrong answer | wrong answer. They join the question deck and stay in this browser.</p>
+      <textarea id="custom" placeholder="Who writes the note to Conor? | Lily | Harry | Dad | Miss Kwan"></textarea>
+      <p class="small" id="customN"></p>
+    </details>
+    <div class="row"><button class="big" id="toDraft" type="button">Draft fighters</button><button class="tb" id="intro-replay" type="button">Replay intro</button><span class="small">The class answers aloud; tap the answer they agree on.</span></div>
+  </div>
+</section>
+
+<section id="draft" class="screen" hidden>
+  <div class="head">
+    <h2>Draft</h2><span class="pickT" id="pickT"></span>
+    <div style="flex:1"></div>
+    <button class="tb" id="randB" type="button">Random picks</button>
+    <button class="tb" id="backB" type="button">Back</button>
+    <button class="big" id="fightB" type="button" hidden>Fight!</button>
+  </div>
+  <div class="rosters"><div class="ros" id="rA" style="background:var(--A)"></div><div class="ros" id="rB" style="background:var(--B)"></div></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="battle" class="screen" hidden>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="Pixel fight scene"></canvas><div class="bnr" id="bnr"></div></div>
+  <div class="arena">
+    <div id="sA"></div>
+    <div class="mid">
+      <div class="turn" id="turn"></div>
+      <button class="atk" data-s="power" type="button"></button>
+      <button class="atk" data-s="nerve" type="button"></button>
+      <button class="atk" data-s="wit" type="button"></button>
+      <button class="atk sig" id="sigB" type="button"></button>
+      <div class="pips" id="pips"></div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <div class="tools">
+        <button id="skipB" type="button">Skip turn</button>
+        <button id="healB" type="button">Teacher: +10 HP to both</button>
+        <button id="quitB" type="button">End game</button>
+      </div>
+    </div>
+    <div id="sB"></div>
+  </div>
+</section>
+
+<div class="ov" id="qov" hidden>
+  <div class="panel qbox" role="dialog" aria-modal="true" aria-labelledby="qtext">
+    <div class="qhead"><span class="who" id="qwho"></span><span id="qkind"></span></div>
+    <div class="qtext" id="qtext"></div>
+    <div class="opts" id="opts"></div>
+    <p class="q-explanation" id="q-explanation" aria-live="polite" hidden></p>
+    <div class="fb"><span class="msg" id="qmsg"></span><button class="ovr" id="ovrB" type="button" hidden>Count it as correct</button><button class="big" id="goB" type="button" hidden>Strike!</button></div>
+  </div>
+</div>
+
+<section id="win" class="screen" hidden>
+  <div class="panel">
+    <p class="slab" style="font-size:24px;opacity:.7">The last fighter standing</p>
+    <h2 id="winT"></h2>
+    <div class="ph" id="winP"></div>
+    <p id="winS"></p>
+    <div class="row" style="justify-content:center"><button class="big" id="reB" type="button">Rematch, same squads</button><button class="big alt" id="newB" type="button">New game</button></div>
+  </div>
+</section>
+<p class="small" style="text-align:center;padding:0 12px 16px">Based on A Monster Calls by Patrick Ness, inspired by an idea from Siobhan Dowd. Card stats are game ratings.</p>
+
+<script type="module">
+import { mountShowdown } from "../showdown/engine.js";
+import { fighters, costs, sprites, groups } from "./fighters.js";
+import { bank, challengeQuestions } from "./questions.js";
+
+mountShowdown({
+  fighters, costs, sprites, groups, bank, challengeQuestions, aliases:[],
+  stats:{power:["POWER","punch","Power"],nerve:["NERVE","projectile","Nerve"],wit:["WIT","kick","Wit"]},
+  customQuestionsKey:"aMonsterCallsShowdownQuestions",
+  healMessage:"The yew’s remedy restores up to 10 HP to each fighter."
+});
+
+const intro = document.getElementById("intro-dialog");
+let introEnd;
+function openIntro(){
+  intro.showModal();
+  introEnd = setTimeout(() => intro.close(), 5000);
+}
+intro.addEventListener("close", () => {
+  clearTimeout(introEnd);
+  document.getElementById("toDraft").focus();
+});
+document.getElementById("intro-skip").addEventListener("click", () => intro.close());
+document.getElementById("intro-replay").addEventListener("click", openIntro);
+openIntro();
+</script>
+</body>
+</html>

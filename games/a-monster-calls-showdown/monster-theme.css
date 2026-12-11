@@ -1,0 +1,79 @@
+body.amc-showdown {
+  --setup-art: url("/games/a-monster-calls-showdown/art/yew-at-night.webp");
+  --arena-art: url("/games/a-monster-calls-showdown/art/tales-arena.webp");
+  --victory-art: url("/games/a-monster-calls-showdown/art/yew-at-dawn.webp");
+  --scene-tone: #282a3e;
+  --arcade-dark: #171925;
+  --arcade-trim: #9c83af;
+  --arcade-gold: #f3ce90;
+  --arcade-paper: #eee9f6;
+  --ink: #252437;
+  --A: #35546b;
+  --B: #6b4b71;
+  --y: #f4cd8b;
+}
+body.amc-showdown[data-screen="draft"]::before {
+  background-image: linear-gradient(#20203524, #18172fb5), var(--scene);
+}
+body.amc-showdown[data-screen="battle"]::before {
+  background-image: linear-gradient(#27263dd9, #19192cf5), var(--scene);
+}
+.amc-showdown .top {
+  background: linear-gradient(100deg,#171928,#383250);
+  box-shadow: 0 5px 0 #15131e55;
+}
+.amc-showdown .top .tb { background:#3b3c55; border-color:#a389b5; }
+.amc-showdown .panel { border-color:#635274; }
+.amc-showdown #draft .head { background:#292740ed; border-color:#a287b2; }
+.amc-showdown #draft .head .tb { color:var(--ink); }
+.amc-showdown .dc .t { display:block; }
+.amc-showdown .dc { display:flex; flex-direction:column; }
+.amc-showdown button.big {
+  background: linear-gradient(#4b6b86fa,#2b425cfa),var(--arena-art) center / cover;
+  border-color:#2b3a58;
+  text-shadow:1px 2px #1a2339;
+  box-shadow:inset 0 0 0 1px #a6b8d4,0 4px 0 #222b43;
+}
+.amc-showdown button.big.alt {
+  background:linear-gradient(#76527e,#513850);
+  border-color:#4f3654;
+  box-shadow:inset 0 0 0 1px #baa0bd,0 4px 0 #39273e;
+}
+.amc-showdown .stage { background-position:center 51%; }
+.amc-showdown .fc .tn { background:#35546b; }
+.amc-showdown .fc.b .tn { background:#6b4b71; }
+.amc-showdown .atk b { font-size:clamp(18px,1.8vw,28px); }
+.amc-showdown .stat { grid-template-columns:6em 1fr 2.4em; }
+.amc-showdown .log { background:#25283bef; border-color:#827295; }
+.amc-showdown .atk[data-s="nerve"] { --button-highlight:#eae1f8; --button-base:#cdbbe8; --button-rim:#685482; }
+.amc-showdown .atk[data-s="power"] { --button-highlight:#ffe6c9; --button-base:#eac28e; --button-rim:#936835; }
+.amc-showdown .atk[data-s="wit"] { --button-highlight:#e6f2e1; --button-base:#badcc8; --button-rim:#497768; }
+
+.amc-showdown #intro-dialog {
+  background:#151521;
+}
+.amc-showdown .intro-scene {
+  height:100%;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  padding:24px;
+  text-align:center;
+  background:linear-gradient(#15162536,#12131d99),var(--setup-art) center / cover;
+  color:#fff4d5;
+  text-shadow:0 4px #24213a,0 8px 30px #131222;
+  animation:amc-opening 5s ease-out both;
+}
+.amc-showdown .intro-scene p {
+  font:400 clamp(26px,5vw,68px)/1.1 "Alfa Slab One",Georgia,serif;
+  margin:0 0 .35em;
+}
+.amc-showdown .intro-scene strong {
+  font:400 clamp(44px,10vw,148px)/1 "Alfa Slab One",Georgia,serif;
+  letter-spacing:-.04em;
+  color:#ffcf74;
+}
+@keyframes amc-opening {
+  from { filter:brightness(.66); transform:scale(1.04) }
+  to { filter:brightness(1); transform:scale(1) }
+}

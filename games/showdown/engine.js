@@ -119,11 +119,16 @@ const stage=(()=>{
       if(h==="buzz"){R(8,3+by,8,1,hr);R(8,4+by,1,2,hr)}
       if(h==="bald")R(10,3+by,2,1,shade(sp.sk,30));
       if(h==="wild"){R(6,0+by,12,4,hr);R(6,4+by,3,4,hr);R(5,-1+by,2,2,hr);R(9,-2+by,2,2,hr);R(13,-2+by,2,2,hr);R(17,0+by,2,2,hr)}
+      if(h==="branches"){
+        R(7,0+by,11,5,hr);R(6,-3+by,3,6,sp.sk);R(4,-5+by,3,3,hr);
+        R(14,-4+by,2,6,sp.sk);R(15,-6+by,5,3,hr);R(17,-1+by,3,5,hr);
+      }
+      if(h==="circlet"){R(7,2+by,10,2,"#caab6f");R(12,0+by,3,2,"#ebd7a9")}
       if(h==="long"){R(7,1+by,10,3,hr);R(6,3+by,4,11,hr);R(15,3+by,2,3,hr)}
       if(h==="scarf"){R(7,1+by,10,4,hr);R(6,4+by,4,7,hr);R(4,8+by,2,3,shade(hr,-25))}
       if(h==="cap"){R(8,1+by,8,3,hr);R(15,3+by,5,1,hr)}
       if(h==="hat"){R(4,2+by,16,1,sp.hat);R(8,-1+by,8,3,sp.hat);R(8,1+by,8,1,shade(sp.hat,-50))}});
-    if(pose==="hurt"||pose==="ko")R(12,7+by,3,1,"#1a1008");else R(13,6+by,1,2,"#1a1008");
+    if(pose==="hurt"||pose==="ko")R(12,7+by,3,1,"#1a1008");else R(13,6+by,1,2,sp.eye||"#1a1008");
     R(13,9+by,2,1,shade(sp.sk,-50));
     if(has("glasses")){R(10,6+by,6,1,"#222");R(12,7+by,1,1,"#222");R(14,7+by,1,1,"#222")}
     if(has("shades"))R(11,6+by,5,2,"#111");
@@ -142,6 +147,7 @@ const stage=(()=>{
       c.save();c.translate(Math.round(s.x),FOOT+Math.round(s.y));if(t===1)c.scale(-1,1);
       if(s.ko)c.rotate(-s.ko*Math.PI/4);if(s.pose==="hurt")c.translate(-2,0);c.translate(-12,-32);
       if(s.glow&&fr%6<3){c.fillStyle=sp.pc;c.globalAlpha=.45;c.fillRect(-3,-5,30,39);c.globalAlpha=1}
+      c.globalAlpha=sp.opacity??1;
       spr(sp,s.pose,s.flash>0&&fr%4<2);c.restore()});
     fx=fx.filter(f=>{if(f.t!==undefined&&++f.t>14)return false;
       if(f.type==="proj"){const z=f.sz;c.fillStyle=f.glow&&fr%4<2?"#ffffff":f.c;c.fillRect(Math.round(f.x-z/2),Math.round(f.y-z/2),z,z);if(f.glow){c.fillStyle=f.c;c.globalAlpha=.4;c.fillRect(Math.round(f.x-z),Math.round(f.y-z),z*2,z*2);c.globalAlpha=1}}
