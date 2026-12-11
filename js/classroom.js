@@ -7,6 +7,7 @@ const destinations = {
 };
 const games = {
   '6LVA': [
+    { title: 'Irish Legends Showdown', copy: 'Draft legendary fighters and battle with Magic, Strength and Clever. Answer questions from the legends to land your attacks.', href: 'games/irish-legends-showdown/', theme: 'irish-legends-showdown' },
     { title: 'Irish Legends Word Search', copy: 'Find 50 characters, creatures, places and story words from Irish legends.', href: 'games/irish-legends-word-search.html', theme: 'irish-word-search' },
     { title: 'First Week English Games', copy: 'Fifteen ready-to-run English activities for the classroom.', href: 'games/first-week-english-games.html', theme: 'first-week' }
   ],

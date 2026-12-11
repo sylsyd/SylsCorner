@@ -7,35 +7,11 @@
 <meta name="claude:search" content="A whole-class card fighting game for an interactive whiteboard, built on sixteen character cards from the novel Holes. Two teams draft fighters on a points budget, then take turns choosing Grit, Wit or Nerve attacks that only land if the class answers a question about the book correctly. Desert-lakebed styling with an 8-bit pixel fight stage where sprites punch, kick and throw, portrait cards, health bars, signature moves that charge as fighters deal and take damage, and a victory screen. Similar to a trading card battler or quiz showdown.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Press+Start+2P&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<style>
-/* VOICE: loud, playful game-show on a dusty lakebed, readable from the back row
-   IDEA: the camp's dried lakebed as an arena; cards slam like shovels
-   PICTURE: two big portrait cards facing off with HP bars, the question board between
-   COLOUR and TYPE: sun-baked sand, jumpsuit orange vs lake teal, lizard yellow accent; Alfa Slab One + Nunito
-   LAYOUT: full-screen 16:9 stage, card | controls | card; stacks on narrow screens */
-:root{color-scheme:light;--sky:#8cc7d6;--sand:#efd7a6;--sand2:#e2bd7b;--ink:#2a1a0f;--A:#d9541a;--B:#17707a;--y:#f2c230;--card:#fff6e4;--crack:#c99c5c}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;color:var(--ink);font:600 18px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;background:linear-gradient(#9fd0dc 0,#cfe4d9 26%,#f3d9a3 27%,#e8c587 60%,#d9ac69 100%) fixed;min-height:100vh}
-h1,h2,h3,.slab{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
-button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--y);outline-offset:2px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="../showdown/layout.css">
 <link rel="stylesheet" href="art-theme.css">
 </head>
 <body class="showdown" data-screen="setup">
 
-<style>
-.top{display:flex;align-items:center;gap:12px;padding:10px max(2vw,12px);flex-wrap:wrap}
-.top h1{font-size:clamp(24px,2.6vw,40px);color:var(--ink);text-shadow:2px 2px 0 var(--sand)}
-.top h1 span{color:var(--A)}
-.top .sp{flex:1}
-.tb{background:rgba(255,246,228,.85);padding:0 16px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.18)}
-.screen{padding:8px max(2vw,12px) 24px}
-.panel{background:var(--card);border-radius:22px;box-shadow:0 8px 0 rgba(90,50,10,.25),0 20px 40px rgba(60,30,0,.2);padding:clamp(18px,2.4vw,36px)}
-</style>
 <header class="top">
   <h1>Holes <span>Showdown</span></h1>
   <div class="sp"></div>
@@ -43,39 +19,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
   <button class="tb" id="fsB" type="button">Full screen</button>
 </header>
 
-<style>
-#intro-dialog {
-  position:fixed; inset:0; margin:0; border:0; padding:0;
-  width:100%; height:100dvh; max-width:none; max-height:none;
-  overflow:hidden; background:#160f0a; color:var(--card);
-}
-#intro-dialog::backdrop { background:#160f0a }
-#intro-video { display:block; width:100%; height:100%; object-fit:cover; pointer-events:none }
-.intro-actions {
-  position:absolute; inset-inline-end:max(16px, env(safe-area-inset-right));
-  inset-block-end:max(16px, env(safe-area-inset-bottom));
-  display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px;
-}
-.intro-actions .tb { background:var(--card); color:var(--ink) }
-@media (max-aspect-ratio: 4/3) { #intro-video { object-fit:contain } }
-#setup .panel{max-width:1100px;margin:0 auto;display:grid;gap:22px}
-#setup h2{font-size:clamp(30px,3.2vw,48px)}
-.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-.tin label{display:block;font-weight:900;margin-bottom:6px}
-.tin input{width:100%;font:800 24px Nunito,sans-serif;padding:12px 16px;border-radius:14px;border:4px solid var(--A);background:#fff}
-.tin.b input{border-color:var(--B)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.row b{margin-right:6px}
-.seg button{background:#f3e2bf;padding:0 22px;font-weight:900;font-size:20px}
-.seg button.on{background:var(--ink);color:var(--sand)}
-details{background:#f7ead0;border-radius:14px;padding:12px 16px}
-summary{font-weight:900;cursor:pointer;min-height:32px}
-textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:2px solid var(--crack)}
-.big{background:var(--A);color:#fff;font-family:"Alfa Slab One",serif;font-size:clamp(22px,2.2vw,32px);padding:10px 34px;min-height:64px;box-shadow:0 6px 0 #8f3209}
-.big:active{transform:translateY(4px);box-shadow:0 2px 0 #8f3209}
-.big.alt{background:var(--B);box-shadow:0 6px 0 #0b4248}
-.small{font-size:15px;opacity:.8}
-</style>
 <dialog id="intro-dialog" aria-label="Holes Showdown intro">
   <video id="intro-video" src="intro.mp4" playsinline preload="none" aria-label="Holes Showdown intro video"></video>
   <div class="intro-actions">
@@ -103,28 +46,6 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
   </div>
 </section>
 
-<style>
-#draft .head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px}
-#draft h2{font-size:clamp(26px,2.8vw,42px)}
-.pickT{padding:6px 18px;border-radius:999px;color:#fff;font-weight:900;font-size:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.dc{background:var(--card);border-radius:14px;padding:0;overflow:hidden;text-align:left;position:relative;box-shadow:0 5px 0 rgba(90,50,10,.25);transition:transform .15s}
-.dc:hover{transform:translateY(-4px)}
-.dc img{display:block;width:100%;aspect-ratio:760/473;object-fit:cover}
-.dc .t{padding:8px 10px 10px}
-.dc .t b{display:block;font-family:"Alfa Slab One",serif;font-weight:400;font-size:19px;line-height:1.1}
-.dc .t i{font-style:normal;font-size:14px;opacity:.75}
-.dc .st{display:flex;gap:6px;font-size:13px;font-weight:900;margin-top:4px;flex-wrap:wrap}
-.dc .hp{position:absolute;top:6px;right:6px;background:#5a1f12;color:#fff;border-radius:8px;padding:2px 8px;font-weight:900;font-size:15px}
-.dc.taken{opacity:.45;transform:none}
-.dc:disabled:not(.taken){opacity:.55;filter:grayscale(.7);transform:none;cursor:default}
-.dc .cost{position:absolute;top:6px;left:6px;background:var(--y);color:var(--ink);border-radius:8px;padding:2px 8px;font-weight:900;font-size:15px}
-.ros .pl{background:rgba(255,255,255,.25);border-radius:999px;padding:2px 10px;font-weight:900}
-.dc .tag{position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-weight:900;font-size:18px;padding:4px}
-.rosters{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}
-.ros{border-radius:14px;padding:8px 12px;color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:64px}
-.ros img{width:64px;height:48px;object-fit:cover;border-radius:8px;border:2px solid #fff}
-</style>
 <section id="draft" class="screen" hidden>
   <div class="head">
     <h2>Draft</h2><span class="pickT" id="pickT"></span>
@@ -137,66 +58,6 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
   <div class="grid" id="grid"></div>
 </section>
 
-<style>
-.stage{position:relative;height:clamp(110px,21vh,230px);max-width:1800px;margin:0 auto 14px;border:5px solid var(--ink);border-radius:16px;overflow:hidden;background:#9fd3dc;box-shadow:0 8px 0 rgba(90,50,10,.3)}
-.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
-.bnr{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-family:"Press Start 2P",monospace;font-size:clamp(18px,3vw,44px);color:#fff;text-shadow:4px 4px 0 #2a1a0f,-2px -2px 0 #2a1a0f;white-space:nowrap;opacity:0;pointer-events:none}
-.bnr.on{animation:bn 1.4s steps(6) forwards}
-@keyframes bn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
-.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr) minmax(0,1fr);gap:clamp(10px,1.6vw,28px);align-items:start;max-width:1800px;margin:0 auto}
-.fc{background:var(--card);border-radius:22px;overflow:hidden;border:6px solid var(--A);box-shadow:0 10px 0 rgba(90,50,10,.3);position:relative;transition:transform .2s}
-.fc.b{border-color:var(--B)}
-.fc .tn{background:var(--A);color:#fff;font-weight:900;font-size:clamp(16px,1.4vw,22px);padding:6px 14px;display:flex;justify-content:space-between}
-.fc.b .tn{background:var(--B)}
-.fc img{display:block;width:100%;aspect-ratio:5/2;object-fit:cover;object-position:50% 25%}
-.fc .bd{padding:10px 14px 14px}
-.fc h3{font-size:clamp(24px,2.3vw,40px)}
-.fc .sub{opacity:.7;font-size:clamp(14px,1.1vw,18px)}
-.hpbar{height:26px;border-radius:999px;background:#e7d3ad;overflow:hidden;margin:8px 0 2px;position:relative}
-.hpbar i{display:block;height:100%;background:linear-gradient(#7fd35b,#3d9b2c);transition:width .6s}
-.hpbar.low i{background:linear-gradient(#ff8a5b,#d2341b)}
-.hpbar span{position:absolute;inset:0;text-align:center;font-weight:900;font-size:17px;line-height:26px}
-.stat{display:grid;grid-template-columns:5.2em 1fr 2.4em;align-items:center;gap:8px;font-weight:900;font-size:clamp(14px,1.1vw,18px);margin-top:5px}
-.stat .m{height:12px;background:#ecdcbd;border-radius:6px;overflow:hidden}
-.stat .m i{display:block;height:100%;background:var(--ink)}
-.stat em{font-style:normal;text-align:right}
-.mv{margin-top:8px;font-size:clamp(14px,1.05vw,17px)}
-.mv b{color:#8a2d12}
-.sq{display:flex;gap:6px;margin-top:10px}
-.sq img{width:58px;height:40px;object-fit:cover;border-radius:6px;border:3px solid transparent}
-.sq img.now{border-color:var(--y)}
-.sq img.out{filter:grayscale(1);opacity:.4}
-.fc.dim{opacity:.82}
-.fc.act{transform:translateY(-6px);box-shadow:0 0 0 6px var(--y),0 16px 0 rgba(90,50,10,.3)}
-.ko{position:absolute;inset:0;display:grid;place-items:center;background:rgba(42,26,15,.55);color:var(--y);font-family:"Alfa Slab One",serif;font-size:clamp(40px,5vw,80px);transform:rotate(-8deg);text-shadow:4px 4px 0 #000}
-.dmg{position:absolute;left:50%;top:30%;transform:translate(-50%,0);font-family:"Alfa Slab One",serif;font-size:clamp(54px,6vw,96px);color:#fff;-webkit-text-stroke:3px #7a1a05;pointer-events:none;animation:up 1.3s ease-out forwards;z-index:3}
-.dmg.miss{-webkit-text-stroke:3px #333;color:#ddd}
-@keyframes up{0%{opacity:0;transform:translate(-50%,30px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
-.shake{animation:sh .5s}
-@keyframes sh{20%{transform:translateX(-14px) rotate(-2deg)}40%{transform:translateX(12px) rotate(2deg)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
-.lungeL{animation:lL .45s}.lungeR{animation:lR .45s}
-@keyframes lL{50%{transform:translateX(60px) scale(1.04)}}
-@keyframes lR{50%{transform:translateX(-60px) scale(1.04)}}
-.mid{display:grid;gap:12px;text-align:center}
-.turn{border-radius:18px;color:#fff;padding:12px;font-family:"Alfa Slab One",serif;font-size:clamp(22px,2.2vw,36px)}
-.turn small{display:block;font:800 clamp(14px,1.1vw,18px) Nunito,sans-serif;opacity:.9}
-.atk{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;gap:4px 14px;background:var(--card);padding:10px 16px;min-height:78px;box-shadow:0 6px 0 rgba(90,50,10,.3)}
-.atk b{font-family:"Alfa Slab One",serif;font-weight:400;font-size:clamp(24px,2.2vw,34px);grid-row:span 2}
-.atk span{font-weight:900;font-size:clamp(16px,1.3vw,21px)}
-.atk small{font-size:14px;opacity:.75}
-.atk:hover{transform:translateY(-2px)}
-.atk:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(90,50,10,.3)}
-.atk.sig{background:var(--y)}
-.atk:disabled{opacity:.45;cursor:default;transform:none}
-.pips{display:flex;gap:6px;justify-content:center;align-items:center;font-weight:900;font-size:15px}
-.pips .cm{width:160px;height:16px;border-radius:999px;background:#e7d3ad;border:2px solid var(--ink);overflow:hidden}.pips .cm i{display:block;height:100%;background:var(--y);transition:width .6s}
-.chg{height:20px;border-radius:999px;background:#efe2c6;overflow:hidden;position:relative;margin:4px 0 2px}.chg i{display:block;height:100%;background:linear-gradient(#ffd95a,#e8a900);transition:width .6s}.chg span{position:absolute;inset:0;text-align:center;font-weight:900;font-size:14px;line-height:20px}.chg.full{animation:glow 1s infinite alternate}@keyframes glow{to{box-shadow:0 0 0 4px var(--y)}}
-.log{background:rgba(255,246,228,.85);border-radius:14px;padding:10px 14px;min-height:64px;font-weight:800;font-size:clamp(15px,1.2vw,19px)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.tools button{background:rgba(255,246,228,.8);font-size:15px;padding:0 12px;min-height:44px}
-@media(max-width:900px){.arena{grid-template-columns:1fr 1fr}.mid{grid-column:1/-1;order:-1}}
-@media(max-width:560px){.arena{grid-template-columns:1fr}}
-</style>
 <section id="battle" class="screen" hidden>
   <div class="stage" id="stage"><canvas id="cv" aria-label="Pixel fight scene"></canvas><div class="bnr" id="bnr"></div></div>
   <div class="arena">
@@ -219,23 +80,6 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
   </div>
 </section>
 
-<style>
-.ov{position:fixed;inset:0;background:rgba(42,26,15,.72);display:grid;place-items:center;padding:16px;z-index:10}
-.qbox{width:min(1200px,100%);max-height:96vh;overflow:auto}
-.qhead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-weight:900}
-.qhead .who{color:#fff;border-radius:999px;padding:4px 16px}
-.qtext{font-family:"Alfa Slab One",serif;font-size:clamp(26px,3vw,48px);line-height:1.15;margin:6px 0 20px;text-wrap:balance}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.opt{display:flex;gap:14px;align-items:center;text-align:left;background:#f3e2bf;padding:14px 18px;min-height:88px;font-weight:900;font-size:clamp(19px,1.8vw,28px);box-shadow:0 5px 0 rgba(90,50,10,.25)}
-.opt b{flex:none;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--sand);display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-weight:400}
-.opt.right{background:#8fdc6a}
-.opt.wrong{background:#ff9b7a}
-.opt:disabled{cursor:default}
-.fb{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:18px;min-height:64px}
-.fb .msg{font-family:"Alfa Slab One",serif;font-size:clamp(24px,2.4vw,38px);flex:1}
-.fb .ovr{background:none;text-decoration:underline;font-weight:800;font-size:16px}
-@media(max-width:700px){.opts{grid-template-columns:1fr}}
-</style>
 <div class="ov" id="qov" hidden>
   <div class="panel qbox" role="dialog" aria-modal="true" aria-labelledby="qtext">
     <div class="qhead"><span class="who" id="qwho"></span><span id="qkind"></span></div>
@@ -246,12 +90,6 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
   </div>
 </div>
 
-<style>
-#win .panel{max-width:1000px;margin:4vh auto 0;text-align:center;display:grid;gap:20px;justify-items:center}
-#win h2{font-size:clamp(40px,5vw,84px)}
-#win .ph{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-#win .ph img{width:min(240px,40vw);border-radius:14px;border:5px solid var(--y)}
-</style>
 <section id="win" class="screen" hidden>
   <div class="panel">
     <p class="slab" style="font-size:24px;opacity:.7">The last fighter standing</p>
@@ -264,8 +102,8 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
 <p class="small" style="text-align:center;padding:0 12px 16px">Based on the novel by Louis Sachar. Card stats are interpretive.</p>
 
 <script src="challenge-questions.js"></script>
-<script>
-{
+<script type="module">
+import { mountShowdown } from "../showdown/engine.js";
 const C=[
 ["Stanley Yelnats","Caveman","Group D",110,96,74,91,"Big Thumb Carry","Carries Zero up the mountain, unwittingly keeping an old family promise."],
 ["Zero","Hector Zeroni","Group D",100,95,98,88,"Fastest Shovel","Outdigs the other boys. He trades some of Stanley's digging for reading lessons."],
@@ -320,76 +158,6 @@ const BANK=[
 
 const REAL=[[1,"Hector Zeroni"],[2,"Rex"],[3,"Theodore"],[4,"Alan"],[5,"José"],[6,"Ricky"],[7,"Ms Walker"],[10,"Katherine Barlow"],[14,"Charles Walker"]];
 const GROUPS=["Group D","Camp staff","Old Green Lake","The Latvia story","Outside camp"];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
-const COST=[3,3,2,2,1,1,1,4,1,1,4,3,4,1,2,2];
-const budget=()=>size*2+1;
-const spent=t=>draft.p[t].reduce((a,i)=>a+COST[i],0);
-const ok=(t,i)=>!pts||COST[i]<=budget()-spent(t)-(size-draft.p[t].length-1);
-const STAT={grit:["GRIT","Dig deep"],wit:["WIT","Outsmart"],nerve:["NERVE","Stand firm"]};
-
-let size=3,questionMode="challenge",pts=true,muted=false,deck=[],S=null,draft=null,pend=null;
-try{$("custom").value=localStorage.getItem("holesFightQs")||""}catch(e){}
-
-/* sound */
-let ac=null;
-function tone(f,d,type="square",v=.08,to=null){if(muted)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
-const sfx={good:()=>{tone(660,.12,"triangle",.12);setTimeout(()=>tone(990,.2,"triangle",.12),110)},bad:()=>tone(180,.35,"sawtooth",.08,90),hit:()=>{tone(140,.25,"square",.15,50)},ko:()=>{tone(400,.7,"sawtooth",.1,60)},win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.12),i*140))};
-$("muteB").onclick=()=>{muted=!muted;$("muteB").textContent=muted?"Sound off":"Sound on"};
-$("fsB").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-
-/* setup */
-function seg(el,label,vals,get,set){el.innerHTML="<b>"+label+"</b>"+vals.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join("");const up=()=>el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v==String(get())));el.onclick=e=>{const b=e.target.closest("button");if(b){set(b.dataset.v);up()}};up()}
-seg($("sizeSeg"),"Fighters per team",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],()=>size,v=>size=+v);
-seg($("qSeg"),"Questions",[["challenge","Challenge"],["mixed","Mixed"],["off","Off (quick fight)"]],()=>questionMode,v=>questionMode=v);
-seg($("pSeg"),"Draft points",[["true","On (fair teams)"],["false","Off (free pick)"]],()=>pts,v=>pts=v==="true");
-function parseCustom(){return $("custom").value.split("\n").map(l=>l.split("|").map(s=>s.trim()).filter(Boolean)).filter(p=>p.length>=3).map(p=>({q:p[0],a:p.slice(1,5),k:"Teacher's question"}))}
-$("custom").oninput=()=>{try{localStorage.setItem("holesFightQs",$("custom").value)}catch(e){}$("customN").textContent=parseCustom().length+" question(s) ready"};
-$("custom").oninput();
-const show=id=>{
-  ["setup","draft","battle","win"].forEach(s=>$(s).hidden=s!==id);
-  document.body.dataset.screen=id;
-  window.scrollTo(0, 0);
-};
-const tName=t=>S?S.t[t].name:[$("nA").value,$("nB").value][t]||("Team "+(t+1));
-const col=t=>t?"var(--B)":"var(--A)";
-
-/* draft */
-$("toDraft").onclick=()=>{draft={p:[[],[]],turn:0,names:[$("nA").value.trim()||"Team 1",$("nB").value.trim()||"Team 2"]};renderDraft();show("draft")};
-$("backB").onclick=()=>show("setup");
-function renderDraft(){
-  const full=draft.p[0].length>=size&&draft.p[1].length>=size;
-  $("pickT").textContent=full?"Squads ready":draft.names[draft.turn]+" picks";
-  $("pickT").style.background=full?"var(--ink)":col(draft.turn);
-  $("fightB").hidden=!full;
-  [0,1].forEach(t=>{$(t?"rB":"rA").innerHTML="<b>"+esc(draft.names[t])+"</b>"+(pts?`<span class="pl">${budget()-spent(t)} pts left${budget()-spent(t)>0?` = +${(budget()-spent(t))*6} HP per fighter`:""}</span>`:"")+draft.p[t].map(i=>`<img src="${C[i].img}" alt="${esc(C[i].name)}">`).join("")});
-  $("grid").innerHTML=C.map(c=>{const t=draft.p[0].includes(c.i)?0:draft.p[1].includes(c.i)?1:-1;return `<button type="button" class="dc${t>=0?" taken":""}" data-i="${c.i}" ${t>=0||full||!ok(draft.turn,c.i)?"disabled":""}><img src="${c.img}" alt=""><span class="hp">${c.hp} HP</span>${pts?`<span class="cost">${COST[c.i]} pt${COST[c.i]>1?"s":""}</span>`:""}${t>=0?`<span class="tag" style="background:${col(t)}">${esc(draft.names[t])}</span>`:""}<span class="t"><b>${esc(c.name)}</b><i>${esc(c.sub)}</i><span class="st"><span>G ${c.grit}</span><span>W ${c.wit}</span><span>N ${c.nerve}</span></span></span></button>`}).join("");
-}
-function pick(i){if(draft.p[0].includes(i)||draft.p[1].includes(i)||!ok(draft.turn,i))return;draft.p[draft.turn].push(i);tone(520,.1,"triangle");const n=draft.p[0].length+draft.p[1].length;draft.turn=[0,1,1,0][n%4];if(draft.p[draft.turn].length>=size)draft.turn=1-draft.turn;renderDraft()}
-$("grid").onclick=e=>{const b=e.target.closest(".dc");if(b&&!b.disabled)pick(+b.dataset.i)};
-$("randB").onclick=()=>{for(let g=0;g<20&&(draft.p[0].length<size||draft.p[1].length<size);g++){const free=shuf(C.map(c=>c.i).filter(i=>!draft.p[0].includes(i)&&!draft.p[1].includes(i)&&ok(draft.turn,i)));if(!free.length)break;pick(free[0])}};
-$("fightB").onclick=()=>startBattle(draft.p,draft.names);
-
-/* questions */
-function buildDeck(){
-  if(questionMode==="off"){
-    deck=[];
-    return;
-  }
-  const questions=CHALLENGE_QUESTIONS.concat(parseCustom());
-  if(questionMode==="mixed"){
-    questions.push(...BANK);
-    REAL.forEach(([i,r])=>{questions.push({q:`What is ${C[i].name}'s real name?`,a:[r,...shuf(REAL.filter(x=>x[1]!==r).map(x=>x[1])).slice(0,3)],k:"Who's who"})});
-    shuf(C).slice(0,6).forEach(c=>questions.push({q:`Which part of the story is ${c.name} from?`,a:[c.grp,...shuf(GROUPS.filter(g=>g!==c.grp)).slice(0,3)],k:"Who's who"}));
-  }
-  deck=shuf(questions);
-}
-function nextQ(){if(!deck.length)buildDeck();return deck.pop()}
-
-/* battle */
-/* 8-bit stage */
 const OR="#e8641e",LT="#f2c9a0";
 const SPR=[
 {sk:LT,hr:"#9a4f22",hs:["curly"],top:OR,bot:OR,acc:["shovel"],pc:"#a0a6ad"},
@@ -408,169 +176,15 @@ const SPR=[
 {sk:LT,hr:"#6a3a1a",hs:["curly"],top:"#efe2c2",vest:"#8a2a1a",bot:"#5a4030",pc:"#ffb0c0"},
 {sk:"#efc3a0",hr:"#c06a2a",hs:["short"],top:"#6a4a30",bot:"#5a3e28",acc:["mustache"],bd:"#c06a2a",pc:"#4a8ad0"},
 {sk:"#5e3622",hr:"#1e2a5a",hs:["cap"],top:"#f4f4f4",bot:"#f4f4f4",stripe:"#1e2a5a",pc:"#ffffff"}];
-const shade=(h,a)=>"#"+[1,3,5].map(i=>Math.max(0,Math.min(255,parseInt(h.substr(i,2),16)+a)).toString(16).padStart(2,"0")).join("");
-const stage=(()=>{
-  const box=$("stage"),cv=$("cv"),c=cv.getContext("2d"),RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const H=54,FOOT=49;let W=200,fr=0,fx=[],flash=0,shake=0;
-  const sides=[{x:-30,bx:60,y:0,pose:"idle",flash:0,ko:0,glow:0},{x:230,bx:140,y:0,pose:"idle",flash:0,ko:0,glow:0}];
-  const tw=(ms,fn)=>new Promise(res=>{if(RM){fn(1);return res()}const t0=performance.now();const st=n=>{const p=Math.min(1,(n-t0)/ms);fn(p);p<1?requestAnimationFrame(st):res()};requestAnimationFrame(st)});
-  const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
-  function size(){const r=box.getBoundingClientRect();if(r.height<10)return;const nw=Math.max(120,Math.round(H*r.width/r.height));if(nw===W&&cv.width===W)return;W=nw;cv.width=W;cv.height=H;
-    sides[0].bx=Math.round(W*.36);sides[1].bx=Math.round(W*.64);sides.forEach(s=>{if(s.pose==="idle")s.x=s.bx});}
-  function spr(sp,pose,fl){const R=(x,y,w,h,col)=>{c.fillStyle=fl?"#ffffff":col;c.fillRect(x,y,w,h)};const SH="#3a2414";
-    const by=pose==="idle"&&(fr>>4)%2?1:0,wk=pose==="walk"?((fr>>3)%2?1:-1):0,bw=sp.big?1:0,has=a=>(sp.acc||[]).includes(a);
-    if(has("shovel")){for(let i=0;i<15;i++)R(3+Math.floor(i/4),5+i+by,1,1,"#7a4a22");R(0,0+by,5,6,"#9aa0a6");R(1,1+by,3,4,"#c8ccd0")}
-    if(sp.dress){for(let k=0;k<10;k++)R(7-(k>>2),20+k,10+2*(k>>2),1,sp.bot);R(8+wk,30,3,2,SH);R(13-wk,30,3,2,SH)}
-    else if(pose==="kick"){R(8,22,3,8,sp.bot);R(7,30,4,2,SH);R(14,20,10,3,sp.bot);R(24,19,3,4,SH)}
-    else{R(8+wk,22,3,8,sp.bot);R(13-wk,22,3,8,sp.bot);R(7+wk,30,4,2,SH);R(13-wk,30,4,2,SH)}
-    if(pose==="special"){R(5-bw,5+by,2,8,shade(sp.top,-35));R(5-bw,3+by,2,2,sp.sk)}else{R(5-bw,13+by,2,8,shade(sp.top,-35));R(5-bw,21+by,2,2,shade(sp.sk,-20))}
-    R(7-bw,12+by,10+2*bw,10,sp.top);
-    if(sp.vest){R(7,12+by,3,10,sp.vest);R(14,12+by,3,10,sp.vest)}
-    if(sp.stripe)for(let x=8;x<17;x+=3)R(x,12+by,1,10,sp.stripe);
-    if(!sp.vest&&!sp.stripe&&!sp.dress)R(12,13+by,1,8,shade(sp.top,-30));
-    R(11,11+by,3,1,sp.sk);R(8,3+by,8,8,sp.sk);
-    const hr=sp.hr;
-    sp.hs.forEach(h=>{
-      if(h==="curly"){R(7,1+by,10,3,hr);R(7,4+by,2,4,hr);R(8,0+by,2,1,hr);R(11,0+by,2,1,hr);R(14,0+by,2,1,hr);R(16,3+by,1,2,hr)}
-      if(h==="short"){R(8,2+by,8,2,hr);R(8,4+by,2,2,hr)}
-      if(h==="buzz"){R(8,3+by,8,1,hr);R(8,4+by,1,2,hr)}
-      if(h==="bald")R(10,3+by,2,1,shade(sp.sk,30));
-      if(h==="wild"){R(6,0+by,12,4,hr);R(6,4+by,3,4,hr);R(5,-1+by,2,2,hr);R(9,-2+by,2,2,hr);R(13,-2+by,2,2,hr);R(17,0+by,2,2,hr)}
-      if(h==="long"){R(7,1+by,10,3,hr);R(6,3+by,4,11,hr);R(15,3+by,2,3,hr)}
-      if(h==="scarf"){R(7,1+by,10,4,hr);R(6,4+by,4,7,hr);R(4,8+by,2,3,shade(hr,-25))}
-      if(h==="cap"){R(8,1+by,8,3,hr);R(15,3+by,5,1,hr)}
-      if(h==="hat"){R(4,2+by,16,1,sp.hat);R(8,-1+by,8,3,sp.hat);R(8,1+by,8,1,shade(sp.hat,-50))}});
-    if(pose==="hurt"||pose==="ko")R(12,7+by,3,1,"#1a1008");else R(13,6+by,1,2,"#1a1008");
-    R(13,9+by,2,1,shade(sp.sk,-50));
-    if(has("glasses")){R(10,6+by,6,1,"#222");R(12,7+by,1,1,"#222");R(14,7+by,1,1,"#222")}
-    if(has("shades"))R(11,6+by,5,2,"#111");
-    if(has("beard")){R(9,9+by,7,2,sp.bd);R(10,8+by,2,1,sp.bd);R(15,8+by,1,1,sp.bd)}
-    if(has("mustache"))R(12,8+by,4,1,sp.bd);
-    if(pose==="punch"){R(16+bw,14+by,8,3,sp.top);R(24+bw,13+by,3,5,sp.sk)}
-    else if(pose==="throw"){R(16+bw,10+by,6,2,sp.top);R(22+bw,8+by,3,3,sp.sk)}
-    else if(pose==="special"){R(17+bw,5+by,2,8,sp.top);R(17+bw,3+by,2,2,sp.sk)}
-    else if(pose==="hurt"){R(17+bw,12+by,2,7,sp.top);R(18+bw,19+by,2,2,sp.sk)}
-    else{R(16+bw,13+by,2,8,sp.top);R(16+bw,21+by,2,2,sp.sk);if(has("onion")){R(17,21+by,3,3,"#efe3b0");R(18,20+by,1,1,"#6a9a30")}if(has("seeds"))R(17,21+by,3,3,"#eeeeee")}}
-  function frame(){requestAnimationFrame(frame);if(!S||$("battle").hidden)return;size();fr++;
-    c.clearRect(0,0,W,H);
-    c.save();if(shake>0){shake--;c.translate(Math.round((Math.random()-.5)*3),Math.round((Math.random()-.5)*2))}
-    sides.forEach((s,t)=>{const sp=SPR[fighter(t).i];if(s.flash>0)s.flash--;
-      c.fillStyle="rgba(70,40,10,.35)";c.fillRect(Math.round(s.x)-8,FOOT,16,2);
-      c.save();c.translate(Math.round(s.x),FOOT+Math.round(s.y));if(t===1)c.scale(-1,1);
-      if(s.ko)c.rotate(-s.ko*Math.PI/4);if(s.pose==="hurt")c.translate(-2,0);c.translate(-12,-32);
-      if(s.glow&&fr%6<3){c.fillStyle=sp.pc;c.globalAlpha=.45;c.fillRect(-3,-5,30,39);c.globalAlpha=1}
-      spr(sp,s.pose,s.flash>0&&fr%4<2);c.restore()});
-    fx=fx.filter(f=>{if(f.t!==undefined&&++f.t>14)return false;
-      if(f.type==="proj"){const z=f.sz;c.fillStyle=f.glow&&fr%4<2?"#ffffff":f.c;c.fillRect(Math.round(f.x-z/2),Math.round(f.y-z/2),z,z);if(f.glow){c.fillStyle=f.c;c.globalAlpha=.4;c.fillRect(Math.round(f.x-z),Math.round(f.y-z),z*2,z*2);c.globalAlpha=1}}
-      if(f.type==="spark"){const r=2+f.t;c.fillStyle=f.t%4<2?"#fff7b0":"#ffffff";[[0,-r],[0,r],[-r,0],[r,0],[r-2,r-2],[2-r,r-2],[r-2,2-r],[2-r,2-r]].forEach(([dx,dy])=>c.fillRect(Math.round(f.x+dx),Math.round(f.y+dy),2,2))}
-      return true});
-    if(flash>0){flash--;c.fillStyle="rgba(255,255,255,.75)";c.fillRect(0,0,W,H)}
-    c.restore()}
-  requestAnimationFrame(frame);
-  const bnr=$("bnr");function banner(t){bnr.textContent=t;bnr.classList.remove("on");void bnr.offsetWidth;bnr.classList.add("on")}
-  function hit(D,dir){D.pose="hurt";D.flash=16;fx.push({type:"spark",x:D.x-dir*4,y:FOOT-20,t:0});const x0=D.x;tw(220,p=>D.x=x0+dir*7*Math.sin(p*Math.PI));setTimeout(()=>{if(D.pose==="hurt")D.pose="idle"},520)}
-  function dodge(D){tw(420,p=>D.y=-Math.sin(p*Math.PI)*13)}
-  async function attack(at,kind,ok,onHit){
-    const A=sides[at],D=sides[1-at],dir=at?-1:1,sp=SPR[fighter(at).i];
-    if(kind==="grit"||kind==="nerve"){A.pose="walk";const x0=A.x,tx=D.x-dir*20;await tw(330,p=>A.x=x0+(tx-x0)*p);A.pose=kind==="grit"?"punch":"kick";
-      if(ok)hit(D,dir);else dodge(D);onHit();await wait(330);A.pose="walk";await tw(300,p=>A.x=tx+(A.bx-tx)*p);A.pose="idle"}
-    else if(kind==="wit"){A.pose="throw";const pr={type:"proj",x:A.x+dir*12,y:FOOT-22,c:sp.pc,sz:3};fx.push(pr);const x0=pr.x,tx=ok?D.x:D.x+dir*W;if(!ok)dodge(D);
-      await tw(ok?380:700,p=>{pr.x=x0+(tx-x0)*p;pr.y=FOOT-22-Math.sin(Math.min(1,p*(ok?1:3))*Math.PI)*8});fx=fx.filter(f=>f!==pr);if(ok)hit(D,dir);onHit();await wait(260);A.pose="idle"}
-    else{A.pose="special";A.glow=1;banner(fighter(at).move.toUpperCase()+"!");await wait(520);A.glow=0;A.pose="throw";
-      const pr={type:"proj",x:A.x+dir*12,y:FOOT-20,c:sp.pc,sz:6,glow:1};fx.push(pr);const x0=pr.x;await tw(340,p=>pr.x=x0+(D.x-x0)*p);fx=fx.filter(f=>f!==pr);
-      flash=4;shake=14;hit(D,dir);onHit();await wait(400);A.pose="idle"}}
-  function ko(t){const s=sides[t];s.pose="ko";s.ko=1;setTimeout(()=>s.ko=2,RM?0:130);banner("K.O.!")}
-  function enter(t){const s=sides[t];size();s.ko=0;s.y=0;s.pose="walk";const st=t?W+20:-20;s.x=st;tw(700,p=>s.x=st+(s.bx-st)*p).then(()=>s.pose="idle")}
-  function reset(){size();fx=[];enter(0);enter(1);banner("FIGHT!")}
-  return {attack,ko,enter,reset};
-})();
+mountShowdown({
+  fighters:C, sprites:SPR, aliases:REAL, groups:GROUPS, bank:BANK, challengeQuestions:CHALLENGE_QUESTIONS,
+  costs:[3,3,2,2,1,1,1,4,1,1,4,3,4,1,2,2],
+  stats:{grit:["GRIT","punch"],wit:["WIT","projectile"],nerve:["NERVE","kick"]},
+  customQuestionsKey:"holesFightQs",
+  healMessage:"The water truck arrives: both fighters get 10 HP back."
+});
 
-function startBattle(p,names){
-  const bonOf=sq=>pts?Math.max(0,sq.length*2+1-sq.reduce((a,i)=>a+COST[i],0))*6:0;
-  S={t:[0,1].map(t=>{const bon=bonOf(p[t]);return {name:names[t],sq:p[t].slice(),bon,hp:p[t].map(i=>C[i].hp+bon),cur:0,ch:0}}),turn:rnd(0,1),busy:false};
-  S.t[1-S.turn].ch=80;buildDeck();show("battle");renderBattle();stage.reset();say(`Coin toss: ${S.t[S.turn].name} goes first. ${S.t[1-S.turn].name} starts with 80% signature charge to make up for it.`+S.t.filter(T=>T.bon).map(T=>` ${T.name} saved points: +${T.bon} HP per fighter.`).join(""));
-}
-const fighter=t=>C[S.t[t].sq[S.t[t].cur]];
-function card(t){
-  const T=S.t[t],c=fighter(t),mx=c.hp+T.bon,hp=Math.max(0,T.hp[T.cur]),pct=hp/mx*100;
-  return `<div class="fc ${t?"b":""} ${S.turn===t?"act":"dim"}" id="fc${t}"><div class="tn"><span>${esc(T.name)}</span><span>${c.grp}</span></div><img src="${c.img}" alt="${esc(c.name)}"><div class="bd"><h3>${esc(c.name)}</h3><div class="sub">${esc(c.sub)}</div>
-  <div class="hpbar ${pct<35?"low":""}"><i style="width:${pct}%"></i><span>${hp} / ${mx} HP${T.bon?` (+${T.bon} bonus)`:""}</span></div><div class="chg ${T.ch>=100?"full":""}"><i style="width:${T.ch}%"></i><span>Signature ${T.ch>=100?"ready!":Math.round(T.ch)+"%"}</span></div>
-  ${["grit","wit","nerve"].map(s=>`<div class="stat"><span>${STAT[s][0]}</span><span class="m"><i style="width:${c[s]}%"></i></span><em>${c[s]}</em></div>`).join("")}
-  <div class="mv"><b>${esc(c.move)}</b>: ${esc(c.txt)}</div>
-  <div class="sq">${T.sq.map((i,k)=>`<img src="${C[i].img}" alt="${esc(C[i].name)}" class="${k===T.cur?"now":T.hp[k]<=0?"out":""}">`).join("")}</div></div></div>`;
-}
-function renderBattle(){
-  $("sA").innerHTML=card(0);$("sB").innerHTML=card(1);
-  const a=fighter(S.turn),d=fighter(1-S.turn),T=S.t[S.turn];
-  $("turn").style.background=col(S.turn);
-  $("turn").innerHTML=`${esc(T.name)}<small>${esc(a.name)} attacks ${esc(d.name)}: choose a move</small>`;
-  document.querySelectorAll(".atk[data-s]").forEach(b=>{const s=b.dataset.s,diff=a[s]-d[s];b.disabled=S.busy;b.innerHTML=`<b>${STAT[s][0]}</b><span>${a[s]} vs ${d[s]}</span><small>${diff>=0?"+"+diff+" edge":diff+" behind"}</small>`});
-  const ready=T.ch>=100;$("sigB").disabled=!ready||S.busy;
-  $("sigB").innerHTML=`<b>SIGNATURE</b><span>${esc(a.move)}</span><small>${ready?"Ready! Guaranteed 30 to 40 damage":"Charges as you deal and take damage"}</small>`;
-  $("pips").innerHTML=`Signature charge <span class="cm"><i style="width:${T.ch}%"></i></span> ${ready?"READY":Math.round(T.ch)+"%"}`;
-}
-function say(h){$("log").textContent=h}
-document.querySelectorAll(".atk[data-s]").forEach(b=>b.onclick=()=>choose(b.dataset.s));
-$("sigB").onclick=()=>choose("sig");
-function choose(s){if(S.busy)return;pend={s,ok:null};if(s==="sig"||questionMode==="off"){resolve(true);return}ask(nextQ())}
-function ask(q){
-  const T=S.t[S.turn];pend.q=q;
-  $("qwho").textContent=T.name+" · "+(pend.s==="sig"?fighter(S.turn).move:STAT[pend.s][0]+" attack");$("qwho").style.background=col(S.turn);
-  $("qkind").textContent=q.k;$("qtext").textContent=q.q;
-  const opts=shuf(q.a.map((t,i)=>({t,r:i===0})));pend.opts=opts;
-  $("opts").innerHTML=opts.map((o,i)=>`<button type="button" class="opt" data-i="${i}"><b>${"ABCD"[i]}</b><span>${esc(o.t)}</span></button>`).join("");
-  $("q-explanation").hidden=true;$("q-explanation").textContent="";
-  $("qmsg").textContent="";$("goB").hidden=true;$("ovrB").hidden=true;$("qov").hidden=false;
-}
-function answer(i){
-  if(pend.ok!==null)return;const ok=pend.opts[i].r;pend.ok=ok;
-  $("opts").querySelectorAll(".opt").forEach((b,k)=>{b.disabled=true;if(pend.opts[k].r)b.classList.add("right");else if(k===i)b.classList.add("wrong")});
-  const explanation=$("q-explanation");
-  explanation.hidden=!pend.q.why;
-  explanation.textContent=pend.q.why||"";
-  ok?sfx.good():sfx.bad();
-  $("qmsg").textContent=ok?"Correct!":"Not this time.";$("goB").textContent=ok?"Strike!":"Carry on";$("goB").hidden=false;$("ovrB").hidden=ok;$("goB").focus();
-}
-$("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)answer(+b.dataset.i)};
-$("ovrB").onclick=()=>{pend.ok=true;$("qmsg").textContent="Accepted by the teacher!";$("goB").textContent="Strike!";$("ovrB").hidden=true;sfx.good()};
-$("goB").onclick=()=>{$("qov").hidden=true;resolve(pend.ok)};
-document.addEventListener("keydown",e=>{if($("qov").hidden)return;if(/^[1-4]$/.test(e.key)&&pend.ok===null)answer(+e.key-1);if(e.key==="Enter"&&!$("goB").hidden){e.preventDefault();$("goB").click()}});
-function pop(t,txt,miss){const el=$("fc"+t);if(!el)return;const d=document.createElement("div");d.className="dmg"+(miss?" miss":"");d.textContent=txt;el.appendChild(d);setTimeout(()=>d.remove(),1300)}
-function resolve(ok){
-  S.busy=true;renderBattle();
-  const at=S.turn,df=1-at,A=fighter(at),D=fighter(df),T=S.t[at],DT=S.t[df],sig=pend.s==="sig";
-  $("fc"+at).classList.add(at?"lungeR":"lungeL");
-  stage.attack(at,pend.s,ok,()=>{
-    if(!ok){pop(df,"MISS",true);say(`${A.name} misses! ${D.name} dodges the ${sig?A.move:STAT[pend.s][0]+" attack"}.`);if(sig)T.ch=0}
-    else{let dmg,why;
-      if(sig){dmg=rnd(30,40);T.ch=0;why=`${A.move}! A signature hit`}
-      else{const a=A[pend.s],d=D[pend.s];dmg=Math.max(6,Math.min(32,14+Math.round((a-d)*.5)+rnd(0,6)));T.ch=Math.min(100,T.ch+Math.round(dmg*.8));why=`${STAT[pend.s][0]} ${a} vs ${d}`}
-      DT.hp[DT.cur]-=dmg;DT.ch=Math.min(100,DT.ch+dmg);sfx.hit();pop(df,"-"+dmg);$("fc"+df).classList.add("shake");say(`${why}: ${A.name} hits ${D.name} for ${dmg} damage.`)}
-    setTimeout(()=>after(df),800);
-  });
-}
-function after(df){
-  const DT=S.t[df];
-  if(DT.hp[DT.cur]<=0){
-    renderBattle();const el=$("fc"+df);el.insertAdjacentHTML("beforeend",`<div class="ko">KNOCKED OUT</div>`);sfx.ko();stage.ko(df);
-    const gone=fighter(df).name;
-    setTimeout(()=>{
-      if(DT.cur+1>=DT.sq.length){win(1-df);return}
-      DT.cur++;S.turn=df;S.busy=false;renderBattle();stage.enter(df);say(`${gone} is out! ${fighter(df).name} steps in for ${DT.name}.`);
-    },1600);return}
-  S.turn=df;S.busy=false;renderBattle();
-}
-$("skipB").onclick=()=>{if(S.busy)return;S.turn=1-S.turn;renderBattle();say("Turn skipped.")};
-$("healB").onclick=()=>{if(S.busy)return;S.t.forEach(T=>T.hp[T.cur]=Math.min(C[T.sq[T.cur]].hp+T.bon,T.hp[T.cur]+10));renderBattle();say("The water truck arrives: both fighters get 10 HP back.")};
-$("quitB").onclick=()=>{if(S.busy)return;const r=S.t.map(T=>T.hp.reduce((s,h)=>s+Math.max(0,h),0));if(r[0]===r[1]){say("Scores are level: keep fighting or start a new game!");$("quitB").textContent="End game";show("setup");return}win(r[0]>r[1]?0:1,true)};
-function win(t,early){
-  const T=S.t[t];sfx.win();show("win");$("winT").textContent=T.name+" wins!";$("winT").style.color=col(t);
-  $("winP").innerHTML=T.sq.filter((i,k)=>T.hp[k]>0).map(i=>`<img src="${C[i].img}" alt="${esc(C[i].name)}">`).join("");
-  $("winS").textContent=early?"Game ended early: most HP left in the squad.":`${fighter(t).name} landed the final blow.`;
-}
-$("reB").onclick=()=>startBattle(S.t.map(T=>T.sq),S.t.map(T=>T.name));
-$("newB").onclick=()=>show("setup");
-
+const $=id=>document.getElementById(id);
 const introDialog = $("intro-dialog");
 const introVideo = $("intro-video");
 const introPlay = $("intro-play");
@@ -616,7 +230,6 @@ $("intro-skip").onclick = finishIntro;
 introPlay.onclick = playIntro;
 $("intro-replay").onclick = openIntro;
 openIntro();
-}
 </script>
 </body>
 </html>
