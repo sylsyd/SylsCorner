@@ -241,6 +241,7 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
     <div class="qhead"><span class="who" id="qwho"></span><span id="qkind"></span></div>
     <div class="qtext" id="qtext"></div>
     <div class="opts" id="opts"></div>
+    <p class="q-explanation" id="q-explanation" aria-live="polite" hidden></p>
     <div class="fb"><span class="msg" id="qmsg"></span><button class="ovr" id="ovrB" type="button" hidden>Count it as correct</button><button class="big" id="goB" type="button" hidden>Strike!</button></div>
   </div>
 </div>
@@ -262,6 +263,7 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
 </section>
 <p class="small" style="text-align:center;padding:0 12px 16px">Based on the novel by Louis Sachar. Card stats are interpretive.</p>
 
+<script src="challenge-questions.js"></script>
 <script>
 {
 const C=[
@@ -328,7 +330,7 @@ const spent=t=>draft.p[t].reduce((a,i)=>a+COST[i],0);
 const ok=(t,i)=>!pts||COST[i]<=budget()-spent(t)-(size-draft.p[t].length-1);
 const STAT={grit:["GRIT","Dig deep"],wit:["WIT","Outsmart"],nerve:["NERVE","Stand firm"]};
 
-let size=3,qOn=true,pts=true,muted=false,deck=[],S=null,draft=null,pend=null;
+let size=3,questionMode="challenge",pts=true,muted=false,deck=[],S=null,draft=null,pend=null;
 try{$("custom").value=localStorage.getItem("holesFightQs")||""}catch(e){}
 
 /* sound */
@@ -341,7 +343,7 @@ $("fsB").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():d
 /* setup */
 function seg(el,label,vals,get,set){el.innerHTML="<b>"+label+"</b>"+vals.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join("");const up=()=>el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v==String(get())));el.onclick=e=>{const b=e.target.closest("button");if(b){set(b.dataset.v);up()}};up()}
 seg($("sizeSeg"),"Fighters per team",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],()=>size,v=>size=+v);
-seg($("qSeg"),"Questions",[["true","On"],["false","Off (quick fight)"]],()=>qOn,v=>qOn=v==="true");
+seg($("qSeg"),"Questions",[["challenge","Challenge"],["mixed","Mixed"],["off","Off (quick fight)"]],()=>questionMode,v=>questionMode=v);
 seg($("pSeg"),"Draft points",[["true","On (fair teams)"],["false","Off (free pick)"]],()=>pts,v=>pts=v==="true");
 function parseCustom(){return $("custom").value.split("\n").map(l=>l.split("|").map(s=>s.trim()).filter(Boolean)).filter(p=>p.length>=3).map(p=>({q:p[0],a:p.slice(1,5),k:"Teacher's question"}))}
 $("custom").oninput=()=>{try{localStorage.setItem("holesFightQs",$("custom").value)}catch(e){}$("customN").textContent=parseCustom().length+" question(s) ready"};
@@ -372,11 +374,17 @@ $("fightB").onclick=()=>startBattle(draft.p,draft.names);
 
 /* questions */
 function buildDeck(){
-  let d=qOn?BANK.slice():[];
-  d=d.concat(parseCustom());
-  if(qOn){REAL.forEach(([i,r])=>{d.push({q:`What is ${C[i].name}'s real name?`,a:[r,...shuf(REAL.filter(x=>x[1]!==r).map(x=>x[1])).slice(0,3)],k:"Who's who"})});
-    shuf(C).slice(0,6).forEach(c=>d.push({q:`Which part of the story is ${c.name} from?`,a:[c.grp,...shuf(GROUPS.filter(g=>g!==c.grp)).slice(0,3)],k:"Who's who"}))}
-  deck=shuf(d);
+  if(questionMode==="off"){
+    deck=[];
+    return;
+  }
+  const questions=CHALLENGE_QUESTIONS.concat(parseCustom());
+  if(questionMode==="mixed"){
+    questions.push(...BANK);
+    REAL.forEach(([i,r])=>{questions.push({q:`What is ${C[i].name}'s real name?`,a:[r,...shuf(REAL.filter(x=>x[1]!==r).map(x=>x[1])).slice(0,3)],k:"Who's who"})});
+    shuf(C).slice(0,6).forEach(c=>questions.push({q:`Which part of the story is ${c.name} from?`,a:[c.grp,...shuf(GROUPS.filter(g=>g!==c.grp)).slice(0,3)],k:"Who's who"}));
+  }
+  deck=shuf(questions);
 }
 function nextQ(){if(!deck.length)buildDeck();return deck.pop()}
 
@@ -504,18 +512,22 @@ function renderBattle(){
 function say(h){$("log").textContent=h}
 document.querySelectorAll(".atk[data-s]").forEach(b=>b.onclick=()=>choose(b.dataset.s));
 $("sigB").onclick=()=>choose("sig");
-function choose(s){if(S.busy)return;pend={s,ok:null};if(s==="sig"||!qOn){resolve(true);return}ask(nextQ())}
+function choose(s){if(S.busy)return;pend={s,ok:null};if(s==="sig"||questionMode==="off"){resolve(true);return}ask(nextQ())}
 function ask(q){
   const T=S.t[S.turn];pend.q=q;
   $("qwho").textContent=T.name+" · "+(pend.s==="sig"?fighter(S.turn).move:STAT[pend.s][0]+" attack");$("qwho").style.background=col(S.turn);
   $("qkind").textContent=q.k;$("qtext").textContent=q.q;
   const opts=shuf(q.a.map((t,i)=>({t,r:i===0})));pend.opts=opts;
   $("opts").innerHTML=opts.map((o,i)=>`<button type="button" class="opt" data-i="${i}"><b>${"ABCD"[i]}</b><span>${esc(o.t)}</span></button>`).join("");
+  $("q-explanation").hidden=true;$("q-explanation").textContent="";
   $("qmsg").textContent="";$("goB").hidden=true;$("ovrB").hidden=true;$("qov").hidden=false;
 }
 function answer(i){
   if(pend.ok!==null)return;const ok=pend.opts[i].r;pend.ok=ok;
   $("opts").querySelectorAll(".opt").forEach((b,k)=>{b.disabled=true;if(pend.opts[k].r)b.classList.add("right");else if(k===i)b.classList.add("wrong")});
+  const explanation=$("q-explanation");
+  explanation.hidden=!pend.q.why;
+  explanation.textContent=pend.q.why||"";
   ok?sfx.good():sfx.bad();
   $("qmsg").textContent=ok?"Correct!":"Not this time.";$("goB").textContent=ok?"Strike!":"Carry on";$("goB").hidden=false;$("ovrB").hidden=ok;$("goB").focus();
 }

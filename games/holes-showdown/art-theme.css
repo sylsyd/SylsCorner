@@ -180,6 +180,7 @@ body.showdown[data-screen="win"] {
   border: 2px solid #99714b;
 }
 .showdown .opt b { border-radius: 5px; }
+.showdown .q-explanation { margin:16px 0 4px; padding:10px 14px; background:#f4dfb9; border-left:4px solid #9d6a35; font-size:clamp(16px,1.48vw,20px); font-weight:800; }
 .showdown .opt.right {
   --button-highlight: #dcf5bb;
   --button-base: #a6d47c;
