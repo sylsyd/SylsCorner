@@ -1,0 +1,2548 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotlight</title>
+<style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:#0c1018}</style></head>
+<body>
+<script>
+(function(){
+"use strict";
+"use strict";
+/* ============================================================
+   CORE: maths, random numbers, noise, packed colours
+   Colours are packed for ImageData on little-endian machines: 0xAABBGGRR
+   ============================================================ */
+const PI = Math.PI, TAU = PI * 2, DEG = PI / 180;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+const sstep = (a, b, x) => smooth(clamp((x - a) / (b - a), 0, 1));
+function angDiff(a, b) { let d = (b - a) % TAU; if (d > PI)
+    d -= TAU; if (d < -PI)
+    d += TAU; return d; }
+function mulberry32(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash2(x, y, s) { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, y, s, period = 0) {
+    let xi = Math.floor(x), yi = Math.floor(y);
+    const fx = smooth(x - xi), fy = smooth(y - yi);
+    let x1 = xi + 1, y1 = yi + 1;
+    if (period) {
+        xi = ((xi % period) + period) % period;
+        yi = ((yi % period) + period) % period;
+        x1 = (xi + 1) % period;
+        y1 = (yi + 1) % period;
+    }
+    return lerp(lerp(hash2(xi, yi, s), hash2(x1, yi, s), fx), lerp(hash2(xi, y1, s), hash2(x1, y1, s), fx), fy);
+}
+function fbm(x, y, oct, s, period = 0) {
+    let v = 0, a = .5, t = 0, p = period;
+    for (let i = 0; i < oct; i++) {
+        v += a * vnoise(x, y, s + i * 31, p);
+        t += a;
+        x *= 2;
+        y *= 2;
+        a *= .5;
+        p *= 2;
+    }
+    return v / t;
+}
+const rgb = (r, g, b) => (255 << 24 | clamp(b | 0, 0, 255) << 16 | clamp(g | 0, 0, 255) << 8 | clamp(r | 0, 0, 255)) >>> 0;
+const hexc = (h) => rgb(h >> 16 & 255, h >> 8 & 255, h & 255);
+const cR = (c) => c & 255, cG = (c) => c >> 8 & 255, cB = (c) => c >> 16 & 255;
+const shade = (c, k) => rgb(cR(c) * k, cG(c) * k, cB(c) * k);
+const mixc = (a, b, t) => rgb(lerp(cR(a), cR(b), t), lerp(cG(a), cG(b), t), lerp(cB(a), cB(b), t));
+const jitter = (c, R, amt) => shade(c, 1 + (R() - .5) * amt);
+// 4x4 ordered dither, values 0..15
+const BAYER = new Uint8Array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]);
+
+"use strict";
+/* ============================================================
+   PUZZLE LOGIC: grid, light beams, pieces, solver.
+   Pure code, no drawing. Runs in the browser and in Node tests.
+   ============================================================ */
+// directions: 0 north (row - 1), 1 east, 2 south, 3 west
+const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1];
+const REFLECT_SLASH = [1, 0, 3, 2]; // "/"  north->east, east->north, south->west, west->south
+const REFLECT_BACK = [3, 2, 1, 0]; // "\"  north->west, east->south, south->east, west->north
+const BLOCKERS = '#wdkphtL';
+function parseLevel(def) {
+    const H = def.map.length, W = Math.max(...def.map.map(r => r.length));
+    const cells = [], sources = [], students = [], pieces = [];
+    let start = { r: 1, c: 1 };
+    for (let r = 0; r < H; r++) {
+        const row = [];
+        for (let c = 0; c < W; c++) {
+            const ch = def.map[r][c] || '#';
+            let cell = '.';
+            switch (ch) {
+                case '#':
+                case 'd':
+                case 'k':
+                case 'p':
+                case 'h':
+                case 't':
+                    cell = ch;
+                    break;
+                case 'w': {
+                    cell = 'w';
+                    const dir = r === 0 ? 2 : r === H - 1 ? 0 : c === 0 ? 1 : 3;
+                    sources.push({ r, c, dir, kind: 'window' });
+                    break;
+                }
+                case '>':
+                case '<':
+                case '^':
+                case 'v':
+                    cell = 'L';
+                    sources.push({ r, c, dir: '^>v<'.indexOf(ch), kind: def.setting === 'classroom' ? 'projector' : 'spot' });
+                    break;
+                case 'P':
+                    students.push({ r, c });
+                    break;
+                case 'S':
+                    start = { r, c };
+                    break;
+                case '/':
+                    pieces.push({ kind: 'mirror', r, c, o: 0 });
+                    break;
+                case '\\':
+                    pieces.push({ kind: 'mirror', r, c, o: 1 });
+                    break;
+                case '1':
+                    pieces.push({ kind: 'fixed', r, c, o: 0 });
+                    break;
+                case '2':
+                    pieces.push({ kind: 'fixed', r, c, o: 1 });
+                    break;
+                case 'x':
+                    pieces.push({ kind: 'split', r, c, o: 0 });
+                    break;
+                case 'y':
+                    pieces.push({ kind: 'split', r, c, o: 1 });
+                    break;
+                case 'm':
+                    pieces.push({ kind: 'trolley', r, c, o: 0 });
+                    break;
+                case 'n':
+                    pieces.push({ kind: 'trolley', r, c, o: 1 });
+                    break;
+                case 'B':
+                    pieces.push({ kind: 'box', r, c, o: 0 });
+                    break;
+            }
+            row.push(cell);
+        }
+        cells.push(row);
+    }
+    return { def, W, H, cells, sources, students, pieces, start };
+}
+const canRotate = (p) => p.kind === 'mirror' || p.kind === 'split' || p.kind === 'trolley';
+const canPush = (p) => p.kind === 'trolley' || p.kind === 'box';
+function pieceGrid(L, pieces) {
+    const g = new Int16Array(L.W * L.H).fill(-1);
+    pieces.forEach((p, i) => g[p.r * L.W + p.c] = i);
+    return g;
+}
+function traceBeams(L, pieces) {
+    const pg = pieceGrid(L, pieces), W = L.W, H = L.H;
+    const stu = new Int16Array(W * H).fill(-1);
+    L.students.forEach((s, i) => stu[s.r * W + s.c] = i);
+    const lit = L.students.map(() => false), segs = [], seen = new Uint8Array(W * H * 4), hit = new Set();
+    const stack = L.sources.map(s => ({ r: s.r, c: s.c, d: s.dir }));
+    let guard = 0;
+    while (stack.length && guard++ < 400) {
+        const b = stack.pop();
+        let r = b.r, c = b.c, d = b.d;
+        const r0 = r, c0 = c;
+        for (let k = 0; k < 200; k++) {
+            const nr = r + DR[d], nc = c + DC[d];
+            if (nr < 0 || nc < 0 || nr >= H || nc >= W || BLOCKERS.includes(L.cells[nr][nc])) {
+                segs.push({ r0, c0, r1: r + DR[d] * .5, c1: c + DC[d] * .5 });
+                break;
+            }
+            r = nr;
+            c = nc;
+            const si = stu[r * W + c];
+            if (si >= 0)
+                lit[si] = true;
+            const pi = pg[r * W + c];
+            if (pi >= 0) {
+                const p = pieces[pi];
+                if (p.kind === 'box') {
+                    segs.push({ r0, c0, r1: r - DR[d] * .5, c1: c - DC[d] * .5 });
+                    hit.add(pi);
+                    break;
+                }
+                hit.add(pi);
+                segs.push({ r0, c0, r1: r, c1: c });
+                const key = (r * W + c) * 4 + d;
+                if (seen[key])
+                    break;
+                seen[key] = 1;
+                const nd = p.o === 0 ? REFLECT_SLASH[d] : REFLECT_BACK[d];
+                stack.push({ r, c, d: nd });
+                if (p.kind === 'split')
+                    stack.push({ r, c, d });
+                break;
+            }
+        }
+    }
+    return { segs, lit, litCount: lit.filter(Boolean).length, hitPieces: [...hit] };
+}
+function walkable(L, pieces, r, c, pg) {
+    if (r < 0 || c < 0 || r >= L.H || c >= L.W)
+        return false;
+    if (L.cells[r][c] !== '.')
+        return false;
+    if (L.students.some(s => s.r === r && s.c === c))
+        return false;
+    const g = pg || pieceGrid(L, pieces);
+    return g[r * L.W + c] < 0;
+}
+function reach(L, pieces, r, c) {
+    const pg = pieceGrid(L, pieces), seen = new Uint8Array(L.W * L.H), q = [r * L.W + c];
+    seen[q[0]] = 1;
+    const stu = new Uint8Array(L.W * L.H);
+    L.students.forEach(s => stu[s.r * L.W + s.c] = 1);
+    while (q.length) {
+        const i = q.pop(), rr = (i / L.W) | 0, cc = i % L.W;
+        for (let d = 0; d < 4; d++) {
+            const nr = rr + DR[d], nc = cc + DC[d];
+            if (nr < 0 || nc < 0 || nr >= L.H || nc >= L.W)
+                continue;
+            const j = nr * L.W + nc;
+            if (seen[j] || L.cells[nr][nc] !== '.' || pg[j] >= 0 || stu[j])
+                continue;
+            seen[j] = 1;
+            q.push(j);
+        }
+    }
+    return seen;
+}
+/* shortest number of moves (rotations + pushes) to light every student; walking is free */
+function solve(L, limit = 200000) {
+    const enc = (ps, a) => ps.map(p => p.r + ',' + p.c + ',' + p.o).join(';') + '|' + a;
+    const canon = (ps, r, c) => { const s = reach(L, ps, r, c); for (let i = 0; i < s.length; i++)
+        if (s[i])
+            return i; return r * L.W + c; };
+    const p0 = L.pieces.map(p => ({ ...p })), a0 = canon(p0, L.start.r, L.start.c);
+    if (traceBeams(L, p0).litCount === L.students.length)
+        return { par: 0, plan: [] };
+    const q = [{ ps: p0, a: a0, n: 0, plan: [] }];
+    const seen = new Set([enc(p0, a0)]);
+    for (let qi = 0; qi < q.length && seen.size < limit; qi++) {
+        const s = q[qi], rs = reach(L, s.ps, (s.a / L.W) | 0, s.a % L.W);
+        const near = (r, c) => { for (let d = 0; d < 4; d++) {
+            const nr = r + DR[d], nc = c + DC[d];
+            if (nr >= 0 && nc >= 0 && nr < L.H && nc < L.W && rs[nr * L.W + nc])
+                return true;
+        } return false; };
+        const tryState = (ps, a, step) => {
+            const k = enc(ps, a);
+            if (seen.has(k))
+                return null;
+            seen.add(k);
+            const ns = { ps, a, n: s.n + 1, plan: s.plan.concat(step) };
+            if (traceBeams(L, ps).litCount === L.students.length)
+                return ns;
+            q.push(ns);
+            return null;
+        };
+        for (let i = 0; i < s.ps.length; i++) {
+            const p = s.ps[i];
+            if (canRotate(p) && near(p.r, p.c)) {
+                const ps = s.ps.map((x, j) => j === i ? { ...x, o: 1 - x.o } : x);
+                const done = tryState(ps, s.a, 'turn ' + p.kind + ' ' + p.r + ',' + p.c);
+                if (done)
+                    return { par: done.n, plan: done.plan };
+            }
+            if (canPush(p))
+                for (let d = 0; d < 4; d++) {
+                    const br = p.r - DR[d], bc = p.c - DC[d], tr = p.r + DR[d], tc = p.c + DC[d];
+                    if (br < 0 || bc < 0 || br >= L.H || bc >= L.W || !rs[br * L.W + bc])
+                        continue;
+                    if (!walkable(L, s.ps, tr, tc))
+                        continue;
+                    const ps = s.ps.map((x, j) => j === i ? { ...x, r: tr, c: tc } : x);
+                    const done = tryState(ps, canon(ps, p.r, p.c), 'push ' + p.kind + ' ' + p.r + ',' + p.c + ' ' + 'NESW'[d]);
+                    if (done)
+                        return { par: done.n, plan: done.plan };
+                }
+        }
+    }
+    return null;
+}
+/* ============================================================
+   THE LEVELS
+   # wall  . floor  S start  P student  / \ mirror  1 2 fixed mirror
+   x y splitter  m n mirror on wheels  B box  > < ^ v lamp  w window
+   d desk/table  k cupboard  p plant  h bench  t table
+   ============================================================ */
+const LEVELS = [
+    { id: 'yard1', setting: 'yard', title: 'The yard',
+        intro: 'Morning break. People walk past Conor as if he is not there. Walk to a mirror and turn it to send the light where you want it.',
+        outro: 'Two people look up. For a moment, someone sees him.', quote: 'It was like he’d suddenly turned invisible.',
+        map: [
+            '############',
+            '#..........#',
+            '#.>./......#',
+            '#...P......#',
+            '#....h.....#',
+            '#..S.......#',
+            '#.P.\\......#',
+            '#..........#',
+            '############'
+        ] },
+    { id: 'yard2', setting: 'yard', title: 'Under the trees',
+        intro: 'The spotlights are out for the school play. Light every face in the yard.',
+        outro: 'The light goes straight through Conor. It always does.',
+        map: [
+            '#############',
+            '#\\../.......#',
+            '#Pv.P.......#',
+            '#.....h.....#',
+            '#./.\\.......#',
+            '#........h..#',
+            '#P..h.......#',
+            '#..S........#',
+            '#############'
+        ] },
+    { id: 'cor1', setting: 'corridor', title: 'The corridor',
+        intro: 'Between lessons. Sun comes in through the window at the end of the corridor.',
+        outro: 'Sunlight finds them. For once, they glance his way.', quote: 'Like he was completely invisible to the rest of the world.',
+        map: [
+            '##############',
+            '#kk.kkP.kk.kk#',
+            'w.........../#',
+            '#.....P......#',
+            '#S..../..P..\\#',
+            '#kk.kk..kk.kk#',
+            '##############'
+        ] },
+    { id: 'cor2', setting: 'corridor', title: 'Glass doors',
+        intro: 'A glass panel splits the light in two. Half goes straight through, half bounces off.',
+        outro: 'Two beams, two faces turning.',
+        map: [
+            '##############',
+            '#kk.kk..kk.kk#',
+            'w.....x../...#',
+            '#........P...#',
+            '#............#',
+            '#.S.P.\\P.\\...#',
+            '#kk.kk..kk.kk#',
+            '##############'
+        ] },
+    { id: 'cor3', setting: 'corridor', title: 'The trolley',
+        intro: 'This mirror is on wheels. Walk into it to push it, and turn it when it is in place. You cannot pull it back.',
+        outro: 'It was not about being invisible. People had stopped looking.', quote: 'It was that people had become used to not seeing him.',
+        map: [
+            '##############',
+            '#kk.kkk.kk.kk#',
+            'w............#',
+            '#........n.P.#',
+            '#.......k/P/.#',
+            '#..S.....P...#',
+            '#kk.kkk.kk.kk#',
+            '##############'
+        ] },
+    { id: 'cls1', setting: 'classroom', title: 'The classroom',
+        intro: 'The projector is on. The lesson carries on around Conor as if his desk were empty.',
+        outro: 'Conor thinks of the third tale the monster promised him.', quote: 'There was once an invisible man',
+        map: [
+            '##############',
+            '#k.k......k.k#',
+            '#>.../..\\.P..#',
+            '#..dd.ddPdd..#',
+            '#............#',
+            '#..dd.ddPdd..#',
+            '#..../..\\....#',
+            '#S...........#',
+            '##############'
+        ] },
+    { id: 'cls2', setting: 'classroom', title: 'Boxes of books',
+        intro: 'Boxes of books block the light. Push them out of the way, but think first: you cannot pull them back.',
+        outro: 'The man in the tale was tired of it. So is Conor.', quote: 'who had grown tired of being unseen',
+        map: [
+            '##############',
+            '#k..kP..p..kk#',
+            '#>...B....../#',
+            '#..dd.dd.dd.P#',
+            '#....B.......#',
+            '#..dd.dd.dd..#',
+            '#.S../..P.../#',
+            '#............#',
+            '##############'
+        ] },
+    { id: 'cls3', setting: 'classroom', title: 'Two lights',
+        intro: 'Two lights, a glass panel and a mirror on wheels.',
+        outro: 'He decided something had to change.', quote: 'I will make them see me.',
+        map: [
+            '######w#######',
+            '#k.k......Pk.#',
+            '#.....x..P\\..#',
+            '#..dd.dd.dd..#',
+            '#.......P..P.#',
+            '#..dd.dd.dd..#',
+            '#..m.\\......<#',
+            '#S...........#',
+            '##############'
+        ] },
+    { id: 'hall1', setting: 'hall', title: 'The dining hall',
+        intro: 'Lunch. Long tables, trays and noise. Conor sits alone, as usual.',
+        outro: 'Heads turn. The hall goes quieter.',
+        map: [
+            '################',
+            '#.........P....#',
+            'w....B.yP.\\....#',
+            '#..tttt..tttt..#',
+            '#......P.......#',
+            '#..tttt..tttt..#',
+            '#.S............#',
+            '#...\\P.\\.......#',
+            '################'
+        ] },
+    { id: 'hall2', setting: 'hall', title: 'Everyone',
+        intro: 'Light every single person in the dining hall. A mirror with a bolt cannot be turned.',
+        outro: 'Everyone is looking at him now. Is that what he wanted?', quote: 'But there are harder things than being invisible',
+        map: [
+            '######w#########',
+            '#.......\\..P../#',
+            '#.............P#',
+            '#.tttt..P.tttt.#',
+            '#.....xP..m....#',
+            '#.tttt....tttt.#',
+            '#....\\........<#',
+            '#S....xP...1...#',
+            '################'
+        ] }
+];
+if (typeof module !== 'undefined')
+    module.exports = { LEVELS, parseLevel, traceBeams, solve, reach, walkable };
+
+"use strict";
+/* ============================================================
+   SPRITE STACKS
+   Every object is a stack of pixel-art slices (one slice per height step).
+   The renderer projects every slice pixel with a depth buffer, so a stack
+   looks right from straight above, at an angle, or from behind a character.
+   ============================================================ */
+const F_EMIT = 1, F_GLASS = 2, F_SHINY = 4;
+class Stack {
+    constructor(w, d, h) { this.w = w; this.d = d; this.h = h; this.v = new Uint32Array(w * d * h); this.f = new Uint8Array(w * d * h); }
+    idx(x, y, z) { return x + y * this.w + z * this.w * this.d; }
+    in(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.w && y < this.d && z < this.h; }
+    set(x, y, z, c, fl = 0) { if (this.in(x, y, z)) {
+        const i = this.idx(x, y, z);
+        this.v[i] = c;
+        this.f[i] = fl;
+    } }
+    get(x, y, z) { return this.in(x, y, z) ? this.v[this.idx(x, y, z)] : 0; }
+    box(x0, y0, z0, x1, y1, z1, c, fl = 0) {
+        for (let z = z0; z <= z1; z++)
+            for (let y = y0; y <= y1; y++)
+                for (let x = x0; x <= x1; x++) {
+                    const col = typeof c === 'number' ? c : c(x, y, z);
+                    if (col)
+                        this.set(x, y, z, col, fl);
+                }
+    }
+    clear(x, y, z) { this.set(x, y, z, 0, 0); }
+}
+const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+/* keep only the slice pixels that can be seen; give each a normal and a little ambient occlusion */
+function bakeStack(s, cx = s.w / 2, cy = s.d / 2) {
+    const xs = [], ys = [], zs = [], cs = [], nxs = [], nys = [], nzs = [], fs = [];
+    for (let z = 0; z < s.h; z++)
+        for (let y = 0; y < s.d; y++)
+            for (let x = 0; x < s.w; x++) {
+                const i = s.idx(x, y, z), c = s.v[i];
+                if (!c)
+                    continue;
+                let nx = 0, ny = 0, nz = 0, open = 0;
+                for (const n of N6)
+                    if (!s.get(x + n[0], y + n[1], z + n[2]) || (s.f[s.idx(clamp(x + n[0], 0, s.w - 1), clamp(y + n[1], 0, s.d - 1), clamp(z + n[2], 0, s.h - 1))] & F_GLASS && !(s.f[i] & F_GLASS))) {
+                        nx += n[0];
+                        ny += n[1];
+                        nz += n[2];
+                        open++;
+                    }
+                if (!open)
+                    continue;
+                let filled = 0;
+                for (let dz = -1; dz <= 1; dz++)
+                    for (let dy = -1; dy <= 1; dy++)
+                        for (let dx = -1; dx <= 1; dx++)
+                            if ((dx || dy || dz) && s.get(x + dx, y + dy, z + dz))
+                                filled++;
+                const ao = clamp(1.16 - filled * .022, .72, 1.1), l = Math.hypot(nx, ny, nz) || 1;
+                xs.push(x + .5 - cx);
+                ys.push(y + .5 - cy);
+                zs.push(z + .5);
+                cs.push(s.f[i] & F_EMIT ? c : shade(c, ao));
+                nxs.push(nx / l);
+                nys.push(ny / l);
+                nzs.push(nz / l);
+                fs.push(s.f[i]);
+            }
+    return { n: xs.length, x: new Float32Array(xs), y: new Float32Array(ys), z: new Float32Array(zs), c: new Uint32Array(cs), nx: new Float32Array(nxs), ny: new Float32Array(nys), nz: new Float32Array(nzs), f: new Uint8Array(fs), h: s.h };
+}
+function personStack(o, step) {
+    const s = new Stack(7, 5, 15), R = mulberry32(o.skin ^ o.top);
+    const lf = step === 1 ? 1 : step === 2 ? -1 : 0, rf = -lf;
+    const leg = (x0, off) => { for (let z = 0; z <= 4; z++) {
+        const yo = z < 3 ? off : 0;
+        s.box(x0, 2 + yo, z, x0 + 1, 3 + yo, z, z === 0 ? o.shoes : o.legs);
+    } s.set(x0, 4 + off, 0, o.shoes); s.set(x0 + 1, 4 + off, 0, o.shoes); };
+    leg(1, lf);
+    leg(4, rf);
+    s.box(1, 1, 5, 5, 3, 9, (x, y, z) => jitter(o.top, R, .08));
+    s.box(2, 3, 9, 4, 3, 9, hexc(0xf2f0ea));
+    s.set(3, 3, 8, hexc(0xf2f0ea));
+    // arms swing against the legs
+    for (let z = 5; z <= 9; z++) {
+        s.set(0, 2 - (z < 8 ? lf : 0), z, o.top);
+        s.set(6, 2 - (z < 8 ? rf : 0), z, o.top);
+    }
+    s.set(0, 2 - lf, 4, o.skin);
+    s.set(6, 2 - rf, 4, o.skin);
+    // head
+    s.box(1, 1, 10, 5, 4, 14, o.skin);
+    s.set(2, 4, 12, hexc(0x241c1a));
+    s.set(4, 4, 12, hexc(0x241c1a));
+    s.set(3, 4, 11, shade(o.skin, .86));
+    // hair
+    s.box(1, 1, 14, 5, 4, 14, o.hair);
+    s.box(1, 1, 11, 5, 1, 13, o.hair);
+    s.set(1, 2, 13, o.hair);
+    s.set(5, 2, 13, o.hair);
+    s.set(1, 4, 13, o.hair);
+    s.set(2, 4, 13, o.hair);
+    s.set(5, 4, 13, o.hair);
+    s.set(1, 3, 13, o.hair);
+    s.set(5, 3, 13, o.hair);
+    if (o.style === 1) {
+        s.box(1, 0, 8, 5, 0, 13, o.hair);
+        s.box(1, 1, 10, 1, 3, 12, o.hair);
+        s.box(5, 1, 10, 5, 3, 12, o.hair);
+    }
+    if (o.style === 2) {
+        s.box(3, 0, 10, 3, 0, 13, o.hair);
+        s.box(2, 0, 12, 4, 0, 13, o.hair);
+    }
+    if (o.style === 3) {
+        s.set(2, 4, 14, shade(o.hair, 1.2));
+        s.set(4, 3, 14, shade(o.hair, .8));
+        s.set(3, 2, 14, shade(o.hair, 1.15));
+        s.set(1, 4, 12, o.hair);
+    }
+    if (o.bag) {
+        s.box(2, 0, 5, 4, 0, 9, o.bag);
+        s.set(3, 0, 7, shade(o.bag, .7));
+    }
+    return s;
+}
+function personModels(o) { return [0, 1, 2].map(st => bakeStack(personStack(o, st), 3.5, 2.5)); }
+const SKINS = [0xf1c9a5, 0xe0ac84, 0xc68e64, 0x9a6440, 0x6e4529, 0xf6d7bd, 0xd9a07a];
+const HAIRS = [0x2a1d16, 0x4a3020, 0x7a4a26, 0xb8873e, 0x1a1414, 0x8a3a1e, 0x3a2a24];
+const TOPS = [0x2c3e6a, 0x7a2430, 0x2f5a3e, 0x3a3a46, 0x5a3a6e, 0x2a5a78];
+function studentLook(i, setting) {
+    const R = mulberry32(i * 977 + 13);
+    const pick = (a) => a[Math.floor(R() * a.length)];
+    const uniform = setting === 'yard' ? pick(TOPS) : setting === 'hall' ? pick([0x2c3e6a, 0x3a3a46, 0x7a2430]) : 0x2c3e6a;
+    return { skin: hexc(pick(SKINS)), hair: hexc(pick(HAIRS)), top: hexc(uniform), legs: hexc(R() < .5 ? 0x2a2a30 : 0x3a3a44), shoes: hexc(0x18161a), style: Math.floor(R() * 4) };
+}
+const CONOR = { skin: hexc(0xf0c8a4), hair: hexc(0x3a2a22), top: hexc(0x50565e), legs: hexc(0x23252c), shoes: hexc(0x141216), style: 3, bag: hexc(0x2f4a3a) };
+/* ---------- puzzle pieces (12 slices per tile) ---------- */
+function paneColour(x, z) { const t = ((x * 1.3 + z) % 9) / 9; const k = t < .18 ? 1 : .55 + .2 * Math.sin(x * .7 + z * .5); return mixc(hexc(0x8fb2cc), hexc(0xf4fbff), k); }
+function mirrorStack(kind) {
+    const s = new Stack(12, 4, 16), wood = hexc(0x6a4a2e), metal = hexc(0x8a9098);
+    let base = 0;
+    if (kind === 'mirror') {
+        s.box(3, 0, 0, 8, 3, 1, wood);
+        s.box(5, 1, 2, 6, 2, 3, wood);
+        base = 3;
+    }
+    if (kind === 'fixed') {
+        s.box(2, 0, 0, 9, 3, 2, (x, y, z) => ((x + z) % 3 === 0 && z === 2) ? hexc(0xe0b030) : hexc(0x8c8c88));
+        s.set(2, 0, 2, hexc(0xb03020));
+        s.set(9, 3, 2, hexc(0xb03020));
+        s.set(9, 0, 2, hexc(0xb03020));
+        s.set(2, 3, 2, hexc(0xb03020));
+        base = 3;
+    }
+    if (kind === 'trolley') {
+        s.box(1, 0, 1, 10, 3, 2, metal);
+        [1, 10].forEach(x => [0, 3].forEach(y => s.set(x, y, 0, hexc(0x1a1a1e))));
+        s.box(5, 1, 3, 6, 2, 3, metal);
+        base = 4;
+    }
+    if (kind === 'split') {
+        s.box(3, 0, 0, 8, 3, 1, hexc(0x5a6a7a));
+        s.box(5, 1, 2, 6, 2, 3, hexc(0x5a6a7a));
+        base = 3;
+    }
+    const top = base + 11, frame = kind === 'split' ? hexc(0xd8e0e8) : kind === 'trolley' ? hexc(0x6a7078) : hexc(0x8a6038);
+    for (let z = base; z <= top; z++)
+        for (let x = 0; x < 12; x++) {
+            const edge = x === 0 || x === 11 || z === base || z === top;
+            if (edge) {
+                const top2 = z === top && kind !== 'split' ? hexc(0xdfe9f2) : frame;
+                s.set(x, 1, z, top2);
+                s.set(x, 2, z, top2);
+            }
+            else if (kind === 'split') {
+                s.set(x, 1, z, hexc(0xa8ecff), F_GLASS | F_EMIT);
+                s.set(x, 2, z, hexc(0x8adcf4), F_GLASS | F_EMIT);
+            }
+            else {
+                s.set(x, 1, z, paneColour(x, z), F_SHINY);
+                s.set(x, 2, z, paneColour(x + 4, z), F_SHINY);
+            }
+        }
+    return s;
+}
+function boxStack() {
+    const s = new Stack(7, 7, 6), R = mulberry32(5);
+    s.box(0, 0, 0, 6, 6, 5, (x, y, z) => { const edge = Number(x === 0 || x === 6) + Number(y === 0 || y === 6) + Number(z === 5); return jitter(edge >= 2 ? hexc(0xa87c48) : hexc(0xc49a62), R, .1); });
+    s.box(3, 0, 5, 3, 6, 5, hexc(0xe8d6a8));
+    s.box(0, 3, 3, 0, 3, 5, hexc(0xe8d6a8));
+    s.box(6, 3, 3, 6, 3, 5, hexc(0xe8d6a8));
+    s.box(1, 1, 5, 2, 2, 5, hexc(0xf4f0e6));
+    s.set(1, 1, 5, hexc(0x3a5a8a));
+    return s;
+}
+const FURN = {
+    d: (s, R) => {
+        const top = hexc(0xc8a070);
+        s.box(0, 0, 5, 7, 7, 5, (x, y) => jitter(x === 0 || y === 0 || x === 7 || y === 7 ? shade(top, .85) : top, R, .06));
+        [[0, 0], [7, 0], [0, 7], [7, 7]].forEach(([x, y]) => s.box(x, y, 0, x, y, 4, hexc(0x6a7078)));
+        if (R() < .7) {
+            const bc = hexc([0xb03a30, 0x2f6aa8, 0x3a8a4a, 0xe0b030][Math.floor(R() * 4)]);
+            const x0 = 1 + Math.floor(R() * 3), y0 = 1 + Math.floor(R() * 3);
+            s.box(x0, y0, 6, x0 + 2, y0 + 3, 6, bc);
+            s.box(x0 + 1, y0, 6, x0 + 1, y0 + 3, 6, hexc(0xf2eee0));
+        }
+        if (R() < .5)
+            s.box(5, 1, 6, 5, 4, 6, hexc(0x2a2a2a));
+    },
+    t: (s, R) => {
+        const top = hexc(0xd8d4cc);
+        s.box(0, 0, 5, 7, 7, 5, (x, y) => jitter(y === 0 || y === 7 ? shade(top, .82) : top, R, .05));
+        [[1, 1], [6, 1], [1, 6], [6, 6]].forEach(([x, y]) => s.box(x, y, 0, x, y, 4, hexc(0x5a6068)));
+        for (const yy of [1, 4])
+            if (R() < .75) {
+                const tray = hexc([0xd06a30, 0x2f7ab8, 0x4a9a5a][Math.floor(R() * 3)]);
+                s.box(1 + Math.floor(R() * 2), yy, 6, 5, yy + 2, 6, tray);
+                const fx = 2 + Math.floor(R() * 2);
+                s.set(fx, yy + 1, 7, hexc([0xf0d070, 0x6ab04a, 0xa0623a, 0xe8e0d0][Math.floor(R() * 4)]));
+                s.set(fx + 1, yy + 1, 7, hexc(0xf4f0e8));
+            }
+    },
+    k: (s, R) => {
+        var _a;
+        const col = hexc([0x3a6aa0, 0x3a6aa0, 0xa04a3a, 0x3a8a6a][Math.floor(R() * 4)]);
+        // lockers stand against the wall; (s as any).side says which half of the tile: 0 north, 1 east, 2 south, 3 west
+        const side = (_a = s.side) !== null && _a !== void 0 ? _a : 0, y0 = side === 0 ? 3 : 0, y1 = side === 2 ? 4 : 7, x0 = side === 1 ? 3 : 0, x1 = side === 3 ? 4 : 7;
+        s.box(x0, y0, 0, x1, y1, 13, (x, y, z) => { const seam = (side % 2 === 0 ? x : y) === 4; const vent = z >= 10 && z <= 11 && (x + y) % 2 === 0; return z === 0 ? hexc(0x2a2e34) : vent ? shade(col, .6) : seam ? shade(col, .72) : z === 13 ? shade(col, 1.15) : col; });
+        const hx = side % 2 === 0 ? [2, 6] : [y0 + 1, y1 - 1];
+    },
+    p: (s, R) => {
+        s.box(2, 2, 0, 5, 5, 3, hexc(0xb0623e));
+        s.box(2, 2, 3, 5, 5, 3, hexc(0x8a4a2e));
+        for (let i = 0; i < 70; i++) {
+            const a = R() * TAU, rr = R() * 3.2, z = 4 + Math.floor(R() * 8);
+            s.set(Math.round(3.5 + Math.cos(a) * rr * (1 - (z - 4) / 12)), Math.round(3.5 + Math.sin(a) * rr * (1 - (z - 4) / 12)), z, jitter(hexc(0x3a8a3e), R, .4));
+        }
+    },
+    h: (s, R) => {
+        const wood = hexc(0x8a5a34);
+        for (let x = 0; x <= 7; x++)
+            for (let y = 2; y <= 5; y++)
+                if (y !== 4)
+                    s.set(x, y, 3, jitter(wood, R, .12));
+        s.box(0, 6, 4, 7, 6, 6, (x, y, z) => z === 5 ? 0 : jitter(wood, R, .12));
+        [[0, 2], [7, 2], [0, 5], [7, 5]].forEach(([x, y]) => s.box(x, y, 0, x, y, 2, hexc(0x3a3a3e)));
+        s.box(0, 6, 0, 0, 6, 3, hexc(0x3a3a3e));
+        s.box(7, 6, 0, 7, 6, 3, hexc(0x3a3a3e));
+    },
+    spot: (s) => {
+        const dark = hexc(0x2a2c32);
+        [[1, 1], [6, 1], [3, 6]].forEach(([x, y]) => { for (let z = 0; z <= 8; z++)
+            s.set(Math.round(lerp(x, 3.5, z / 9)), Math.round(lerp(y, 3.5, z / 9)), z, dark); });
+        s.box(2, 1, 9, 5, 6, 12, hexc(0x3c3f48));
+        s.box(2, 7, 9, 5, 7, 12, hexc(0xfff2c8), F_EMIT);
+        s.box(1, 6, 13, 6, 6, 13, dark);
+        s.box(3, 3, 13, 4, 4, 13, hexc(0x5a5e66));
+    },
+    projector: (s) => {
+        [[0, 0], [7, 0], [0, 7], [7, 7]].forEach(([x, y]) => s.box(x, y, 0, x, y, 4, hexc(0x5a6068)));
+        s.box(0, 0, 5, 7, 7, 5, hexc(0x3a3e46));
+        s.box(1, 1, 6, 6, 6, 8, hexc(0xd8dcdc));
+        s.box(3, 7, 6, 4, 7, 7, hexc(0xfff6d8), F_EMIT);
+        s.box(2, 2, 9, 3, 3, 9, hexc(0x7a8088));
+    }
+};
+function hedgeStamp(s, R, wx, wy) {
+    for (let y = 0; y < 8; y++)
+        for (let x = 0; x < 8; x++) {
+            const hh = 8 + Math.floor(fbm((wx + x) * .35, (wy + y) * .35, 2, 41) * 5);
+            for (let z = 0; z < hh; z++) {
+                const n = fbm((wx + x) * .9, (wy + y) * .9 + z * .7, 2, 43);
+                let c = n > .62 ? 0x5a9a3e : n > .45 ? 0x3f7e34 : 0x2f6a2c;
+                if (z === hh - 1 && R() < .05)
+                    c = [0xd8a030, 0xc0602a][Math.floor(R() * 2)];
+                s.set(x, y, z, jitter(hexc(c), R, .12));
+            }
+        }
+}
+// walls 3 tiles high; dado colour per setting
+const WALLCOL = { corridor: [0x3f7a72, 0xe6dcc4], classroom: [0x4a6ea0, 0xeae2cc], hall: [0x8a3a3a, 0xe8dcc0], yard: [0x666666, 0xdddddd] };
+function wallStamp(s, R, setting, inner, window, posterSeed) {
+    const [dado, upper] = WALLCOL[setting], rail = hexc(0x7a5a3a);
+    s.box(0, 0, 0, 7, 7, 23, (x, y, z) => { const base = z <= 1 ? hexc(0x3a3430) : z <= 9 ? hexc(dado) : z === 10 ? rail : z === 23 ? hexc(0xb8b4ac) : hexc(upper); return jitter(base, R, .05); });
+    // which face points into the room: 0 = south face (y=0), 1 = west (x=0), 2 = north (y=7), 3 = east (x=7)
+    const face = (u, z, c, fl = 0) => { if (inner === 0)
+        s.set(u, 0, z, c, fl);
+    else if (inner === 2)
+        s.set(u, 7, z, c, fl);
+    else if (inner === 1)
+        s.set(0, u, z, c, fl);
+    else
+        s.set(7, u, z, c, fl); };
+    const carve = (u, z) => { for (let t = 0; t < 8; t++) {
+        if (inner === 0 || inner === 2)
+            s.clear(u, t, z);
+        else
+            s.clear(t, u, z);
+    } };
+    if (window) {
+        for (let z = 8; z <= 19; z++)
+            for (let u = 0; u < 8; u++) {
+                const fr = u === 0 || u === 7 || z === 8 || z === 19 || u === 4 && z > 8 && z < 19 || z === 14;
+                carve(u, z);
+                const mid = (c, fl = 0) => { for (let t = 3; t <= 4; t++) {
+                    if (inner === 0 || inner === 2)
+                        s.set(u, t, z, c, fl);
+                    else
+                        s.set(t, u, z, c, fl);
+                } };
+                mid(fr ? hexc(0xf4f2ec) : mixc(hexc(0xbfe6ff), hexc(0xffffff), (z - 8) / 11 * .6 + (u % 4 === 1 ? .2 : 0)), fr ? 0 : F_EMIT);
+            }
+        for (let u = 0; u < 8; u++)
+            face(u, 7, hexc(0xf4f2ec));
+    }
+    else if (posterSeed >= 0) {
+        const P = mulberry32(posterSeed), kind = P();
+        if (setting === 'classroom' && kind < .5) {
+            for (let u = 0; u < 8; u++)
+                for (let z = 12; z <= 19; z++)
+                    face(u, z, u === 0 || u === 7 || z === 12 || z === 19 ? hexc(0x9aa0a8) : (z % 2 === 0 && u > 1 && u < 2 + Math.floor(P() * 6)) ? hexc(0x3a5aa0) : hexc(0xf8f8f4));
+        }
+        else {
+            const pc = hexc([0xe0b030, 0xd06a50, 0x5a9ad0, 0x6ab06a, 0xb070c0][Math.floor(P() * 5)]), u0 = 1 + Math.floor(P() * 2), z0 = 12 + Math.floor(P() * 3);
+            for (let u = u0; u < u0 + 5; u++)
+                for (let z = z0; z < z0 + 6; z++)
+                    face(u, z, z === z0 + 4 && u > u0 && u < u0 + 4 ? hexc(0xf8f4ea) : (z === z0 + 2 && u === u0 + 2) ? hexc(0xffffff) : pc);
+        }
+    }
+}
+/* ---------- trees on the hills (5 slices per tile) ---------- */
+function treeStack(seed) {
+    const R = mulberry32(seed), s = new Stack(16, 16, 24);
+    const pal = [[0xd8902a, 0xb8601e, 0xe8b440, 0x9a4a1e], [0x6a9a3a, 0x4a7a2e, 0x8ab048, 0xc0a038], [0xc04a24, 0x9a3418, 0xe07a30, 0x7a2a14]][seed % 3];
+    const tr = 4 + Math.floor(R() * 3);
+    for (let z = 0; z < tr + 4; z++)
+        s.box(7, 7, z, 8, 8, z, (x, y) => jitter(hexc(0x5a3e2a), R, .2));
+    s.set(6, 7, 0, hexc(0x5a3e2a));
+    s.set(9, 8, 0, hexc(0x5a3e2a));
+    const blobs = 3 + Math.floor(R() * 3);
+    for (let b = 0; b < blobs; b++) {
+        const cx = 7.5 + (R() - .5) * 5, cy = 7.5 + (R() - .5) * 5, cz = tr + 6 + R() * 8, rr = 3.5 + R() * 2.5;
+        for (let z = Math.floor(cz - rr); z <= cz + rr; z++)
+            for (let y = Math.floor(cy - rr); y <= cy + rr; y++)
+                for (let x = Math.floor(cx - rr); x <= cx + rr; x++) {
+                    const d = Math.hypot(x - cx, y - cy, (z - cz) * 1.15) / rr + (hash2(x, y * 31 + z, seed) - .5) * .35;
+                    if (d < 1) {
+                        const lit = (z - cz) / rr;
+                        const k = clamp(Math.floor((hash2(x * 7, y + z * 13, seed + 1) + lit * .4 + .3) * 4), 0, 3);
+                        s.set(x, y, z, jitter(hexc(pal[[1, 0, 2, 2][k]]), R, .12));
+                        if (R() < .02)
+                            s.set(x, y, z, hexc(pal[3]));
+                    }
+                }
+    }
+    return s;
+}
+
+"use strict";
+const SETLOOK = {
+    yard: { skyTop: 0x4f8fd8, skyHor: 0xd6e4ee, sunCol: [1.06, 1, .9], amb: .58, sun: .62, sunDir: [.62, -.42, .66], cloudThr: .56, wind: .9, grass: [92, 132, 62] },
+    corridor: { skyTop: 0x7088aa, skyHor: 0xcdd4dc, sunCol: [1, 1, 1.02], amb: .66, sun: .5, sunDir: [-.5, -.35, .79], cloudThr: .5, wind: 1.4, grass: [84, 120, 64] },
+    classroom: { skyTop: 0x4a88d0, skyHor: 0xe8dcc8, sunCol: [1.1, .98, .84], amb: .56, sun: .66, sunDir: [-.6, .45, .66], cloudThr: .6, wind: .7, grass: [96, 126, 58] },
+    hall: { skyTop: 0x3f80d0, skyHor: 0xdce8f2, sunCol: [1.04, 1.02, .96], amb: .6, sun: .62, sunDir: [.3, -.5, .81], cloudThr: .58, wind: 1, grass: [90, 134, 66] }
+};
+const VPT = 8, GZ = 26; // room slices: 8 per tile, 26 high
+const MARGIN = 40, TPU = 8; // hills around the room; ground texels per unit
+const CLOUD_N = 64, CLOUD_CS = 1.5, CLOUD_Z = 8.5;
+class World {
+    constructor(L) {
+        // visible room slices
+        this.sn = 0;
+        this.chunks = [];
+        this.trees = [];
+        this.treeModels = [];
+        this.cscroll = 0;
+        this.L = L;
+        this.W = L.W;
+        this.H = L.H;
+        this.setting = L.def.setting;
+        this.look = SETLOOK[this.setting];
+        const sd = this.look.sunDir, sl = Math.hypot(sd[0], sd[1], sd[2]);
+        this.sun = [sd[0] / sl, sd[1] / sl, sd[2] / sl];
+        this.gw = this.W * VPT;
+        this.gd = this.H * VPT;
+        this.lm = new Float32Array(this.W * 4 * this.H * 4);
+        this.buildRoom();
+        this.extract();
+        this.buildHills();
+        this.buildClouds();
+    }
+    /* ---- the room: furniture and walls stamped slice by slice ---- */
+    buildRoom() {
+        const { W, H, L } = this, n = this.gw * this.gd * GZ;
+        this.grid = new Uint32Array(n);
+        this.gfl = new Uint8Array(n);
+        this.gtag = new Uint8Array(n);
+        const R = mulberry32(L.def.id.length * 131 + L.def.id.charCodeAt(0));
+        for (let r = 0; r < H; r++)
+            for (let c = 0; c < W; c++) {
+                const ch = L.cells[r][c], s = new Stack(8, 8, GZ), vx = c * VPT, vy = (H - 1 - r) * VPT;
+                let rot = 0, tag = 0;
+                const edge = r === 0 ? 1 : c === W - 1 ? 2 : r === H - 1 ? 3 : c === 0 ? 4 : 0;
+                const inner = r === 0 ? 0 : r === H - 1 ? 2 : c === 0 ? 3 : 1;
+                if (ch === '#' || ch === 'w') {
+                    if (this.setting === 'yard')
+                        hedgeStamp(s, R, vx, vy);
+                    else {
+                        wallStamp(s, R, this.setting, inner, ch === 'w', ch === '#' && edge && R() < .3 ? Math.floor(R() * 1e6) : -1);
+                        tag = edge;
+                    }
+                }
+                else if (ch === 'L') {
+                    const src = L.sources.find(q => q.r === r && q.c === c);
+                    FURN[src.kind === 'projector' ? 'projector' : 'spot'](s, R);
+                    rot = src.dir;
+                }
+                else if (ch === 'k') {
+                    // which wall is the locker against? it shares that wall's cut-away tag
+                    const wallAt = (rr, cc) => rr < 0 || cc < 0 || rr >= H || cc >= W || L.cells[rr][cc] === '#' || L.cells[rr][cc] === 'w';
+                    const side = wallAt(r - 1, c) ? 0 : wallAt(r + 1, c) ? 2 : wallAt(r, c + 1) ? 1 : wallAt(r, c - 1) ? 3 : 0;
+                    s.side = side;
+                    FURN.k(s, R);
+                    tag = r <= 1 && side === 0 ? 1 : r >= H - 2 && side === 2 ? 3 : c >= W - 2 && side === 1 ? 2 : c <= 1 && side === 3 ? 4 : 0;
+                }
+                else if (FURN[ch])
+                    FURN[ch](s, R);
+                else
+                    continue;
+                this.stamp(s, vx, vy, rot, tag);
+            }
+    }
+    stamp(s, vx, vy, rot, tag) {
+        for (let z = 0; z < s.h; z++)
+            for (let y = 0; y < 8; y++)
+                for (let x = 0; x < 8; x++) {
+                    const i = s.idx(x, y, z), c = s.v[i];
+                    if (!c)
+                        continue;
+                    let X = x, Y = y;
+                    if (rot === 1) {
+                        X = y;
+                        Y = 7 - x;
+                    }
+                    else if (rot === 2) {
+                        X = 7 - x;
+                        Y = 7 - y;
+                    }
+                    else if (rot === 3) {
+                        X = 7 - y;
+                        Y = x;
+                    }
+                    const j = (vx + X) + (vy + Y) * this.gw + z * this.gw * this.gd;
+                    this.grid[j] = c;
+                    this.gfl[j] = s.f[i];
+                    this.gtag[j] = tag;
+                }
+    }
+    solid(x, y, z) { if (x < 0 || y < 0 || z < 0 || x >= this.gw || y >= this.gd || z >= GZ)
+        return false; const j = x + y * this.gw + z * this.gw * this.gd; return this.grid[j] !== 0 && !(this.gfl[j] & F_GLASS); }
+    /* is a point (in slice units) in the sun? march toward the sun through the room */
+    inSun(px, py, pz) {
+        const [dx, dy, dz] = this.sun, k = 1 / Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+        let x = px, y = py, z = pz;
+        for (let i = 0; i < 70; i++) {
+            x += dx * k;
+            y += dy * k;
+            z += dz * k;
+            if (z >= GZ)
+                return true;
+            if (this.solid(Math.floor(x), Math.floor(y), Math.floor(z)))
+                return false;
+        }
+        return true;
+    }
+    extract() {
+        const { gw, gd } = this, look = this.look, sun = this.sun;
+        const X = [], Y = [], Z = [], C = [], Fl = [], T = [];
+        for (let z = 0; z < GZ; z++)
+            for (let y = 0; y < gd; y++)
+                for (let x = 0; x < gw; x++) {
+                    const j = x + y * gw + z * gw * gd, c = this.grid[j];
+                    if (!c)
+                        continue;
+                    let nx = 0, ny = 0, nz = 0, open = 0;
+                    for (const n of N6) {
+                        const xx = x + n[0], yy = y + n[1], zz = z + n[2];
+                        if (zz < 0)
+                            continue;
+                        if (!this.solid(xx, yy, zz)) {
+                            nx += n[0];
+                            ny += n[1];
+                            nz += n[2];
+                            open++;
+                        }
+                    }
+                    if (!open)
+                        continue;
+                    let filled = 0;
+                    for (let dz = -1; dz <= 1; dz++)
+                        for (let dy = -1; dy <= 1; dy++)
+                            for (let dx = -1; dx <= 1; dx++)
+                                if ((dx || dy || dz) && (z + dz < 0 || this.solid(x + dx, y + dy, z + dz)))
+                                    filled++;
+                    const l = Math.hypot(nx, ny, nz) || 1;
+                    nx /= l;
+                    ny /= l;
+                    nz /= l;
+                    const fl = this.gfl[j];
+                    let col = c;
+                    if (!(fl & F_EMIT)) {
+                        const lam = Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]);
+                        const lit = lam > 0 && this.inSun(x + .5 + nx * .9, y + .5 + ny * .9, z + .5 + nz * .9) ? 1 : 0;
+                        const ao = clamp(1.18 - filled * .024, .66, 1.1), k = (look.amb + look.sun * lam * lit) * ao;
+                        col = rgb(cR(c) * k * look.sunCol[0], cG(c) * k * look.sunCol[1], cB(c) * k * look.sunCol[2]);
+                    }
+                    X.push((x + .5) / VPT);
+                    Y.push((y + .5) / VPT);
+                    Z.push((z + .5) / VPT);
+                    C.push(col);
+                    Fl.push(fl);
+                    T.push(this.gtag[j]);
+                }
+        // sort into 4x4-tile chunks so the renderer can skip what is off screen
+        const n = X.length, key = (i) => Math.floor(X[i] / 4) + Math.floor(Y[i] / 4) * 64;
+        const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => key(a) - key(b));
+        this.sn = n;
+        this.sx = new Float32Array(n);
+        this.sy = new Float32Array(n);
+        this.sz = new Float32Array(n);
+        this.sc = new Uint32Array(n);
+        this.sf = new Uint8Array(n);
+        this.st = new Uint8Array(n);
+        order.forEach((o, i) => { this.sx[i] = X[o]; this.sy[i] = Y[o]; this.sz[i] = Z[o]; this.sc[i] = C[o]; this.sf[i] = Fl[o]; this.st[i] = T[o]; });
+        let i0 = 0;
+        for (let i = 1; i <= n; i++)
+            if (i === n || key(order[i]) !== key(order[i0])) {
+                let cx = 0, cy = 0, cz = 0;
+                for (let k = i0; k < i; k++) {
+                    cx += this.sx[k];
+                    cy += this.sy[k];
+                    cz += this.sz[k];
+                }
+                const m = i - i0;
+                cx /= m;
+                cy /= m;
+                cz /= m;
+                let r = 0;
+                for (let k = i0; k < i; k++)
+                    r = Math.max(r, Math.hypot(this.sx[k] - cx, this.sy[k] - cy, this.sz[k] - cz));
+                this.chunks.push({ i0, i1: i, x: cx, y: cy, z: cz, r: r + .2 });
+                i0 = i;
+            }
+    }
+    /* ---- hills, ground colours, trees ---- */
+    height(x, y) {
+        const W = this.W, H = this.H, ex = Math.max(-(x + 1.6), x - (W + 1.6), 0), ey = Math.max(-(y + 1.6), y - (H + 1.6), 0), d = Math.hypot(ex, ey);
+        if (d <= 0)
+            return 0;
+        const s = 17 + this.setting.length;
+        return sstep(0, 14, d) * (fbm(x * .04 + 3, y * .04 + 7, 4, s) * 15 - 4) + sstep(0, 4, d) * (fbm(x * .25, y * .25, 2, s + 9) - .5) * .8;
+    }
+    buildHills() {
+        const W = this.W, H = this.H, look = this.look, sun = this.sun;
+        this.tx0 = -MARGIN;
+        this.ty0 = -MARGIN;
+        this.TW = W + MARGIN * 2;
+        this.TH = H + MARGIN * 2;
+        const TW = this.TW, TH = this.TH;
+        this.hts = new Float32Array((TW + 1) * (TH + 1));
+        for (let j = 0; j <= TH; j++)
+            for (let i = 0; i <= TW; i++)
+                this.hts[j * (TW + 1) + i] = this.height(this.tx0 + i, this.ty0 + j);
+        this.GW = TW * TPU;
+        this.GH = TH * TPU;
+        const GW = this.GW, GH = this.GH;
+        this.gtex = new Uint32Array(GW * GH);
+        const R = mulberry32(99), set = this.setting, gr = look.grass;
+        // trees first (their shadows are painted into the ground)
+        const tR = mulberry32(7 + set.length);
+        this.treeModels = [0, 1, 2].map(k => bakeStack(treeStack(k * 7 + 3), 8, 8));
+        for (let k = 0; k < 900 && this.trees.length < 90; k++) {
+            const x = this.tx0 + 4 + tR() * (TW - 8), y = this.ty0 + 4 + tR() * (TH - 8);
+            const ex = Math.max(-(x + 3.5), x - (W + 3.5), 0), ey = Math.max(-(y + 3.5), y - (H + 3.5), 0), d = Math.hypot(ex, ey);
+            if (d <= 0 || d > 30)
+                continue;
+            if (fbm(x * .08, y * .08, 2, 77) < .45 && d > 3)
+                continue;
+            if (this.trees.some(t => Math.hypot(t.x - x, t.y - y) < 2.6))
+                continue;
+            this.trees.push({ x, y, z: this.height(x, y) - .1, m: Math.floor(tR() * 3), a: Math.floor(tR() * 4) * PI / 2 });
+        }
+        // slope light at every hill vertex, blended across each cell
+        const vl = new Float32Array((TW + 1) * (TH + 1)), hw = TW + 1;
+        for (let j = 0; j <= TH; j++)
+            for (let i = 0; i <= TW; i++) {
+                const hx = (this.hts[j * hw + Math.min(TW, i + 1)] - this.hts[j * hw + Math.max(0, i - 1)]) / 2, hy = (this.hts[Math.min(TH, j + 1) * hw + i] - this.hts[Math.max(0, j - 1) * hw + i]) / 2;
+                vl[j * hw + i] = Math.max(0, (-hx * sun[0] - hy * sun[1] + sun[2]) / Math.hypot(hx, hy, 1));
+            }
+        const shadeOf = (x, y) => {
+            const fx = x - this.tx0, fy = y - this.ty0, i = Math.min(TW - 1, Math.floor(fx)), j = Math.min(TH - 1, Math.floor(fy)), u = fx - i, v = fy - j;
+            return lerp(lerp(vl[j * hw + i], vl[j * hw + i + 1], u), lerp(vl[(j + 1) * hw + i], vl[(j + 1) * hw + i + 1], u), v);
+        };
+        for (let ty = 0; ty < GH; ty++)
+            for (let tx = 0; tx < GW; tx++) {
+                const x = this.tx0 + (tx + .5) / TPU, y = this.ty0 + (ty + .5) / TPU;
+                const inRoom = x >= 0 && y >= 0 && x < W && y < H;
+                let r = 0, g = 0, b = 0, flat = false;
+                if (inRoom) {
+                    [r, g, b] = this.floorColour(x, y, R);
+                    flat = true;
+                }
+                else {
+                    const ring = Math.max(-x, x - W, -y, y - H);
+                    if (set !== 'yard' && ring < 1.6) {
+                        const sx = Math.floor(x * 2), sy = Math.floor(y * 2), k = .9 + hash2(sx, sy, 3) * .14 - ((x * 2 % 1 < .07 || y * 2 % 1 < .07) ? .14 : 0);
+                        r = 170 * k;
+                        g = 166 * k;
+                        b = 158 * k;
+                        flat = true;
+                    }
+                    else if (set === 'yard' && ring < 1.4) {
+                        const k = .85 + hash2(tx >> 1, ty >> 1, 4) * .25;
+                        r = 132 * k;
+                        g = 112 * k;
+                        b = 86 * k;
+                        flat = true;
+                    }
+                    else {
+                        const n = fbm(x * .18, y * .18, 3, 11), m = fbm(x * .9, y * .9, 2, 12), k = .78 + n * .4 + (hash2(tx, ty, 5) - .5) * .12;
+                        r = gr[0] * k;
+                        g = gr[1] * k;
+                        b = gr[2] * k;
+                        if (m > .66) {
+                            r *= 1.12;
+                            g *= 1.08;
+                        }
+                        const h = hash2(tx, ty, 6);
+                        if (h < .006) {
+                            const fc = [[230, 220, 120], [240, 240, 236], [210, 120, 140]][Math.floor(h * 500) % 3];
+                            r = fc[0];
+                            g = fc[1];
+                            b = fc[2];
+                        }
+                        else if (h < .03 && n > .5) {
+                            r = 196;
+                            g = 120;
+                            b = 44;
+                        }
+                    }
+                }
+                // light: slope shading, quantised with an ordered dither for a crisp retro look
+                let lam = flat ? sun[2] : shadeOf(x, y);
+                if (inRoom || Math.max(-x, x - W, -y, y - H) < 3) {
+                    if (!this.inSun(x * VPT, y * VPT, .3))
+                        lam *= .35;
+                }
+                let k = look.amb + look.sun * lam;
+                k = Math.floor(k * 10 + BAYER[(tx & 3) | ((ty & 3) << 2)] / 16) / 10;
+                this.gtex[ty * GW + tx] = rgb(r * k * look.sunCol[0], g * k * look.sunCol[1], b * k * look.sunCol[2]);
+            }
+        // tree shadows
+        for (const t of this.trees) {
+            const ox = t.x - sun[0] / sun[2] * 2.6, oy = t.y - sun[1] / sun[2] * 2.6;
+            for (let y = oy - 2; y < oy + 2; y += 1 / TPU)
+                for (let x = ox - 2; x < ox + 2; x += 1 / TPU) {
+                    const d = Math.hypot((x - ox) / 1.7, (y - oy) / 1.5) + (hash2(Math.floor(x * 8), Math.floor(y * 8), 9) - .5) * .25;
+                    if (d > 1)
+                        continue;
+                    const tx = Math.floor((x - this.tx0) * TPU), ty = Math.floor((y - this.ty0) * TPU);
+                    if (tx < 0 || ty < 0 || tx >= GW || ty >= GH)
+                        continue;
+                    if (d > .8 && ((tx + ty) & 1))
+                        continue;
+                    this.gtex[ty * GW + tx] = shade(this.gtex[ty * GW + tx], .72);
+                }
+        }
+    }
+    floorColour(x, y, R) {
+        const set = this.setting, fx = x % 1, fy = y % 1, ix = Math.floor(x), iy = Math.floor(y), tx = Math.floor(x * TPU), ty = Math.floor(y * TPU);
+        const sp = (hash2(tx, ty, 21) - .5) * .1;
+        if (set === 'yard') {
+            let k = .9 + sp + (fbm(x * .5, y * .5, 2, 22) - .5) * .12;
+            let c = [96 * k, 98 * k, 104 * k];
+            const W = this.W, H = this.H, lw = .07;
+            const line = (Math.abs(x - 1.5) < lw || Math.abs(x - (W - 1.5)) < lw) && y > 1.5 && y < H - 1.5 || (Math.abs(y - 1.5) < lw || Math.abs(y - (H - 1.5)) < lw) && x > 1.5 && x < W - 1.5 || Math.abs(Math.hypot(x - W / 2, y - H / 2) - 1.6) < lw;
+            if (line)
+                c = [226, 220, 200];
+            if (hash2(tx, ty, 23) < .01)
+                c = [200, 130, 50];
+            return c;
+        }
+        if (set === 'corridor') {
+            const g = fx < .05 || fy < .05;
+            const k = (g ? .72 : .95 + ((ix + iy) % 2) * .05) + sp;
+            return [196 * k, 192 * k, 180 * k];
+        }
+        if (set === 'classroom') {
+            const q = (Math.floor(x * 2) + Math.floor(y * 2)) % 2, k = .92 + q * .06 + sp + (hash2(tx >> 1, ty >> 1, 24) - .5) * .06;
+            return [92 * k, 110 * k, 140 * k];
+        }
+        const q = (ix + iy) % 2, k = 1 + sp;
+        return q ? [176 * k, 70 * k, 64 * k] : [226 * k, 216 * k, 196 * k];
+    }
+    hAt(x, y) {
+        const fx = x - this.tx0, fy = y - this.ty0, i = Math.floor(fx), j = Math.floor(fy);
+        if (i < 0 || j < 0 || i >= this.TW || j >= this.TH)
+            return 0;
+        const u = fx - i, v = fy - j, w = this.TW + 1, h = this.hts;
+        return lerp(lerp(h[j * w + i], h[j * w + i + 1], u), lerp(h[(j + 1) * w + i], h[(j + 1) * w + i + 1], u), v);
+    }
+    /* ---- clouds: a tiling field; the same field casts the moving shadows ---- */
+    buildClouds() {
+        const N = CLOUD_N, thr = this.look.cloudThr;
+        this.cloud = new Float32Array(N * N);
+        for (let j = 0; j < N; j++)
+            for (let i = 0; i < N; i++)
+                this.cloud[j * N + i] = fbm(i / 8, j / 8, 4, 300 + this.setting.length, 8) - thr;
+        const S = 256;
+        this.cshadow = new Float32Array(S * S);
+        for (let j = 0; j < S; j++)
+            for (let i = 0; i < S; i++) {
+                const u = i / S * N, v = j / S * N, i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0, c = this.cloud;
+                const a = c[(j0 % N) * N + i0 % N], b = c[(j0 % N) * N + (i0 + 1) % N], cc = c[((j0 + 1) % N) * N + i0 % N], d = c[((j0 + 1) % N) * N + (i0 + 1) % N];
+                this.cshadow[j * S + i] = sstep(-.02, .06, lerp(lerp(a, b, fu), lerp(cc, d, fu), fv));
+            }
+    }
+    cloudShadow(x, y) {
+        const S = 256, P = CLOUD_N * CLOUD_CS, u = ((x - this.cscroll) / P * S) % S, v = (y / P * S) % S;
+        return this.cshadow[((v < 0 ? v + S : v) | 0) * S + ((u < 0 ? u + S : u) | 0)];
+    }
+    /* ---- glow on the floor and objects from the beams ---- */
+    bakeBeamLight(segs) {
+        const W4 = this.W * 4, H4 = this.H * 4, lm = this.lm;
+        lm.fill(0);
+        for (const s of segs) {
+            const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), n = Math.max(1, Math.ceil(len * 4));
+            for (let k = 0; k <= n; k++) {
+                const px = lerp(s.x0, s.x1, k / n) * 4, py = lerp(s.y0, s.y1, k / n) * 4;
+                for (let dy = -4; dy <= 4; dy++)
+                    for (let dx = -4; dx <= 4; dx++) {
+                        const cx = Math.floor(px) + dx, cy = Math.floor(py) + dy;
+                        if (cx < 0 || cy < 0 || cx >= W4 || cy >= H4)
+                            continue;
+                        const d = Math.hypot(cx + .5 - px, cy + .5 - py) / 4;
+                        const v = Math.max(0, 1 - d / .75);
+                        lm[cy * W4 + cx] = Math.max(lm[cy * W4 + cx], v * v * .4);
+                    }
+            }
+        }
+    }
+}
+
+"use strict";
+const NEAR = .12;
+class Renderer {
+    constructor(cv) {
+        this.W = 0;
+        this.H = 0;
+        this.markId = 1;
+        this.ex = 0;
+        this.ey = 0;
+        this.ez = 0;
+        this.fx = 0;
+        this.fy = 0;
+        this.fz = 0;
+        this.rx = 0;
+        this.ry = 0;
+        this.ux = 0;
+        this.uy = 0;
+        this.uz = 0;
+        this.focal = 1;
+        this.hw = 0;
+        this.hh = 0;
+        this.fogX = 0;
+        this.fogY = 0;
+        this.fogA = 24;
+        this.fogB = 46;
+        this.fogR = 200;
+        this.fogG = 210;
+        this.fogB2 = 220;
+        this.time = 0;
+        this.caps = [99, 99, 99, 99, 99];
+        this.xr = false;
+        this.xrX = 0;
+        this.xrY = 0;
+        this.xrZ = 0;
+        this.xrR2 = 0;
+        this.cv = cv;
+        this.ctx = cv.getContext('2d');
+    }
+    resize(w, h) {
+        if (w === this.W && h === this.H)
+            return;
+        this.W = w;
+        this.H = h;
+        this.cv.width = w;
+        this.cv.height = h;
+        this.img = this.ctx.createImageData(w, h);
+        this.buf = new Uint32Array(this.img.data.buffer);
+        this.zb = new Float32Array(w * h);
+        this.mark = new Uint32Array(w * h);
+        this.hw = w / 2;
+        this.hh = h / 2;
+    }
+    setCamera(c) {
+        const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+        this.fx = cp * cy;
+        this.fy = cp * sy;
+        this.fz = -sp;
+        this.rx = sy;
+        this.ry = -cy;
+        this.ux = this.ry * this.fz;
+        this.uy = -this.rx * this.fz;
+        this.uz = this.rx * this.fy - this.ry * this.fx;
+        const th = Math.tan(c.fov / 2);
+        this.focal = this.hh / th;
+        const D = c.view / (2 * th);
+        this.ex = c.tx - this.fx * D;
+        this.ey = c.ty - this.fy * D;
+        this.ez = c.tz - this.fz * D;
+        this.fogX = c.tx;
+        this.fogY = c.ty;
+    }
+    project(x, y, z) {
+        const dx = x - this.ex, dy = y - this.ey, dz = z - this.ez, zc = dx * this.fx + dy * this.fy + dz * this.fz;
+        if (zc < NEAR)
+            return null;
+        const inv = this.focal / zc;
+        return { x: this.hw + (dx * this.rx + dy * this.ry) * inv, y: this.hh - (dx * this.ux + dy * this.uy + dz * this.uz) * inv, z: zc };
+    }
+    /* world point under a screen pixel, on the plane z = h */
+    pick(sx, sy, h) {
+        const xc = (sx - this.hw) / this.focal, yc = (this.hh - sy) / this.focal;
+        const dx = this.fx + this.rx * xc + this.ux * yc, dy = this.fy + this.ry * xc + this.uy * yc, dz = this.fz + this.uz * yc;
+        if (Math.abs(dz) < 1e-5)
+            return null;
+        const t = (h - this.ez) / dz;
+        if (t < 0)
+            return null;
+        return { x: this.ex + dx * t, y: this.ey + dy * t };
+    }
+    /* ---------- sky ---------- */
+    sky() {
+        const L = this.w.look, top = L.skyTop, hor = L.skyHor, W = this.W, buf = this.buf;
+        this.fogR = cR(hexc(hor));
+        this.fogG = cG(hexc(hor));
+        this.fogB2 = cB(hexc(hor));
+        const tr = top >> 16 & 255, tg = top >> 8 & 255, tb = top & 255, hr = hor >> 16 & 255, hg = hor >> 8 & 255, hb = hor & 255;
+        for (let y = 0; y < this.H; y++) {
+            const yc = (this.hh - y - .5) / this.focal, el = (this.fz + this.uz * yc) / Math.sqrt(1 + yc * yc);
+            for (let x = 0; x < W; x++) {
+                let t = clamp(el * 2.4, 0, 1);
+                t = Math.floor(Math.pow(t, .7) * 14 + BAYER[(x & 3) | ((y & 3) << 2)] / 16) / 14;
+                buf[y * W + x] = el < 0 ? rgb(hr * .96, hg * .96, hb * .96) : rgb(lerp(hr, tr, t), lerp(hg, tg, t), lerp(hb, tb, t));
+            }
+        }
+        const s = this.w.sun, p = this.project(this.ex + s[0] * 400, this.ey + s[1] * 400, this.ez + s[2] * 400);
+        if (p) {
+            const R = 26;
+            for (let y = Math.max(0, (p.y - R) | 0); y < Math.min(this.H, p.y + R); y++)
+                for (let x = Math.max(0, (p.x - R) | 0); x < Math.min(W, p.x + R); x++) {
+                    const d = Math.hypot(x - p.x, y - p.y), i = y * W + x, c = buf[i];
+                    if (d < 4.5)
+                        buf[i] = rgb(255, 252, 236);
+                    else {
+                        const g = Math.max(0, 1 - d / R);
+                        const q = Math.floor((g * g * 6) + BAYER[(x & 3) | ((y & 3) << 2)] / 16) / 6 * 70;
+                        buf[i] = rgb(cR(c) + q, cG(c) + q, cB(c) + q * .7);
+                    }
+                }
+        }
+    }
+    begin(time) { this.time = time; this.zb.fill(1e9); this.sky(); }
+    present() { this.ctx.putImageData(this.img, 0, 0); }
+    fogAt(x, y) { return clamp((Math.hypot(x - this.fogX, y - this.fogY) - this.fogA) / (this.fogB - this.fogA), 0, 1); }
+    /* ---------- the hills: textured triangles ---------- */
+    terrain() {
+        const w = this.w, R = 48, TW = w.TW, TH = w.TH;
+        const i0 = clamp(Math.floor(this.fogX - w.tx0 - R), 0, TW), i1 = clamp(Math.ceil(this.fogX - w.tx0 + R), 0, TW);
+        const j0 = clamp(Math.floor(this.fogY - w.ty0 - R), 0, TH), j1 = clamp(Math.ceil(this.fogY - w.ty0 + R), 0, TH);
+        const nw = i1 - i0 + 1, nh = j1 - j0 + 1, n = nw * nh;
+        const SX = new Float32Array(n), SY = new Float32Array(n), ZC = new Float32Array(n), WX = new Float32Array(n), WY = new Float32Array(n), CX = new Float32Array(n), CY = new Float32Array(n);
+        for (let j = 0; j < nh; j++)
+            for (let i = 0; i < nw; i++) {
+                const k = j * nw + i, x = w.tx0 + i0 + i, y = w.ty0 + j0 + j, z = w.hts[(j0 + j) * (TW + 1) + i0 + i];
+                const dx = x - this.ex, dy = y - this.ey, dz = z - this.ez, zc = dx * this.fx + dy * this.fy + dz * this.fz;
+                const xc = dx * this.rx + dy * this.ry, yc = dx * this.ux + dy * this.uy + dz * this.uz;
+                WX[k] = x;
+                WY[k] = y;
+                ZC[k] = zc;
+                CX[k] = xc;
+                CY[k] = yc;
+                if (zc > NEAR) {
+                    SX[k] = this.hw + xc * this.focal / zc;
+                    SY[k] = this.hh - yc * this.focal / zc;
+                }
+            }
+        const V = (k) => [CX[k], CY[k], ZC[k], WX[k], WY[k]];
+        for (let j = 0; j < nh - 1; j++)
+            for (let i = 0; i < nw - 1; i++) {
+                const a = j * nw + i, b = a + 1, c = a + nw + 1, d = a + nw;
+                const cx = (WX[a] + WX[c]) / 2 - this.fogX, cy = (WY[a] + WY[c]) / 2 - this.fogY;
+                if (cx * cx + cy * cy > R * R)
+                    continue;
+                for (const t of [[a, b, c], [a, c, d]]) {
+                    const za = ZC[t[0]], zb2 = ZC[t[1]], zc2 = ZC[t[2]];
+                    if (za < NEAR && zb2 < NEAR && zc2 < NEAR)
+                        continue;
+                    if (za >= NEAR && zb2 >= NEAR && zc2 >= NEAR) {
+                        const ax = SX[t[0]], bx = SX[t[1]], cx2 = SX[t[2]], ay = SY[t[0]], by = SY[t[1]], cy2 = SY[t[2]];
+                        if ((ax < 0 && bx < 0 && cx2 < 0) || (ax >= this.W && bx >= this.W && cx2 >= this.W) || (ay < 0 && by < 0 && cy2 < 0) || (ay >= this.H && by >= this.H && cy2 >= this.H))
+                            continue;
+                        this.tri(ax, ay, za, WX[t[0]], WY[t[0]], bx, by, zb2, WX[t[1]], WY[t[1]], cx2, cy2, zc2, WX[t[2]], WY[t[2]]);
+                    }
+                    else
+                        this.clipTri([V(t[0]), V(t[1]), V(t[2])]);
+                }
+            }
+    }
+    clipTri(vs) {
+        const out = [];
+        for (let i = 0; i < 3; i++) {
+            const a = vs[i], b = vs[(i + 1) % 3], ain = a[2] >= NEAR, bin = b[2] >= NEAR;
+            if (ain)
+                out.push(a);
+            if (ain !== bin) {
+                const t = (NEAR - a[2]) / (b[2] - a[2]);
+                out.push(a.map((v, k) => lerp(v, b[k], t)));
+            }
+        }
+        const P = out.map(v => [this.hw + v[0] * this.focal / v[2], this.hh - v[1] * this.focal / v[2], v[2], v[3], v[4]]);
+        for (let i = 1; i < P.length - 1; i++)
+            this.tri(P[0][0], P[0][1], P[0][2], P[0][3], P[0][4], P[i][0], P[i][1], P[i][2], P[i][3], P[i][4], P[i + 1][0], P[i + 1][1], P[i + 1][2], P[i + 1][3], P[i + 1][4]);
+    }
+    tri(ax, ay, az, awx, awy, bx, by, bz, bwx, bwy, cx, cy, cz, cwx, cwy) {
+        let area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (Math.abs(area) < 1e-7)
+            return;
+        const W = this.W, H = this.H, buf = this.buf, zbuf = this.zb, w = this.w, gtex = w.gtex, GW = w.GW, GH = w.GH, tx0 = w.tx0, ty0 = w.ty0;
+        const lm = w.lm, W4 = w.W * 4, H4 = w.H * 4, cs = w.cshadow, P = CLOUD_N * CLOUD_CS, csc = w.cscroll, fX = this.fogX, fY = this.fogY, fA = this.fogA, fB = this.fogB;
+        const fr = this.fogR, fg = this.fogG, fb = this.fogB2;
+        const minX = Math.max(0, Math.floor(Math.min(ax, bx, cx))), maxX = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx)));
+        const minY = Math.max(0, Math.floor(Math.min(ay, by, cy))), maxY = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy)));
+        if (minX > maxX || minY > maxY)
+            return;
+        const ia = 1 / area, aiz = 1 / az, biz = 1 / bz, ciz = 1 / cz;
+        const awz = awx * aiz, bwz = bwx * biz, cwz = cwx * ciz, awy2 = awy * aiz, bwy2 = bwy * biz, cwy2 = cwy * ciz;
+        for (let y = minY; y <= maxY; y++) {
+            const py = y + .5;
+            for (let x = minX; x <= maxX; x++) {
+                const px = x + .5;
+                const w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) * ia, w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) * ia, w2 = 1 - w0 - w1;
+                if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6)
+                    continue;
+                const iz = w0 * aiz + w1 * biz + w2 * ciz, z = 1 / iz, i = y * W + x;
+                if (z >= zbuf[i])
+                    continue;
+                zbuf[i] = z;
+                const wx = (w0 * awz + w1 * bwz + w2 * cwz) * z, wy = (w0 * awy2 + w1 * bwy2 + w2 * cwy2) * z;
+                let tx = ((wx - tx0) * TPU) | 0, ty = ((wy - ty0) * TPU) | 0;
+                if (tx < 0)
+                    tx = 0;
+                else if (tx >= GW)
+                    tx = GW - 1;
+                if (ty < 0)
+                    ty = 0;
+                else if (ty >= GH)
+                    ty = GH - 1;
+                const c = gtex[ty * GW + tx], bay = BAYER[(x & 3) | ((y & 3) << 2)] / 16;
+                let u = ((wx - csc) / P * 256) % 256, v = (wy / P * 256) % 256;
+                if (u < 0)
+                    u += 256;
+                if (v < 0)
+                    v += 256;
+                const cl = 1 - Math.floor(cs[(v | 0) * 256 + (u | 0)] * 6 + bay * .5) / 6 * .22;
+                let r = (c & 255) * cl, g = (c >> 8 & 255) * cl, b = (c >> 16 & 255) * cl;
+                if (wx >= 0 && wy >= 0 && wx < w.W && wy < w.H) {
+                    const l = lm[((wy * 4) | 0) * W4 + ((wx * 4) | 0)];
+                    if (l > 0) {
+                        const q = Math.floor(l * 8 + bay) / 8;
+                        r += 250 * q;
+                        g += 190 * q;
+                        b += 110 * q;
+                    }
+                }
+                const dx = wx - fX, dy = wy - fY, d = Math.sqrt(dx * dx + dy * dy);
+                if (d > fA) {
+                    const f = Math.min(1, Math.floor((d - fA) / (fB - fA) * 8 + bay) / 8);
+                    r += (fr - r) * f;
+                    g += (fg - g) * f;
+                    b += (fb - b) * f;
+                }
+                buf[i] = (255 << 24 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0;
+            }
+        }
+    }
+    /* ---------- the room's sprite stacks ---------- */
+    room() {
+        const w = this.w, focal = this.focal, W = this.W, H = this.H, buf = this.buf, zbuf = this.zb;
+        const ex = this.ex, ey = this.ey, ez = this.ez, fx = this.fx, fy = this.fy, fz = this.fz, rx = this.rx, ry = this.ry, ux = this.ux, uy = this.uy, uz = this.uz, hw = this.hw, hh = this.hh;
+        const X = w.sx, Y = w.sy, Z = w.sz, C = w.sc, Fl = w.sf, T = w.st, caps = this.caps, lm = w.lm, W4 = w.W * 4, cs = w.cshadow, P = CLOUD_N * CLOUD_CS, csc = w.cscroll;
+        const vs = 1 / VPT * 1.12, xr = this.xr, xrX = this.xrX, xrY = this.xrY, xrZ = this.xrZ, xrR2 = this.xrR2;
+        for (const ch of w.chunks) {
+            const dx0 = ch.x - ex, dy0 = ch.y - ey, dz0 = ch.z - ez, zc0 = dx0 * fx + dy0 * fy + dz0 * fz;
+            if (zc0 + ch.r < NEAR)
+                continue;
+            if (zc0 > ch.r) {
+                const inv = focal / zc0, sx = (dx0 * rx + dy0 * ry) * inv, sy = (dx0 * ux + dy0 * uy + dz0 * uz) * inv, rp = ch.r * inv * 1.5 + 4;
+                if (sx - rp > hw || sx + rp < -hw || sy - rp > hh || sy + rp < -hh)
+                    continue;
+            }
+            for (let i = ch.i0; i < ch.i1; i++) {
+                const t = T[i], z = Z[i];
+                if (t && z > caps[t])
+                    continue;
+                const x = X[i], y = Y[i], dx = x - ex, dy = y - ey, dz = z - ez, zc = dx * fx + dy * fy + dz * fz;
+                if (zc < NEAR)
+                    continue;
+                const inv = focal / zc, sx = hw + (dx * rx + dy * ry) * inv, sy = hh - (dx * ux + dy * uy + dz * uz) * inv;
+                const size = vs * inv;
+                let n = size < 1 ? 1 : Math.ceil(size);
+                const x0 = Math.floor(sx - n * .5 + .5), y0 = Math.floor(sy - n * .5 + .5);
+                if (x0 >= W || y0 >= H || x0 + n <= 0 || y0 + n <= 0)
+                    continue;
+                let c = C[i], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
+                let u = ((x - csc) / P * 256) % 256, v = (y / P * 256) % 256;
+                if (u < 0)
+                    u += 256;
+                if (v < 0)
+                    v += 256;
+                const cl = 1 - cs[(v | 0) * 256 + (u | 0)] * .2;
+                r *= cl;
+                g *= cl;
+                b *= cl;
+                const l = lm[((y * 4) | 0) * W4 + ((x * 4) | 0)];
+                if (l > 0 && z < 1.6) {
+                    const k = l * (1 - Math.abs(z - .6) * .6) * 1.1;
+                    r += 250 * k;
+                    g += 190 * k;
+                    b += 110 * k;
+                }
+                if (t && z > caps[t] - .14) {
+                    r = r * .55 + 40;
+                    g = g * .55 + 36;
+                    b = b * .55 + 34;
+                }
+                c = (255 << 24 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0;
+                const glass = Fl[i] & F_GLASS, hole = xr && zc < xrZ && (sx - xrX) * (sx - xrX) + (sy - xrY) * (sy - xrY) < xrR2;
+                for (let yy = y0 < 0 ? 0 : y0, ye = Math.min(H, y0 + n); yy < ye; yy++) {
+                    let k = yy * W + (x0 < 0 ? 0 : x0);
+                    for (let xx = x0 < 0 ? 0 : x0, xe = Math.min(W, x0 + n); xx < xe; xx++, k++) {
+                        if (zc >= zbuf[k])
+                            continue;
+                        if ((glass && ((xx + yy) & 1)) || (hole && BAYER[(xx & 3) | ((yy & 3) << 2)] > 4))
+                            continue;
+                        zbuf[k] = zc;
+                        buf[k] = c;
+                    }
+                }
+            }
+        }
+    }
+    /* ---------- a sprite-stack model (people, mirrors, boxes, trees) ---------- */
+    model(m, px, py, pz, rot, scale, o = {}) {
+        const focal = this.focal, W = this.W, H = this.H, buf = this.buf, zbuf = this.zb, w = this.w, L = w.look, sun = w.sun;
+        const ex = this.ex, ey = this.ey, ez = this.ez, fx = this.fx, fy = this.fy, fz = this.fz, rx = this.rx, ry = this.ry, ux = this.ux, uy = this.uy, uz = this.uz, hw = this.hw, hh = this.hh;
+        // quick reject: whole model off screen
+        const pc = this.project(px, py, pz + m.h * scale * .5), rad = m.h * scale + 1;
+        if (!pc) {
+            const dz0 = (px - ex) * fx + (py - ey) * fy + (pz - ez) * fz;
+            if (dz0 < -rad)
+                return;
+        }
+        else {
+            const rp = rad * focal / pc.z + 6;
+            if (pc.x + rp < 0 || pc.x - rp > W || pc.y + rp < 0 || pc.y - rp > H)
+                return;
+        }
+        const cr = Math.cos(rot), sr = Math.sin(rot), vs = scale * 1.12, alpha = o.alpha == null ? 1 : o.alpha, at = alpha * 16;
+        const desat = o.desat || 0, bright = o.bright || 1, tint = o.tint || 0, ta = o.tintAmt || 0, trr = tint & 255, tgg = tint >> 8 & 255, tbb = tint >> 16 & 255;
+        const xr = this.xr && o.xray !== false, xrX = this.xrX, xrY = this.xrY, xrZ = this.xrZ, xrR2 = this.xrR2;
+        const lm = w.lm, W4 = w.W * 4, H4 = w.H * 4, inRoom = px >= 0 && py >= 0 && px < w.W && py < w.H;
+        const cl = 1 - w.cloudShadow(px, py) * .25, fog = this.fogAt(px, py), sc = L.sunCol;
+        const amb = L.amb * cl, sunI = L.sun * cl;
+        for (let i = 0; i < m.n; i++) {
+            const lx = m.x[i] * scale, ly = m.y[i] * scale, x = px + lx * cr - ly * sr, y = py + lx * sr + ly * cr, z = pz + m.z[i] * scale;
+            const dx = x - ex, dy = y - ey, dz = z - ez, zc = dx * fx + dy * fy + dz * fz;
+            if (zc < NEAR)
+                continue;
+            const inv = focal / zc, sx = hw + (dx * rx + dy * ry) * inv, sy = hh - (dx * ux + dy * uy + dz * uz) * inv;
+            const size = vs * inv;
+            const n = size < 1 ? 1 : Math.ceil(size);
+            const x0 = Math.floor(sx - n * .5 + .5), y0 = Math.floor(sy - n * .5 + .5);
+            if (x0 >= W || y0 >= H || x0 + n <= 0 || y0 + n <= 0)
+                continue;
+            const c = m.c[i], f = m.f[i];
+            let r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
+            if (!(f & F_EMIT)) {
+                const nx = m.nx[i] * cr - m.ny[i] * sr, ny = m.nx[i] * sr + m.ny[i] * cr, nz = m.nz[i];
+                const lam = Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]);
+                let k = amb + sunI * lam;
+                if (f & F_SHINY)
+                    k = .92 + lam * .35 + (((x + y) * 3 + this.time * .8) % 3 < .12 ? .4 : 0);
+                k *= bright;
+                r *= k * sc[0];
+                g *= k * sc[1];
+                b *= k * sc[2];
+            }
+            if (desat) {
+                const gr = (r + g + b) / 3 * .55 + 92;
+                r += (gr - 4 - r) * desat;
+                g += (gr - r * 0 - g) * desat;
+                b += (gr + 14 - b) * desat;
+            }
+            if (ta) {
+                r += (trr - r) * ta;
+                g += (tgg - g) * ta;
+                b += (tbb - b) * ta;
+            }
+            if (inRoom) {
+                const l = lm[clamp((y * 4) | 0, 0, H4 - 1) * W4 + clamp((x * 4) | 0, 0, W4 - 1)];
+                if (l > 0 && z < 1.7) {
+                    const k = l * .9;
+                    r += 250 * k;
+                    g += 190 * k;
+                    b += 110 * k;
+                }
+            }
+            if (fog > 0) {
+                r += (this.fogR - r) * fog;
+                g += (this.fogG - g) * fog;
+                b += (this.fogB2 - b) * fog;
+            }
+            const col = (255 << 24 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0;
+            const glass = f & F_GLASS, hole = xr && zc < xrZ && (sx - xrX) * (sx - xrX) + (sy - xrY) * (sy - xrY) < xrR2;
+            for (let yy = y0 < 0 ? 0 : y0, ye = Math.min(H, y0 + n); yy < ye; yy++) {
+                let k = yy * W + (x0 < 0 ? 0 : x0);
+                for (let xx = x0 < 0 ? 0 : x0, xe = Math.min(W, x0 + n); xx < xe; xx++, k++) {
+                    if (zc >= zbuf[k])
+                        continue;
+                    const bv = BAYER[(xx & 3) | ((yy & 3) << 2)];
+                    if (bv >= at || (glass && ((xx + yy) & 1)) || (hole && bv > 4))
+                        continue;
+                    zbuf[k] = zc;
+                    buf[k] = col;
+                }
+            }
+        }
+    }
+    trees() {
+        const w = this.w;
+        for (const t of w.trees) {
+            const dx = t.x - this.fogX, dy = t.y - this.fogY;
+            if (dx * dx + dy * dy > 46 * 46)
+                continue;
+            this.model(w.treeModels[t.m], t.x, t.y, t.z, t.a, .2, { xray: false });
+        }
+    }
+    /* ---------- clouds ---------- */
+    clouds(fade, minDepth) {
+        if (fade <= 0)
+            return;
+        const w = this.w, N = CLOUD_N, cs = CLOUD_CS, P = N * cs, focal = this.focal, W = this.W, H = this.H, buf = this.buf, zbuf = this.zb;
+        const tx = this.fogX, ty = this.fogY, below = this.ez < CLOUD_Z + cs;
+        for (let j = 0; j < N; j++)
+            for (let i = 0; i < N; i++) {
+                const d = w.cloud[j * N + i];
+                if (d <= 0)
+                    continue;
+                let wx = i * cs + w.cscroll, wy = j * cs;
+                wx = ((wx - (tx - P / 2)) % P + P) % P + tx - P / 2;
+                wy = ((wy - (ty - P / 2)) % P + P) % P + ty - P / 2;
+                const dist = Math.hypot(wx - tx, wy - ty);
+                if (dist > 60)
+                    continue;
+                const a0 = fade * (d < .025 ? .55 : 1) * sstep(60, 48, dist);
+                if (a0 <= .02)
+                    continue;
+                const th = 1 + Math.min(3, Math.floor(d * 14));
+                const edge = w.cloud[j * N + (i + 1) % N] <= 0 || w.cloud[j * N + (i + N - 1) % N] <= 0 || w.cloud[((j + 1) % N) * N + i] <= 0 || w.cloud[((j + N - 1) % N) * N + i] <= 0;
+                for (let k = 0; k < th; k++) {
+                    if (!edge && !((below && k === 0) || (!below && k === th - 1)))
+                        continue;
+                    const z = CLOUD_Z + (k + .5) * cs * .7, dx = wx - this.ex, dy = wy - this.ey, dz = z - this.ez, zc = dx * this.fx + dy * this.fy + dz * this.fz;
+                    if (zc < Math.max(.5, minDepth))
+                        continue;
+                    const a = a0 * sstep(minDepth, minDepth + 8, zc);
+                    const inv = focal / zc, sx = this.hw + (dx * this.rx + dy * this.ry) * inv, sy = this.hh - (dx * this.ux + dy * this.uy + dz * this.uz) * inv;
+                    const n = Math.max(1, Math.ceil(cs * inv * 1.05)), x0 = Math.floor(sx - n / 2 + .5), y0 = Math.floor(sy - n * .35 + .5), nh = Math.max(1, Math.ceil(n * .7));
+                    if (x0 >= W || y0 >= H || x0 + n <= 0 || y0 + nh <= 0)
+                        continue;
+                    const lt = k / Math.max(1, th - 1), base = (below && k === 0) ? .8 : .86 + lt * .14;
+                    const fog = this.fogAt(wx, wy) * .7;
+                    const r = lerp(236 * base, this.fogR, fog), g = lerp(240 * base, this.fogG, fog), b = lerp(250 * base, this.fogB2, fog);
+                    const col = rgb(r, g, b), at = a * 16;
+                    for (let yy = Math.max(0, y0), ye = Math.min(H, y0 + nh); yy < ye; yy++)
+                        for (let xx = Math.max(0, x0), xe = Math.min(W, x0 + n); xx < xe; xx++) {
+                            const q = yy * W + xx;
+                            if (zc >= zbuf[q] || BAYER[(xx & 3) | ((yy & 3) << 2)] >= at)
+                                continue;
+                            zbuf[q] = zc;
+                            buf[q] = col;
+                        }
+                }
+            }
+    }
+    /* ---------- light beams ---------- */
+    beams(segs, hz, power) {
+        const W = this.W, H = this.H, buf = this.buf, zbuf = this.zb, mark = this.mark, id = ++this.markId;
+        const add = (i, r, g, b) => { const c = buf[i]; buf[i] = rgb((c & 255) + r, (c >> 8 & 255) + g, (c >> 16 & 255) + b); };
+        for (const s of segs) {
+            let A = [s.x0, s.y0, hz], B = [s.x1, s.y1, hz];
+            const za = (A[0] - this.ex) * this.fx + (A[1] - this.ey) * this.fy + (A[2] - this.ez) * this.fz, zbb = (B[0] - this.ex) * this.fx + (B[1] - this.ey) * this.fy + (B[2] - this.ez) * this.fz;
+            if (za < NEAR && zbb < NEAR)
+                continue;
+            if (za < NEAR) {
+                const t = (NEAR - za) / (zbb - za);
+                A = A.map((v, k) => lerp(v, B[k], t + .001));
+            }
+            if (zbb < NEAR) {
+                const t = (NEAR - zbb) / (za - zbb);
+                B = B.map((v, k) => lerp(v, A[k], t + .001));
+            }
+            const pa = this.project(A[0], A[1], A[2]), pb = this.project(B[0], B[1], B[2]);
+            if (!pa || !pb)
+                continue;
+            const len = Math.hypot(B[0] - A[0], B[1] - A[1]);
+            const steps = Math.max(1, Math.ceil(Math.max(Math.abs(pb.x - pa.x), Math.abs(pb.y - pa.y))));
+            for (let k = 0; k <= steps; k++) {
+                const t = k / steps, iz = lerp(1 / pa.z, 1 / pb.z, t), zc = 1 / iz, tw = (t / pb.z) / iz;
+                const sx = lerp(pa.x, pb.x, t), sy = lerp(pa.y, pb.y, t), wdist = tw * len;
+                const core = Math.max(1, .06 * this.focal / zc), glow = core * 2.6 + 1;
+                const spark = ((wdist * 1.6 - this.time * 3.2) % 1 + 1) % 1 < .12;
+                const R = Math.ceil(glow);
+                for (let yy = Math.max(0, Math.floor(sy - R)); yy <= Math.min(H - 1, sy + R); yy++)
+                    for (let xx = Math.max(0, Math.floor(sx - R)); xx <= Math.min(W - 1, sx + R); xx++) {
+                        const q = yy * W + xx;
+                        if (zc > zbuf[q] + .08)
+                            continue;
+                        const d = Math.hypot(xx + .5 - sx, yy + .5 - sy);
+                        if (d <= core * .62) {
+                            if (mark[q] !== id) {
+                                mark[q] = id;
+                                buf[q] = spark ? rgb(255, 255, 255) : rgb(255, 246, 214);
+                            }
+                        }
+                        else if (d <= glow && mark[q] !== id && mark[q] !== id + 1e6) {
+                            const g = (1 - d / glow);
+                            if (BAYER[(xx & 3) | ((yy & 3) << 2)] / 16 < g * 1.4) {
+                                mark[q] = id + 1e6;
+                                add(q, 70 * power, 50 * power, 18 * power);
+                            }
+                        }
+                    }
+            }
+        }
+        this.markId += 2;
+    }
+    /* soft blob shadow under a moving object */
+    blob(x, y, z, r, k) {
+        const id = ++this.markId, W = this.W, H = this.H, buf = this.buf, zbuf = this.zb, mark = this.mark;
+        const sun = this.w.sun, ox = x - sun[0] / sun[2] * .35, oy = y - sun[1] / sun[2] * .35;
+        for (let v = -r; v <= r; v += .07)
+            for (let u = -r; u <= r; u += .07) {
+                const d = (u * u + v * v) / (r * r);
+                if (d > 1)
+                    continue;
+                const p = this.project(ox + u, oy + v, z + .01);
+                if (!p)
+                    continue;
+                const n = Math.max(1, Math.ceil(.08 * this.focal / p.z)), x0 = Math.floor(p.x - n / 2 + .5), y0 = Math.floor(p.y - n / 2 + .5);
+                for (let yy = Math.max(0, y0); yy < Math.min(H, y0 + n); yy++)
+                    for (let xx = Math.max(0, x0); xx < Math.min(W, x0 + n); xx++) {
+                        const q = yy * W + xx;
+                        if (mark[q] === id || p.z > zbuf[q] + .05)
+                            continue;
+                        if (d > .6 && BAYER[(xx & 3) | ((yy & 3) << 2)] < 8)
+                            continue;
+                        mark[q] = id;
+                        buf[q] = shade(buf[q], k);
+                    }
+            }
+    }
+    ring(x, y, z, r, col, dashed) {
+        for (let a = 0; a < TAU; a += .07) {
+            if (dashed && Math.floor(a / TAU * 16) % 2)
+                continue;
+            const p = this.project(x + Math.cos(a) * r, y + Math.sin(a) * r, z + .02);
+            if (!p)
+                continue;
+            const xx = p.x | 0, yy = p.y | 0;
+            if (xx < 0 || yy < 0 || xx >= this.W || yy >= this.H)
+                continue;
+            const q = yy * this.W + xx;
+            if (p.z > this.zb[q] + .05)
+                continue;
+            this.buf[q] = col;
+        }
+    }
+    spark(x, y, z, col, size) {
+        const p = this.project(x, y, z);
+        if (!p)
+            return;
+        const n = Math.max(1, Math.round(size * this.focal / p.z)), x0 = Math.floor(p.x - n / 2 + .5), y0 = Math.floor(p.y - n / 2 + .5);
+        for (let yy = Math.max(0, y0); yy < Math.min(this.H, y0 + n); yy++)
+            for (let xx = Math.max(0, x0); xx < Math.min(this.W, x0 + n); xx++) {
+                const q = yy * this.W + xx;
+                if (p.z > this.zb[q] + .05)
+                    continue;
+                this.buf[q] = col;
+            }
+    }
+}
+
+"use strict";
+/* ============================================================
+   GAME: state, camera, input, sound, screens, saving
+   ============================================================ */
+const SAVE_KEY = 'spotlight-v1';
+let SAVE = { stars: [], sound: true, cam: 1, res: 216 };
+try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (s)
+        SAVE = Object.assign(SAVE, s);
+}
+catch (e) { }
+function persist() { try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
+}
+catch (e) { } }
+const CAM_NAMES = ['Top-down', 'Isometric', 'Third person'];
+const dirAng = (d) => PI / 2 - d * PI / 2;
+/* ---------- sound: tiny square-wave synth ---------- */
+const Snd = {
+    ac: null,
+    ctx() { if (!this.ac) {
+        try {
+            this.ac = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        catch (e) { }
+    } if (this.ac && this.ac.state === 'suspended')
+        this.ac.resume(); return this.ac; },
+    tone(f, d, type = 'square', v = .06, when = 0, slide = 0) {
+        if (!SAVE.sound)
+            return;
+        const ac = this.ctx();
+        if (!ac)
+            return;
+        const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f, t);
+        if (slide)
+            o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+        g.gain.setValueAtTime(v, t);
+        g.gain.exponentialRampToValueAtTime(.0005, t + d);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start(t);
+        o.stop(t + d + .02);
+    },
+    turn() { this.tone(520, .07, 'square', .045); this.tone(780, .06, 'square', .03, .04); },
+    push() { this.tone(110, .12, 'triangle', .12, 0, .6); },
+    bump() { this.tone(90, .06, 'square', .03); },
+    lit(k) { const n = [523, 587, 659, 784, 880, 1047, 1175][k % 7]; this.tone(n, .25, 'triangle', .07); this.tone(n * 2, .18, 'sine', .03, .03); },
+    win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, .3, 'triangle', .07, i * .09)); },
+    step() { this.tone(180 + Math.random() * 30, .025, 'square', .012); },
+    click() { this.tone(660, .04, 'square', .03); }
+};
+class Game {
+    constructor(opts) {
+        this.li = 0;
+        this.pieces = [];
+        this.par = 0;
+        this.pAng = [];
+        this.pAngShow = [];
+        this.pPos = [];
+        this.students = [];
+        this.av = { r: 0, c: 0, x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, face: 0, ang: 0, walk: 0, path: [], pending: -1, after: null };
+        this.moves = 0;
+        this.undo = [];
+        this.state = 'menu';
+        this.doneT = 0;
+        this.time = 0;
+        this.camMode = 1;
+        this.camRot = 0;
+        this.cam = { tx: 0, ty: 0, tz: 0, yaw: PI / 4, pitch: .6, fov: .25, view: 14 };
+        this.mdl = {};
+        this.keys = new Set();
+        this.lastStep = 0;
+        this.sparks = [];
+        this.frameMs = 16;
+        this.slowT = 0;
+        this.running = false;
+        this.raf = 0;
+        this.ui = {};
+        this.beamSegs = [];
+        this.opts = opts || {};
+        this.camMode = SAVE.cam;
+        this.buildDom();
+        this.R = new Renderer(this.cv);
+        this.mdl.mirror = bakeStack(mirrorStack('mirror'), 6, 2);
+        this.mdl.fixed = bakeStack(mirrorStack('fixed'), 6, 2);
+        this.mdl.split = bakeStack(mirrorStack('split'), 6, 2);
+        this.mdl.trolley = bakeStack(mirrorStack('trolley'), 6, 2);
+        this.mdl.box = bakeStack(boxStack(), 3.5, 3.5);
+        this.conor = personModels(CONOR);
+        this.loadLevel(0, true);
+        this.showMenu();
+        this.onResize();
+    }
+    /* ---------- DOM ---------- */
+    buildDom() {
+        const root = this.root = document.createElement('div');
+        root.className = 'sp-root';
+        root.innerHTML = `<style>${SP_CSS}</style>
+      <canvas class="sp-cv"></canvas>
+      <div class="sp-hud" hidden>
+        <div class="sp-tl"><div class="sp-lv"></div><div class="sp-seen"></div></div>
+        <div class="sp-tr"><div class="sp-moves"></div></div>
+        <div class="sp-bar">
+          <div class="sp-group sp-cams">${CAM_NAMES.map((n, i) => `<button data-cam="${i}" title="${n} (key ${i + 1})">${n}</button>`).join('')}</div>
+          <div class="sp-group"><button data-act="rotl" title="Rotate view (Q)">&#8634;</button><button data-act="rotr" title="Rotate view (E)">&#8635;</button></div>
+          <div class="sp-group"><button data-act="undo" title="Undo (Z)">Undo</button><button data-act="restart" title="Restart (R)">Restart</button><button data-act="menu">Menu</button></div>
+        </div>
+        <div class="sp-act"><span class="sp-hint"></span><button data-act="turn" hidden>Turn (Space)</button><button data-act="push" hidden>Push</button></div>
+        <div class="sp-pad"><button data-k="up">&#9650;</button><button data-k="left">&#9664;</button><button data-k="down">&#9660;</button><button data-k="right">&#9654;</button></div>
+      </div>
+      <div class="sp-card" hidden></div>
+      <button class="sp-sound" title="Sound"></button>
+      <button class="sp-exit" title="Leave the game">&#10005;</button>`;
+        this.cv = root.querySelector('.sp-cv');
+        ['hud', 'lv', 'seen', 'moves', 'card', 'hint', 'sound', 'exit', 'pad'].forEach(k => this.ui[k] = root.querySelector('.sp-' + k));
+        this.ui.turn = root.querySelector('[data-act=turn]');
+        this.ui.push = root.querySelector('[data-act=push]');
+        root.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { this.setCam(+b.dataset.cam); b.blur(); });
+        root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { this.act(b.dataset.act); b.blur(); });
+        root.querySelectorAll('[data-k]').forEach(b => b.onpointerdown = e => { e.preventDefault(); this.dirKey(b.dataset.k); });
+        this.ui.sound.onclick = () => { SAVE.sound = !SAVE.sound; persist(); this.syncSound(); };
+        this.ui.exit.onclick = () => this.close();
+        if (this.opts.standalone) {
+            this.ui.exit.hidden = true;
+            root.classList.add('sp-standalone');
+        }
+        this.syncSound();
+        this.cv.addEventListener('pointerdown', e => this.click(e));
+        this.onKey = this.onKey.bind(this);
+        this.onResize = this.onResize.bind(this);
+    }
+    syncSound() { this.ui.sound.textContent = SAVE.sound ? '♪ on' : '♪ off'; }
+    open() {
+        document.body.appendChild(this.root);
+        window.addEventListener('keydown', this.onKey);
+        window.addEventListener('resize', this.onResize);
+        this.onResize();
+        this.running = true;
+        let last = performance.now();
+        const loop = (t) => { if (!this.running)
+            return; const dt = Math.min(.05, (t - last) / 1000); last = t; this.frame(dt); this.raf = requestAnimationFrame(loop); };
+        this.raf = requestAnimationFrame(loop);
+    }
+    close() { this.running = false; cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.onKey); window.removeEventListener('resize', this.onResize); this.root.remove(); if (this.opts.onExit)
+        this.opts.onExit(); }
+    onResize() {
+        const w = this.root.clientWidth || window.innerWidth, h = this.root.clientHeight || window.innerHeight, H = SAVE.res;
+        const W = clamp(Math.round(H * w / h), 200, 520);
+        this.R.resize(W, H);
+    }
+    /* ---------- levels ---------- */
+    loadLevel(i, quiet = false) {
+        this.li = i;
+        this.L = parseLevel(LEVELS[i]);
+        this.world = new World(this.L);
+        this.R.w = this.world;
+        const s = solve(this.L);
+        this.par = s ? s.par : 0;
+        this.reset();
+        if (!quiet)
+            this.syncHud();
+    }
+    reset() {
+        const L = this.L;
+        this.pieces = L.pieces.map(p => ({ ...p }));
+        this.moves = 0;
+        this.undo = [];
+        this.pAng = this.pieces.map(p => p.o ? PI * .75 : PI * .25);
+        this.pAngShow = this.pAng.slice();
+        this.pPos = this.pieces.map(p => this.cellXY(p.r, p.c));
+        const a = this.av, st = this.cellXY(L.start.r, L.start.c);
+        a.r = L.start.r;
+        a.c = L.start.c;
+        a.x = a.fx = a.tx = st.x;
+        a.y = a.fy = a.ty = st.y;
+        a.t = 1;
+        a.path = [];
+        a.pending = -1;
+        a.after = null;
+        a.face = this.openDir(L.start.r, L.start.c);
+        a.ang = dirAng(a.face);
+        const R = mulberry32(L.def.id.length * 17 + 5);
+        this.students = L.students.map((s, i) => { const p = this.cellXY(s.r, s.c), ang = R() * TAU; return { r: s.r, c: s.c, x: p.x, y: p.y, ang, ang0: ang, lit: false, litT: 0, models: personModels(studentLook(i + this.li * 7, L.def.setting)), bob: R() * TAU }; });
+        this.retrace(true);
+    }
+    openDir(r, c) { let best = 0, bl = -1; for (const d of [0, 1, 3, 2]) {
+        let n = 0;
+        while (n < 20 && walkable(this.L, this.pieces, r + DR[d] * (n + 1), c + DC[d] * (n + 1)))
+            n++;
+        if (n > bl) {
+            bl = n;
+            best = d;
+        }
+    } return best; }
+    cellXY(r, c) { return { x: c + .5, y: this.L.H - r - .5 }; }
+    retrace(silent = false) {
+        this.tr = traceBeams(this.L, this.pieces);
+        let k = 0;
+        this.students.forEach((s, i) => { const was = s.lit; s.lit = this.tr.lit[i]; if (s.lit && !was) {
+            s.litT = 0;
+            if (!silent) {
+                setTimeout(() => Snd.lit(k++), k * 90);
+                for (let j = 0; j < 8; j++)
+                    this.sparks.push({ x: s.x, y: s.y, z: 1.6, t: -j * .05, c: rgb(255, 230, 150) });
+            }
+        } });
+        const H = this.L.H, segs = this.tr.segs.map(s => ({ x0: s.c0 + .5, y0: H - s.r0 - .5, x1: s.c1 + .5, y1: H - s.r1 - .5 }));
+        this.beamSegs = segs;
+        this.world.bakeBeamLight(segs);
+        if (!silent && this.state === 'play' && this.tr.litCount === this.L.students.length) {
+            this.state = 'won';
+            this.doneT = 0;
+            setTimeout(() => Snd.win(), 250);
+        }
+        this.syncHud();
+    }
+    /* ---------- actions ---------- */
+    snapshot() { this.undo.push({ pieces: this.pieces.map(p => ({ ...p })), r: this.av.r, c: this.av.c, face: this.av.face, moves: this.moves }); if (this.undo.length > 200)
+        this.undo.shift(); }
+    pieceAt(r, c) { return this.pieces.findIndex(p => p.r === r && p.c === c); }
+    rotate(i) { if (this.state !== 'play')
+        return; this.snapshot(); const p = this.pieces[i]; p.o = 1 - p.o; this.pAng[i] += PI / 2; this.moves++; Snd.turn(); this.retrace(); }
+    tryMove(d) {
+        if (this.state !== 'play')
+            return;
+        const a = this.av;
+        if (a.t < 1) {
+            a.pending = d;
+            return;
+        }
+        a.face = d;
+        const nr = a.r + DR[d], nc = a.c + DC[d];
+        if (walkable(this.L, this.pieces, nr, nc)) {
+            this.stepTo(nr, nc);
+            return;
+        }
+        const pi = this.pieceAt(nr, nc);
+        if (pi >= 0 && canPush(this.pieces[pi]) && walkable(this.L, this.pieces, nr + DR[d], nc + DC[d])) {
+            this.snapshot();
+            const p = this.pieces[pi];
+            p.r += DR[d];
+            p.c += DC[d];
+            this.moves++;
+            Snd.push();
+            this.stepTo(nr, nc);
+            this.retrace();
+            return;
+        }
+        Snd.bump();
+    }
+    stepTo(r, c) { const a = this.av, p = this.cellXY(r, c); a.r = r; a.c = c; a.fx = a.x; a.fy = a.y; a.tx = p.x; a.ty = p.y; a.t = 0; }
+    interact() {
+        if (this.state !== 'play')
+            return;
+        const a = this.av, f = this.pieceAt(a.r + DR[a.face], a.c + DC[a.face]);
+        if (f >= 0 && canRotate(this.pieces[f])) {
+            this.rotate(f);
+            return;
+        }
+        for (let d = 0; d < 4; d++) {
+            const i = this.pieceAt(a.r + DR[d], a.c + DC[d]);
+            if (i >= 0 && canRotate(this.pieces[i])) {
+                a.face = d;
+                this.rotate(i);
+                return;
+            }
+        }
+        Snd.bump();
+    }
+    doUndo() { const s = this.undo.pop(); if (!s || this.state !== 'play')
+        return; this.pieces.forEach((p, i) => { const q = s.pieces[i]; if (q.o !== p.o)
+        this.pAng[i] -= PI / 2; }); this.pieces = s.pieces; const a = this.av, xy = this.cellXY(s.r, s.c); a.r = s.r; a.c = s.c; a.face = s.face; a.x = a.tx = xy.x; a.y = a.ty = xy.y; a.t = 1; a.path = []; this.moves = s.moves; Snd.click(); this.retrace(true); }
+    path(tr, tc) {
+        const L = this.L, W = L.W, start = this.av.r * W + this.av.c, goal = tr * W + tc, prev = new Int32Array(W * L.H).fill(-1), q = [start];
+        prev[start] = start;
+        for (let qi = 0; qi < q.length; qi++) {
+            const i = q[qi];
+            if (i === goal)
+                break;
+            const r = (i / W) | 0, c = i % W;
+            for (let d = 0; d < 4; d++) {
+                const nr = r + DR[d], nc = c + DC[d], j = nr * W + nc;
+                if (nr < 0 || nc < 0 || nr >= L.H || nc >= W || prev[j] >= 0 || !walkable(L, this.pieces, nr, nc))
+                    continue;
+                prev[j] = i;
+                q.push(j);
+            }
+        }
+        if (prev[goal] < 0)
+            return null;
+        const out = [];
+        for (let i = goal; i !== start; i = prev[i])
+            out.unshift([(i / W) | 0, i % W]);
+        return out;
+    }
+    act(a) {
+        Snd.ctx();
+        if (a === 'undo')
+            this.doUndo();
+        if (a === 'restart' && this.state === 'play') {
+            Snd.click();
+            this.reset();
+        }
+        if (a === 'menu')
+            this.showMenu();
+        if (a === 'rotl') {
+            this.camRot = (this.camRot + 3) % 4;
+            Snd.click();
+        }
+        if (a === 'rotr') {
+            this.camRot = (this.camRot + 1) % 4;
+            Snd.click();
+        }
+        if (a === 'turn')
+            this.interact();
+        if (a === 'push') {
+            const d = this.av.face;
+            this.tryMove(d);
+        }
+    }
+    setCam(m) { this.camMode = m; SAVE.cam = m; persist(); Snd.click(); this.syncHud(); }
+    dirKey(k) {
+        Snd.ctx();
+        if (this.state !== 'play')
+            return;
+        this.av.path = [];
+        this.av.after = null;
+        const a = this.av;
+        if (this.camMode === 2) {
+            if (k === 'up')
+                this.tryMove(a.face);
+            else if (k === 'down') {
+                const d = (a.face + 2) % 4, nr = a.r + DR[d], nc = a.c + DC[d];
+                if (a.t >= 1 && walkable(this.L, this.pieces, nr, nc))
+                    this.stepTo(nr, nc);
+                else
+                    Snd.bump();
+            }
+            else if (k === 'left')
+                a.face = (a.face + 3) % 4;
+            else
+                a.face = (a.face + 1) % 4;
+            return;
+        }
+        let up = 0, best = 9;
+        for (let d = 0; d < 4; d++) {
+            const e = Math.abs(angDiff(this.cam.yaw + .2, dirAng(d)));
+            if (e < best) {
+                best = e;
+                up = d;
+            }
+        }
+        const off = { up: 0, right: 1, down: 2, left: 3 }[k];
+        this.tryMove((up + off) % 4);
+    }
+    onKey(e) {
+        const k = e.key, lk = k.toLowerCase();
+        const map = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
+        if (this.state !== 'play') {
+            if ((k === 'Enter' || k === ' ') && this.ui.card && !this.ui.card.hidden) {
+                const b = this.ui.card.querySelector('button.sp-main');
+                if (b) {
+                    e.preventDefault();
+                    b.click();
+                }
+            }
+            return;
+        }
+        if (map[lk]) {
+            e.preventDefault();
+            this.dirKey(map[lk]);
+            return;
+        }
+        if (k === ' ' || k === 'Enter') {
+            e.preventDefault();
+            this.interact();
+            return;
+        }
+        if (lk === 'z' || k === 'Backspace') {
+            e.preventDefault();
+            this.doUndo();
+            return;
+        }
+        if (lk === 'r') {
+            this.act('restart');
+            return;
+        }
+        if (lk === 'q') {
+            this.act('rotl');
+            return;
+        }
+        if (lk === 'e') {
+            this.act('rotr');
+            return;
+        }
+        if (lk === 'c') {
+            this.setCam((this.camMode + 1) % 3);
+            return;
+        }
+        if (k === '1' || k === '2' || k === '3') {
+            this.setCam(+k - 1);
+            return;
+        }
+        if (k === 'Escape')
+            this.showMenu();
+    }
+    click(e) {
+        Snd.ctx();
+        if (this.state !== 'play')
+            return;
+        const rect = this.cv.getBoundingClientRect(), sx = (e.clientX - rect.left) / rect.width * this.R.W, sy = (e.clientY - rect.top) / rect.height * this.R.H;
+        // pieces first (they stand up), then the floor
+        let best = -1, bd = 1e9;
+        this.pieces.forEach((p, i) => { const xy = this.pPos[i], q = this.R.project(xy.x, xy.y, .55); if (!q)
+            return; const d = Math.hypot(q.x - sx, q.y - sy), lim = Math.max(8, .6 * this.R.focal / q.z); if (d < lim && q.z < bd) {
+            bd = q.z;
+            best = i;
+        } });
+        const a = this.av;
+        if (best >= 0) {
+            const p = this.pieces[best], dr = p.r - a.r, dc = p.c - a.c;
+            if (Math.abs(dr) + Math.abs(dc) === 1 && a.t >= 1) {
+                const d = DR.findIndex((v, k) => v === dr && DC[k] === dc);
+                if (canRotate(p)) {
+                    a.face = d;
+                    this.rotate(best);
+                }
+                else {
+                    a.face = d;
+                    this.tryMove(d);
+                }
+                return;
+            }
+            let route = null, fd = 0;
+            for (let d = 0; d < 4; d++) {
+                const r = p.r - DR[d], c = p.c - DC[d];
+                if (!walkable(this.L, this.pieces, r, c) && !(r === a.r && c === a.c))
+                    continue;
+                const pth = r === a.r && c === a.c ? [] : this.path(r, c);
+                if (pth && (!route || pth.length < route.length)) {
+                    route = pth;
+                    fd = d;
+                }
+            }
+            if (route) {
+                a.path = route;
+                const idx = best;
+                a.after = () => { a.face = fd; if (canRotate(this.pieces[idx]))
+                    this.rotate(idx); };
+            }
+            else
+                Snd.bump();
+            return;
+        }
+        const g = this.R.pick(sx, sy, 0);
+        if (!g)
+            return;
+        const c = Math.floor(g.x), r = this.L.H - 1 - Math.floor(g.y);
+        if (r < 0 || c < 0 || r >= this.L.H || c >= this.L.W)
+            return;
+        const pth = this.path(r, c);
+        if (pth) {
+            a.path = pth;
+            a.after = null;
+        }
+        else
+            Snd.bump();
+    }
+    /* ---------- per frame ---------- */
+    frame(dt) {
+        const t0 = performance.now();
+        this.time += dt;
+        this.update(dt);
+        this.draw();
+        const ms = performance.now() - t0;
+        this.frameMs = lerp(this.frameMs, ms, .05);
+        this.slowT += dt;
+        if (this.slowT > 4) {
+            this.slowT = 0;
+            if (this.frameMs > 30 && SAVE.res > 150) {
+                SAVE.res = SAVE.res > 190 ? 180 : 150;
+                persist();
+                this.onResize();
+            }
+            else if (this.frameMs < 11 && SAVE.res < 216) {
+                SAVE.res = SAVE.res < 170 ? 180 : 216;
+                persist();
+                this.onResize();
+            }
+        }
+    }
+    update(dt) {
+        const a = this.av, w = this.world;
+        w.cscroll += w.look.wind * dt;
+        // walking
+        if (a.t < 1) {
+            a.t = Math.min(1, a.t + dt / .16);
+            const e = smooth(a.t);
+            a.x = lerp(a.fx, a.tx, e);
+            a.y = lerp(a.fy, a.ty, e);
+            a.walk += dt * 12;
+            if (this.time - this.lastStep > .17) {
+                this.lastStep = this.time;
+                Snd.step();
+            }
+        }
+        if (a.t >= 1) {
+            if (a.pending >= 0) {
+                const d = a.pending;
+                a.pending = -1;
+                this.tryMove(d);
+            }
+            else if (a.path.length) {
+                const [r, c] = a.path.shift();
+                if (walkable(this.L, this.pieces, r, c)) {
+                    a.face = DR.findIndex((v, k) => v === r - a.r && DC[k] === c - a.c);
+                    this.stepTo(r, c);
+                }
+                else
+                    a.path = [];
+            }
+            else if (a.after) {
+                const f = a.after;
+                a.after = null;
+                f();
+            }
+        }
+        a.ang += angDiff(a.ang, dirAng(a.face)) * (1 - Math.exp(-dt * 14));
+        // pieces
+        this.pieces.forEach((p, i) => {
+            this.pAngShow[i] += (this.pAng[i] - this.pAngShow[i]) * (1 - Math.exp(-dt * 16));
+            const xy = this.cellXY(p.r, p.c), q = this.pPos[i];
+            q.x += (xy.x - q.x) * (1 - Math.exp(-dt * 18));
+            q.y += (xy.y - q.y) * (1 - Math.exp(-dt * 18));
+        });
+        // students turn to look at Conor once the light reaches them
+        this.students.forEach(s => {
+            s.litT += dt;
+            const goal = s.lit ? Math.atan2(a.y - s.y, a.x - s.x) : s.ang0 + Math.sin(this.time * .3 + s.bob) * .4;
+            s.ang += angDiff(s.ang, goal) * (1 - Math.exp(-dt * (s.lit ? 7 : 1.5)));
+        });
+        this.sparks.forEach(p => { p.t += dt; p.z += dt * .9; });
+        this.sparks = this.sparks.filter(p => p.t < 1.1);
+        if (this.state === 'won') {
+            this.doneT += dt;
+            if (this.doneT > 1.8)
+                this.showDone();
+        }
+        if (this.state === 'menu') {
+            this.camRot = Math.floor(this.time / 6) % 4;
+        }
+        this.updateCam(dt);
+        this.syncAction();
+    }
+    camGoal() {
+        const L = this.L, aspect = this.R.W / this.R.H, a = this.av;
+        let mode = this.camMode;
+        if (this.state === 'menu')
+            mode = [1, 0, 1, 2][Math.floor(this.time / 6) % 4];
+        if (this.state === 'intro')
+            mode = 0;
+        if (mode === 0) {
+            const odd = this.camRot % 2 === 1, ww = (odd ? L.H : L.W) + 1.4, hh = (odd ? L.W : L.H) + 2;
+            return { tx: L.W / 2, ty: L.H / 2, tz: 0, yaw: PI / 2 - this.camRot * PI / 2, pitch: 89.4 * DEG, fov: 14 * DEG, view: Math.max(hh, ww / aspect) };
+        }
+        if (mode === 1) {
+            const pitch = 34 * DEG, diag = (L.W + L.H) / Math.SQRT2, he = diag * Math.sin(pitch) + 2.6 * Math.cos(pitch);
+            return { tx: L.W / 2, ty: L.H / 2, tz: .4, yaw: PI / 4 - this.camRot * PI / 2, pitch, fov: 14 * DEG, view: Math.max(he * 1.06, diag / aspect * 1.04) };
+        }
+        const D = 4.3, fov = 62 * DEG;
+        return { tx: a.x + Math.cos(a.ang) * .7, ty: a.y + Math.sin(a.ang) * .7, tz: 1.05, yaw: a.ang, pitch: 17 * DEG, fov, view: 2 * D * Math.tan(fov / 2) };
+    }
+    updateCam(dt) {
+        const g = this.camGoal();
+        if (!this.mid) {
+            this.mid = { ...g };
+            this.cam = { ...g };
+        }
+        const ease = (c, goal, k) => {
+            const f = 1 - Math.exp(-dt * k);
+            c.tx += (goal.tx - c.tx) * f;
+            c.ty += (goal.ty - c.ty) * f;
+            c.tz += (goal.tz - c.tz) * f;
+            c.yaw += angDiff(c.yaw, goal.yaw) * f;
+            c.pitch += (goal.pitch - c.pitch) * f;
+            c.fov = Math.exp(lerp(Math.log(c.fov), Math.log(goal.fov), f));
+            c.view = Math.exp(lerp(Math.log(c.view), Math.log(goal.view), f));
+        };
+        // two smoothing stages give an eased S-curve between camera views, never a cut
+        ease(this.mid, g, 5.5);
+        ease(this.cam, this.mid, 5.5);
+    }
+    draw() {
+        const R = this.R, w = this.world, cam = this.cam, a = this.av;
+        R.setCamera(cam);
+        // walls between the camera and the room are cut down
+        const hl = Math.hypot(R.fx, R.fy), nrm = [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0]];
+        const low = cam.pitch < 32 * DEG; // third person: keep side walls low so the room stays open
+        for (let s = 1; s <= 4; s++) {
+            const d = (nrm[s][0] * R.fx + nrm[s][1] * R.fy) / Math.max(hl, .001);
+            const goal = hl < .2 ? 3.4 : d < -.28 ? .42 : low && d < .6 ? 1.5 : 3.4;
+            R.caps[s] += (goal - R.caps[s]) * .2;
+        }
+        // see-through circle around Conor when something is in front of him
+        const ap = R.project(a.x, a.y, .9);
+        R.xr = !!ap && this.state !== 'menu' && cam.pitch < 70 * DEG;
+        if (ap) {
+            R.xrX = ap.x;
+            R.xrY = ap.y;
+            R.xrZ = ap.z - .7;
+            const rr = Math.max(6, (low ? 1.3 : .6) * R.focal / ap.z);
+            R.xrR2 = rr * rr;
+        }
+        R.begin(this.time);
+        R.terrain();
+        R.room();
+        R.trees();
+        // shadows
+        this.students.forEach(s => { R.blob(s.x, s.y, 0, .36, .7); if (this.state !== 'menu')
+            R.ring(s.x, s.y, 0, .44, s.lit ? rgb(255, 200, 90) : rgb(150, 160, 185), !s.lit); });
+        this.pieces.forEach((p, i) => R.blob(this.pPos[i].x, this.pPos[i].y, 0, .4, .74));
+        if (this.state !== 'menu') {
+            R.blob(a.x, a.y, 0, .34, .72);
+            if (this.state === 'play')
+                R.ring(a.x, a.y, 0, .46, rgb(120, 220, 255), false);
+        }
+        // pieces
+        this.pieces.forEach((p, i) => {
+            const q = this.pPos[i], hit = this.tr.hitPieces.includes(i);
+            if (p.kind === 'box')
+                R.model(this.mdl.box, q.x, q.y, 0, 0, 1 / 8);
+            else
+                R.model(this.mdl[p.kind], q.x, q.y, 0, this.pAngShow[i], 1 / 12, { bright: hit ? 1.12 : 1 });
+        });
+        // students
+        this.students.forEach(s => {
+            const bounce = s.lit && s.litT < .5 ? Math.sin(s.litT / .5 * PI) * .18 : 0;
+            R.model(s.models[0], s.x, s.y, bounce, s.ang - PI / 2, .1, { desat: s.lit ? 0 : .66, bright: s.lit ? 1.08 : 1 });
+            if (s.lit && Math.sin(this.time * 2 + s.bob) > .97)
+                this.sparks.push({ x: s.x + (Math.random() - .5) * .4, y: s.y + (Math.random() - .5) * .4, z: 1.7, t: 0, c: rgb(255, 236, 170) });
+        });
+        // Conor: see-through until people start to see him
+        if (this.state !== 'menu') {
+            const seen = this.L.students.length ? this.tr.litCount / this.L.students.length : 0;
+            const frame = a.t < 1 ? 1 + (Math.floor(a.walk / PI) % 2) : 0;
+            R.model(this.conor[frame], a.x, a.y, a.t < 1 ? Math.abs(Math.sin(a.walk)) * .05 : 0, a.ang - PI / 2, .1, { alpha: this.state === 'won' || this.state === 'done' ? 1 : .55 + .4 * seen, xray: false });
+        }
+        // clouds: thinner from above so the puzzle stays clear
+        const fromAbove = clamp((cam.pitch - 30 * DEG) / (55 * DEG), 0, 1);
+        R.clouds(lerp(1, .8, fromAbove), cam.view / (2 * Math.tan(cam.fov / 2)));
+        R.beams(this.beamSegs, .62, 1);
+        this.sparks.forEach(p => { if (p.t > 0)
+            R.spark(p.x, p.y, p.z, p.c, .07); });
+        R.present();
+    }
+    /* ---------- HUD and screens ---------- */
+    syncHud() {
+        if (!this.ui.lv)
+            return;
+        const L = this.L;
+        this.ui.lv.textContent = `${this.li + 1}. ${L.def.title}`;
+        this.ui.seen.innerHTML = `Seen <b>${this.tr ? this.tr.litCount : 0}</b> of ${L.students.length}`;
+        this.ui.moves.innerHTML = `Moves <b>${this.moves}</b> &middot; Par ${this.par}`;
+        this.root.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', +b.dataset.cam === this.camMode));
+    }
+    syncAction() {
+        if (this.state !== 'play')
+            return;
+        const a = this.av, i = this.pieceAt(a.r + DR[a.face], a.c + DC[a.face]), p = i >= 0 ? this.pieces[i] : null;
+        const turn = !!p && canRotate(p), push = !!p && canPush(p) && walkable(this.L, this.pieces, p.r + DR[a.face], p.c + DC[a.face]);
+        this.ui.turn.hidden = !turn;
+        this.ui.push.hidden = !push;
+        const names = { mirror: 'a mirror', split: 'a glass panel', trolley: 'a mirror on wheels', box: 'a box', fixed: 'a bolted mirror' };
+        this.ui.hint.textContent = p ? 'Facing ' + names[p.kind] + (p.kind === 'fixed' ? '. It cannot be turned.' : '') : this.camMode === 2 ? 'Up: walk  Left/Right: turn  Space: turn a mirror' : 'Arrows or WASD to walk. Click a mirror to turn it.';
+        const rot = this.root.querySelector('[data-act=rotl]').parentElement;
+        rot.style.visibility = this.camMode === 2 ? 'hidden' : 'visible';
+    }
+    card(html) { const c = this.ui.card; c.innerHTML = `<div class="sp-panel">${html}</div>`; c.hidden = false; c.querySelectorAll('button').forEach(b => b.addEventListener('click', () => Snd.click())); return c; }
+    hideCard() { this.ui.card.hidden = true; }
+    stars(n, of = 3) { return `<span class="sp-stars">${'★'.repeat(n)}<i>${'★'.repeat(of - n)}</i></span>`; }
+    showMenu() {
+        this.state = 'menu';
+        this.ui.hud.hidden = true;
+        if (this.li !== 0)
+            this.loadLevel(0, true);
+        const total = SAVE.stars.reduce((s, v) => s + (v || 0), 0);
+        const c = this.card(`<h1 class="sp-logo">SPOTLIGHT</h1><p class="sp-sub">A <i>Monster Calls</i> puzzle game</p>
+      <p>Conor feels invisible at school. Turn mirrors, push trolleys and split the light so that every face in the room turns towards him.</p>
+      <div class="sp-row"><button class="sp-main" data-go="play">${SAVE.stars.some(v => v) ? 'Continue' : 'Play'}</button><button data-go="levels">Levels</button><button data-go="how">How to play</button></div>
+      <p class="sp-small">Stars: ${total} of ${LEVELS.length * 3}</p>`);
+        c.querySelector('[data-go=play]').onclick = () => { let n = SAVE.stars.findIndex(v => !v); if (n < 0)
+            n = 0; this.startLevel(n); };
+        c.querySelector('[data-go=levels]').onclick = () => this.showLevels();
+        c.querySelector('[data-go=how]').onclick = () => this.showHow();
+    }
+    showLevels() {
+        const unlocked = Math.max(1, SAVE.stars.filter(v => v).length + 1);
+        const c = this.card(`<h2>Levels</h2><div class="sp-levels">${LEVELS.map((d, i) => `<button ${i >= unlocked ? 'disabled' : ''} data-l="${i}"><b>${i + 1}</b><span>${d.title}</span>${this.stars(SAVE.stars[i] || 0)}</button>`).join('')}</div>
+      <div class="sp-row"><button class="sp-main" data-go="back">Back</button></div>`);
+        c.querySelectorAll('[data-l]').forEach(b => b.onclick = () => this.startLevel(+b.dataset.l));
+        c.querySelector('[data-go=back]').onclick = () => this.showMenu();
+    }
+    showHow() {
+        const c = this.card(`<h2>How to play</h2><ul class="sp-how">
+      <li><b>Goal:</b> light up every person. When the light reaches someone, they turn and look at Conor.</li>
+      <li><b>Walk:</b> arrow keys or WASD, or click a spot on the floor.</li>
+      <li><b>Turn a mirror:</b> stand next to it and press Space, or just click it.</li>
+      <li><b>Glass panels</b> let half the light through and bounce the other half.</li>
+      <li><b>Boxes and mirrors on wheels</b> can be pushed by walking into them. You cannot pull them back.</li>
+      <li><b>Camera:</b> keys 1, 2, 3 (or the buttons) switch between top-down, isometric and third person. Q and E rotate the view.</li>
+      <li><b>Undo</b> with Z, <b>restart</b> with R. Finish within par for three stars.</li></ul>
+      <div class="sp-row"><button class="sp-main" data-go="back">Back</button></div>`);
+        c.querySelector('[data-go=back]').onclick = () => this.showMenu();
+    }
+    startLevel(i) {
+        this.loadLevel(i);
+        this.state = 'intro';
+        this.ui.hud.hidden = true;
+        const d = LEVELS[i];
+        const c = this.card(`<p class="sp-small">Level ${i + 1} of ${LEVELS.length}</p><h2>${d.title}</h2><p>${d.intro}</p><p class="sp-small">Par: ${this.par} moves</p>
+      <div class="sp-row"><button class="sp-main" data-go="start">Start</button><button data-go="menu">Menu</button></div>`);
+        c.querySelector('[data-go=start]').onclick = () => { this.hideCard(); this.state = 'play'; this.ui.hud.hidden = false; this.syncHud(); };
+        c.querySelector('[data-go=menu]').onclick = () => this.showMenu();
+    }
+    showDone() {
+        this.state = 'done';
+        const n = this.moves <= this.par ? 3 : this.moves <= this.par + 2 ? 2 : 1, d = LEVELS[this.li];
+        const prev = SAVE.stars[this.li] || 0;
+        SAVE.stars[this.li] = Math.max(prev, n);
+        persist();
+        const total = SAVE.stars.reduce((s, v) => s + (v || 0), 0);
+        if (this.opts.onBest)
+            try {
+                this.opts.onBest({ stars: total, of: LEVELS.length * 3, levels: SAVE.stars.filter(v => v).length });
+            }
+            catch (e) { }
+        const last = this.li === LEVELS.length - 1;
+        const quote = d.quote ? `<blockquote>&ldquo;${d.quote}&rdquo;<cite>A Monster Calls, Patrick Ness</cite></blockquote>` : '';
+        const c = this.card(`<p class="sp-small">Level ${this.li + 1} complete</p>${this.stars(n)}<p class="sp-small">${this.moves} moves (par ${this.par})</p>
+      <p>${d.outro}</p>${quote}
+      <div class="sp-row">${last ? '<button class="sp-main" data-go="end">Continue</button>' : '<button class="sp-main" data-go="next">Next level</button>'}<button data-go="replay">Replay</button><button data-go="menu">Menu</button></div>`);
+        this.ui.hud.hidden = true;
+        const nx = c.querySelector('[data-go=next]');
+        if (nx)
+            nx.onclick = () => this.startLevel(this.li + 1);
+        const en = c.querySelector('[data-go=end]');
+        if (en)
+            en.onclick = () => this.showEnd();
+        c.querySelector('[data-go=replay]').onclick = () => this.startLevel(this.li);
+        c.querySelector('[data-go=menu]').onclick = () => this.showMenu();
+    }
+    showEnd() {
+        const total = SAVE.stars.reduce((s, v) => s + (v || 0), 0);
+        const c = this.card(`<h2>Seen</h2><p>Everyone in the dining hall is looking at Conor now. Being looked at is not the same as being seen.</p>
+      <p>A few days later, Lily leaves him a note. The fourth line says:</p><blockquote>&ldquo;I see you&rdquo;<cite>A Monster Calls, Patrick Ness</cite></blockquote>
+      <p class="sp-small">Think: why might the monster say there are harder things than being invisible?</p>
+      <p>${this.stars(total, LEVELS.length * 3).replace('sp-stars', 'sp-stars sp-small-stars')}</p>
+      <div class="sp-row"><button class="sp-main" data-go="menu">Back to the start</button></div>`);
+        c.querySelector('[data-go=menu]').onclick = () => this.showMenu();
+    }
+}
+const SP_CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap');
+.sp-root [hidden]{display:none!important}
+.sp-root{position:fixed;inset:0;z-index:2147483000;background:#0c1018;overflow:hidden;font-family:'Pixelify Sans',ui-monospace,monospace;color:#f4efe2;user-select:none;-webkit-user-select:none;touch-action:none}
+.sp-cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+.sp-root button{font:inherit;font-size:15px;color:#f4efe2;background:#2a2238;border:2px solid #f4efe2;box-shadow:3px 3px 0 #000;padding:6px 10px;cursor:pointer;border-radius:0}
+.sp-root button:hover{background:#3d3150}.sp-root button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.sp-root button.on{background:#e8a33a;color:#1a1420}.sp-root button:disabled{opacity:.35;cursor:default}
+.sp-root button:focus-visible{outline:3px solid #e8a33a;outline-offset:2px}
+.sp-hud{position:absolute;inset:0;pointer-events:none}.sp-hud>*{pointer-events:auto}
+.sp-tl{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));background:rgba(18,14,26,.82);border:2px solid #f4efe2;padding:6px 10px;box-shadow:3px 3px 0 #000}
+.sp-lv{font-size:18px;font-weight:700}.sp-seen{font-size:15px;color:#e8c27a}
+.sp-tr{position:absolute;right:calc(120px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));background:rgba(18,14,26,.82);border:2px solid #f4efe2;padding:6px 10px;font-size:15px;box-shadow:3px 3px 0 #000}
+.sp-bar{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 10px}
+.sp-group{display:flex;gap:4px}
+.sp-act{position:absolute;left:50%;transform:translateX(-50%);bottom:62px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.sp-hint{background:rgba(18,14,26,.75);padding:4px 8px;font-size:14px}
+.sp-pad{position:absolute;left:12px;bottom:60px;display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px}
+.sp-pad button{padding:0;font-size:18px}.sp-pad [data-k=up]{grid-column:2}.sp-pad [data-k=left]{grid-column:1;grid-row:2}.sp-pad [data-k=down]{grid-column:2;grid-row:2}.sp-pad [data-k=right]{grid-column:3;grid-row:2}
+@media (pointer:coarse){.sp-pad{display:grid}}
+.sp-card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,6,14,.25)}
+.sp-panel{max-width:560px;width:100%;max-height:calc(100% - 20px);overflow:auto;background:rgba(20,16,30,.94);border:3px solid #f4efe2;box-shadow:6px 6px 0 #000;padding:18px 22px;font-size:17px;line-height:1.45}
+.sp-panel h1,.sp-panel h2{margin:4px 0 8px;font-weight:700}.sp-panel h2{font-size:28px;color:#e8c27a}
+.sp-logo{font-size:52px;letter-spacing:4px;color:#ffe2a0;text-shadow:4px 4px 0 #8a3a2a,8px 8px 0 #000;text-align:center}
+.sp-sub{text-align:center;color:#c9c2d6;margin-top:0}.sp-small{font-size:14px;color:#c9c2d6}
+.sp-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.sp-row .sp-main{background:#e8a33a;color:#1a1420}
+.sp-levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sp-levels button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.sp-levels b{font-size:20px}
+.sp-stars{color:#ffd24a;font-size:24px;letter-spacing:2px}.sp-stars i{color:#4a4256;font-style:normal}.sp-levels .sp-stars{font-size:16px}.sp-small-stars{font-size:16px}
+.sp-how{padding-left:18px;margin:0}.sp-how li{margin:4px 0}
+blockquote{margin:12px 0;padding:8px 12px;border-left:4px solid #e8a33a;background:rgba(255,255,255,.05);font-size:18px}
+blockquote cite{display:block;font-size:13px;color:#a9a2b6;font-style:normal;margin-top:4px}
+.sp-sound{position:absolute;right:calc(52px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px))}.sp-exit{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:6px 10px!important}
+.sp-standalone .sp-sound{right:calc(10px + env(safe-area-inset-right,0px))}.sp-standalone .sp-tr{right:calc(78px + env(safe-area-inset-right,0px))}
+@media (max-width:640px){.sp-tr{right:10px;top:64px}.sp-root button{font-size:13px;padding:5px 7px}.sp-logo{font-size:38px}.sp-act{bottom:104px}}
+`;
+/* ---------- public API: window.Spotlight.open({ onBest, onExit }) ---------- */
+let SP_GAME = null;
+window.Spotlight = {
+    open(opts) { if (SP_GAME && SP_GAME.running)
+        return; SP_GAME = new Game(opts || {}); SP_GAME.open(); },
+    close() { if (SP_GAME)
+        SP_GAME.close(); },
+    get isOpen() { return !!(SP_GAME && SP_GAME.running); },
+    _dev: () => SP_GAME
+};
+Game.prototype.__plan = function () { const L = parseLevel(LEVELS[this.li]); L.pieces = this.pieces.map(p => ({ ...p })); L.start = { r: this.av.r, c: this.av.c }; const s = solve(L); return s ? s.plan : []; };
+
+})();
+window.Spotlight.open({standalone: true});
+</script>
+</body></html>

@@ -67,3 +67,17 @@ body { font-family: var(--deck-sans); }
   font-family: var(--deck-serif);
 }
 .back, .eyebrow, .action { letter-spacing: .04em; }
+
+.game-group > summary { border-radius: 6px; cursor: pointer; list-style: none; }
+.game-group > summary::-webkit-details-marker { display: none; }
+.game-group > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.game-group[open] > summary .game-arrow { transform: rotate(180deg); padding: 0 0 0 18px; }
+.game-submenu { display: grid; gap: 8px; border-left: 2px solid var(--gold); margin: 10px 0 2px 12px; padding-left: 10px; }
+.game-submenu .game-card-link { grid-template-columns: 1fr auto; padding-left: 16px !important; }
+.game-submenu .game-preview { display: none; }
+.game-submenu .game-link-copy { padding: 12px 0; }
+.game-submenu .game-link-copy > .game-title { font-size: 22px; grid-row: 1; }
+.game-submenu .game-description { color: var(--muted); font: 400 14px/1.4 var(--deck-sans); letter-spacing: normal; text-transform: none; }
+.game-submenu a { text-decoration: none; text-transform: none; letter-spacing: normal; }
+.game-submenu a .game-title { color: var(--ink); }
+.game-submenu a .game-arrow { color: var(--red); }

@@ -5,6 +5,16 @@ const destinations = {
   lessons: { label: 'Lessons', symbol: '≋', description: 'Lesson activities and learning materials will appear here.', emptyTitle: 'Lessons are on their way.', emptyCopy: 'This class does not have lesson materials posted yet.' },
   resources: { label: 'Resources', symbol: '◇', description: 'Extra materials, useful links and class activities.', emptyTitle: 'Resources are on their way.', emptyCopy: 'This class does not have extra resources posted yet.' }
 };
+const monsterCallsGames = [
+  { title: 'Before Mum Wakes Up', href: '/games/before-mum-wakes-up.html', theme: 'a-monster-calls-showdown', copy: 'Help Conor get through the morning in his kitchen.' },
+  { title: 'The Prince’s Ride', href: '/games/the-princes-ride.html', theme: 'a-monster-calls-showdown', copy: 'Ride through the kingdom from the monster’s first tale.' },
+  { title: 'The Parsonage', href: '/games/the-parsonage.html', theme: 'a-monster-calls-showdown', copy: 'Explore the world of the parson and the apothecary.' },
+  { title: 'One Leaf', href: '/games/one-leaf.html', theme: 'a-monster-calls-showdown', copy: 'Steer a yew leaf and collect lines from the novel.' },
+  { title: 'Lily’s Note', href: '/games/lilys-note.html', theme: 'a-monster-calls-showdown', copy: 'Unfold the note while the teacher is looking away.' },
+  { title: 'Spotlight', href: '/games/spotlight.html', theme: 'a-monster-calls-showdown', copy: 'Turn mirrors to light every face in the room.' },
+  { title: 'Night Shift 12.06', href: '/games/night-shift-1206.html', theme: 'a-monster-calls-showdown', copy: 'Sneak through Grandma’s house and hide the yew clues before 12.07.' },
+  { title: 'A Monster Calls Showdown', href: '/games/a-monster-calls-showdown/', theme: 'a-monster-calls-showdown', copy: 'Draft fighters from the novel and answer questions to land your attacks.' }
+];
 const games = {
   '6LVA': [
     { title: 'Irish Legends Showdown', copy: 'Draft legendary fighters and battle with Magic, Strength and Clever. Answer questions from the legends to land your attacks.', href: 'games/irish-legends-showdown/', theme: 'irish-legends-showdown' },
@@ -17,7 +27,7 @@ const games = {
     { title: 'Conjunction Aura Farm', copy: 'Build stronger sentences by choosing the right conjunction.', href: 'games/conjunction-aura-farm.html', theme: 'aura-farm' }
   ],
   '5SI': [
-    { title: 'A Monster Calls Showdown', copy: 'Draft characters from Conor’s world and the monster’s tales. Answer questions to battle with Power, Anger and Intelligence.', href: '/games/a-monster-calls-showdown/', theme: 'a-monster-calls-showdown' },
+    { title: 'A Monster Calls Games', theme: 'a-monster-calls-showdown', children: monsterCallsGames },
     { title: 'Venus Walk', copy: 'A ready-to-play classroom game for practising English.', href: 'games/venus-walk.html', theme: 'venus-walk' },
     { title: 'Between the Lines', copy: 'Practise spotting clues, making inferences and reading between the lines.', href: 'games/between-the-lines.html', theme: 'between-lines' },
     { title: 'Annotator', copy: 'Read closely, annotate key details and build stronger interpretations.', href: 'games/annotator.html', theme: 'annotator' }
@@ -53,13 +63,26 @@ if (itemList) {
   document.querySelector('.resource-tab').textContent = page.label;
   document.getElementById('games-title').textContent = itemList.length === 1 ? itemList[0].title : `${className} ${page.label.toLowerCase()}`;
   document.getElementById('games-copy').textContent = itemList.length === 1 ? itemList[0].copy : `Choose a ${section === 'lessons' ? 'lesson' : 'game'} to open in a new tab.`;
-  document.getElementById('games-list').innerHTML = itemList.map(game => `
+  const gameCard = (game, showDescription = false) => `
     <a class="game-card-link" href="${withEslClass(game.href, className)}" target="_blank" rel="noopener">
       <span class="game-preview game-preview--${game.theme}" aria-hidden="true">✦</span>
-      <span class="game-link-copy"><span class="game-link-label">${section === 'lessons' ? 'Open lesson' : 'Open game'}</span><span>${game.title}</span></span>
+      <span class="game-link-copy">${showDescription
+        ? `<span class="game-description">${game.copy}</span>`
+        : `<span class="game-link-label">${section === 'lessons' ? 'Open lesson' : 'Open game'}</span>`
+      }<span class="game-title">${game.title}</span></span>
       <span class="game-arrow" aria-hidden="true">→</span>
     </a>
-  `).join('');
+  `;
+  document.getElementById('games-list').innerHTML = itemList.map(game => game.children ? `
+    <details class="game-group" id="monster-calls-games"${location.hash === '#monster-calls-games' ? ' open' : ''}>
+      <summary class="game-card-link">
+        <span class="game-preview game-preview--${game.theme}" aria-hidden="true">✦</span>
+        <span class="game-link-copy"><span class="game-link-label">Browse games</span><span>${game.title}</span></span>
+        <span class="game-arrow" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="game-submenu">${game.children.map(child => gameCard(child, true)).join('')}</div>
+    </details>
+  ` : gameCard(game)).join('');
 }
 
 applyEslContext();
