@@ -29,7 +29,6 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .game-preview--annotator { background-color: #e4e2da; background-image: url("../assets/watercolor-ink-paper.png"); color: #d6202b; }
 .game-preview--aura-farm { background-color: #160f2b; background-image: url("../assets/internal-ink-hero.png"); color: #d3ff3e; }
 .game-preview--junior-detective { background-color: #1f3448; background-image: url("../assets/watercolor-ink-paper.png"); color: #e4b34a; }
-.game-preview--a-monster-calls-showdown { background-image: linear-gradient(#25203f36, #201c3750), url("../games/a-monster-calls-showdown/art/yew-at-night.webp"); color: #fff0cf; }
 .game-preview--irish-legends-showdown { background-image: linear-gradient(#152d2240, #152d2250), url("../games/irish-legends-showdown/art/legend-causeway.webp"); color: #fff5ce; }
 .game-preview--irish-word-search { background-image: linear-gradient(#29362b36, #29362b36), url("../lessons/6lva/unit-2/assets/fionn.webp"); color: #fff5ce; }
 .game-preview--holes-showdown { background-image: linear-gradient(#41292a20, #41292a59), url("../games/holes-showdown/img/c01.jpg"); color: #fff5ce; }

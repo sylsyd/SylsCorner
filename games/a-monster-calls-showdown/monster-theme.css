@@ -62,3 +62,5 @@ body.amc-showdown[data-screen="battle"]::before {
   .amc-showdown .match-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .amc-showdown .match-options > :is(#difficulty-options, .teams, .row:last-child) { grid-column:1 / -1; }
 }
+
+.amc-showdown .review-link { display:inline-flex; align-items:center; min-height:48px; text-decoration:none; }
