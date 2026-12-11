@@ -42,12 +42,12 @@ body.amc-showdown[data-screen="battle"]::before {
 .amc-showdown .stage { background-position:center 51%; }
 .amc-showdown .fc .tn { background:#35546b; }
 .amc-showdown .fc.b .tn { background:#6b4b71; }
-.amc-showdown .atk b { font-size:clamp(18px,1.8vw,28px); }
-.amc-showdown .stat { grid-template-columns:6em 1fr 2.4em; }
+.amc-showdown .atk b { font-size:clamp(16px,1.6vw,24px); }
+.amc-showdown .stat { grid-template-columns:8em minmax(0,1fr) 2.4em; }
 .amc-showdown .log { background:#25283bef; border-color:#827295; }
-.amc-showdown .atk[data-s="nerve"] { --button-highlight:#eae1f8; --button-base:#cdbbe8; --button-rim:#685482; }
+.amc-showdown .atk[data-s="anger"] { --button-highlight:#eae1f8; --button-base:#cdbbe8; --button-rim:#685482; }
 .amc-showdown .atk[data-s="power"] { --button-highlight:#ffe6c9; --button-base:#eac28e; --button-rim:#936835; }
-.amc-showdown .atk[data-s="wit"] { --button-highlight:#e6f2e1; --button-base:#badcc8; --button-rim:#497768; }
+.amc-showdown .atk[data-s="intelligence"] { --button-highlight:#e6f2e1; --button-base:#badcc8; --button-rim:#497768; }
 
 .amc-showdown #intro-dialog, .amc-showdown #intro-dialog::backdrop { background:#000; }
 

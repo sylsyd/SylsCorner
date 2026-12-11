@@ -69,8 +69,8 @@
     <div class="mid">
       <div class="turn" id="turn" aria-live="polite"></div>
       <button class="atk" data-s="power" type="button"></button>
-      <button class="atk" data-s="nerve" type="button"></button>
-      <button class="atk" data-s="wit" type="button"></button>
+      <button class="atk" data-s="anger" type="button"></button>
+      <button class="atk" data-s="intelligence" type="button"></button>
       <button class="atk sig" id="sigB" type="button"></button>
       <div class="pips" id="pips"></div>
       <div class="log" id="log" aria-live="polite"></div>
@@ -113,7 +113,7 @@ import * as computer from "./computer.js";
 
 mountShowdown({
   fighters, costs, sprites, groups, bank, challengeQuestions, computer, aliases:[],
-  stats:{power:["POWER","punch","Power"],nerve:["NERVE","projectile","Nerve"],wit:["WIT","kick","Wit"]},
+  stats:{power:["POWER","punch","Power"],anger:["ANGER","projectile","Anger"],intelligence:["INTELLIGENCE","kick","Intelligence"]},
   customQuestionsKey:"aMonsterCallsShowdownQuestions",
   healMessage:"The yew’s remedy restores up to 10 HP to each fighter."
 });
