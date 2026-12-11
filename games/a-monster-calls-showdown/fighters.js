@@ -19,7 +19,8 @@ const roster = [
 ];
 
 export const fighters = roster.map(([name,sub,grp,hp,power,anger,intelligence,,move,txt],i)=>({
-  i,name,sub,grp,hp,power,anger,intelligence,move,txt,img:"img/c"+String(i+1).padStart(2,"0")+".webp"
+  i,name,sub,grp,hp,power,anger,intelligence,move,txt,img:"img/c"+String(i+1).padStart(2,"0")+".webp",
+  ...(name==="Conor" ? {reactions:{hit:"img/conor-excited.webp",hurt:"img/conor-hurt.webp"}} : {})
 }));
 export const costs = roster.map(row=>row[7]);
 export const groups = [...new Set(fighters.map(fighter=>fighter.grp))];

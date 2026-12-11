@@ -83,6 +83,16 @@ const show=id=>{
 };
 const col=t=>t?"var(--B)":"var(--A)";
 const statKeys=Object.keys(STAT);
+const reactionImages=new Map();
+
+function preloadReactions(card){
+  for(const url of Object.values(card.reactions??{})){
+    if(reactionImages.has(url))continue;
+    const image=new Image();
+    image.src=url;
+    reactionImages.set(url,image);
+  }
+}
 
 /* draft */
 $("toDraft").onclick=()=>{
@@ -147,6 +157,7 @@ function renderDraft(){
 function pick(i){
   draft.p[draft.turn].push(i);
   stage.preloadSprite(i);
+  preloadReactions(C[i]);
   tone(520,.1,"triangle");
   const count=draft.p[0].length+draft.p[1].length;
   draft.turn=[0,1,1,0][count%4];
@@ -352,7 +363,7 @@ function queueComputerTurn() {
 }
 function card(t){
   const T=S.t[t],c=fighter(t),mx=c.hp+T.bon,hp=Math.max(0,T.hp[T.cur]),pct=hp/mx*100;
-  return `<div class="fc ${t?"b":""} ${S.turn===t?"act":"dim"}" id="fc${t}"><div class="tn"><span>${esc(T.name)}</span><span>${c.grp}</span></div><img src="${c.img}" alt="${esc(c.name)}"><div class="bd"><h3>${esc(c.name)}</h3><div class="sub">${esc(c.sub)}</div>
+  return `<div class="fc ${t?"b":""} ${S.turn===t?"act":"dim"}" id="fc${t}"><div class="tn"><span>${esc(T.name)}</span><span>${c.grp}</span></div><img class="fighter-portrait" src="${c.img}" alt="${esc(c.name)}"><div class="bd"><h3>${esc(c.name)}</h3><div class="sub">${esc(c.sub)}</div>
   <div class="hpbar ${pct<35?"low":""}"><i style="width:${pct}%"></i><span>${hp} / ${mx} HP${T.bon?` (+${T.bon} bonus)`:""}</span></div><div class="chg ${T.ch>=100?"full":""}"><i style="width:${T.ch}%"></i><span>Signature ${T.ch>=100?"ready!":Math.round(T.ch)+"%"}</span></div>
   ${statKeys.map(s=>`<div class="stat"><span>${STAT[s][0]}</span><span class="m"><i style="width:${c[s]}%"></i></span><em>${c[s]}</em></div>`).join("")}
   <div class="mv"><b>${esc(c.move)}</b>: ${esc(c.txt)}</div>
@@ -398,6 +409,10 @@ $("ovrB").onclick=()=>{if($("ovrB").hidden)return;pend.ok=true;$("qmsg").textCon
 $("goB").onclick=()=>{$("qov").hidden=true;resolve(pend.ok)};
 document.addEventListener("keydown",e=>{if($("qov").hidden)return;if(/^[1-4]$/.test(e.key)&&pend.ok===null)answer(+e.key-1);if(e.key==="Enter"&&!$("goB").hidden){e.preventDefault();$("goB").click()}});
 function pop(t,txt,miss){const el=$("fc"+t);if(!el)return;const d=document.createElement("div");d.className="dmg"+(miss?" miss":"");d.textContent=txt;el.appendChild(d);setTimeout(()=>d.remove(),1300)}
+function setCardReaction(team,kind){
+  const image=reactionImages.get(fighter(team).reactions?.[kind]);
+  if(image?.naturalWidth>0) $("fc"+team).querySelector(".fighter-portrait").src=image.src;
+}
 function resolve(ok){
   S.busy=true;renderBattle();
   const at=S.turn,df=1-at,A=fighter(at),D=fighter(df),T=S.t[at],DT=S.t[df],sig=pend.s==="sig";
@@ -407,6 +422,8 @@ function resolve(ok){
     else{let dmg,why;
       if(sig){dmg=rnd(30,40);T.ch=0;why=`${A.move}! A signature hit`}
       else{const a=A[pend.s],d=D[pend.s];dmg=normalDamage(a,d,rnd(0,6));T.ch=Math.min(100,T.ch+Math.round(dmg*.8));why=`${STAT[pend.s][0]} ${a} vs ${d}`}
+      setCardReaction(at,"hit");
+      setCardReaction(df,"hurt");
       DT.hp[DT.cur]-=dmg;DT.ch=Math.min(100,DT.ch+dmg);sfx.hit();pop(df,"-"+dmg);$("fc"+df).classList.add("shake");say(`${why}: ${A.name} hits ${D.name} for ${dmg} damage.`)}
     setTimeout(()=>after(df),800);
   });
@@ -414,7 +431,9 @@ function resolve(ok){
 function after(df){
   const DT=S.t[df];
   if(DT.hp[DT.cur]<=0){
-    renderBattle();const el=$("fc"+df);el.insertAdjacentHTML("beforeend",`<div class="ko">KNOCKED OUT</div>`);sfx.ko();stage.ko(df);
+    renderBattle();
+    setCardReaction(df,"hurt");
+    const el=$("fc"+df);el.insertAdjacentHTML("beforeend",`<div class="ko">KNOCKED OUT</div>`);sfx.ko();stage.ko(df);
     const gone=fighter(df).name;
     setTimeout(()=>{
       if(DT.cur+1>=DT.sq.length){win(1-df);return}
