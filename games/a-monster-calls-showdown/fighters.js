@@ -144,19 +144,49 @@ const queenAtlas = {
   }
 };
 
+const dadAtlas = {
+  url: new URL("./img/dad-battle.png", import.meta.url).href,
+  scale: 34/369,
+  frames: {
+    idle: [104, 24, 193, 369, 96],
+    walk: [[504, 24, 219, 372, 114], [920, 24, 228, 372, 116]],
+    punch: [66, 443, 296, 353, 109],
+    throw: [462, 443, 316, 352, 131],
+    kick: [909, 443, 287, 354, 102],
+    hurt: [65, 852, 227, 378, 135],
+    ko: [461, 934, 266, 298, 157],
+    special: [896, 839, 237, 391, 140]
+  }
+};
+
+const apothecaryAtlas = {
+  url: new URL("./img/apothecary-battle.png", import.meta.url).href,
+  scale: 33/376,
+  frames: {
+    idle: [106, 14, 191, 376, 94],
+    walk: [[499, 14, 232, 375, 119], [917, 14, 230, 376, 119]],
+    punch: [72, 431, 300, 355, 103],
+    throw: [459, 431, 304, 356, 134],
+    kick: [910, 427, 276, 359, 101],
+    hurt: [60, 837, 245, 393, 140],
+    ko: [451, 928, 280, 299, 167],
+    special: [882, 825, 263, 405, 154]
+  }
+};
+
 export const sprites = [
   {"sk":"#deb291","hr":"#362b30","hs":["short"],"top":"#535d7e","bot":"#31364c","pc":"#a4c8ed",atlas:conorAtlas},
   {"sk":"#67543d","hr":"#39472f","hs":["branches"],"top":"#5c4d37","bot":"#3d402d","eye":"#f9cf6c","pc":"#d3cf77","big":1,atlas:monsterAtlas},
   {"sk":"#e3b8a6","hr":"#bdc2d2","hs":["long"],"top":"#6f4974","bot":"#3d344e","pc":"#d6b9e6",atlas:grandmaAtlas},
   {"sk":"#c18d73","hr":"#492f32","hs":["long"],"top":"#3d5868","bot":"#313849","pc":"#b8e3de",atlas:lilyAtlas},
   {"sk":"#e6b99e","hr":"#b48358","hs":["short"],"top":"#283448","bot":"#282733","pc":"#a3b0eb",atlas:harryAtlas},
-  {"sk":"#d9ac8d","hr":"#422b26","hs":["short"],"top":"#92745b","bot":"#49434a","acc":["beard"],"bd":"#432e2d","pc":"#ffd2af"},
+  {"sk":"#d9ac8d","hr":"#422b26","hs":["short"],"top":"#92745b","bot":"#49434a","acc":["beard"],"bd":"#432e2d","pc":"#ffd2af",atlas:dadAtlas},
   {"sk":"#dcb49e","hr":"#32262c","hs":["long"],"top":"#2b5d63","bot":"#333749","acc":["glasses"],"pc":"#97d3d2"},
   {"sk":"#d3a385","hr":"#644638","hs":["curly"],"top":"#663e52","bot":"#4a3b42","pc":"#d3a5bb"},
   {"sk":"#dcae93","hr":"#a88753","hs":["short","circlet"],"top":"#344f81","bot":"#303b5d","pc":"#cbd4ff",atlas:princeAtlas},
   {"sk":"#eab9ab","hr":"#574050","hs":["long","circlet"],"top":"#74374d","bot":"#582d43","pc":"#ffc1dc","dress":1,atlas:queenAtlas},
   {"sk":"#d19d79","hr":"#53302a","hs":["long"],"top":"#934e42","bot":"#73534b","pc":"#ffd3a6","dress":1},
-  {"sk":"#d4a789","hr":"#beb6a9","hs":["wild"],"top":"#8f653d","bot":"#5c4635","acc":["beard"],"bd":"#bbb3a7","pc":"#eed18e"},
+  {"sk":"#d4a789","hr":"#beb6a9","hs":["wild"],"top":"#8f653d","bot":"#5c4635","acc":["beard"],"bd":"#bbb3a7","pc":"#eed18e",atlas:apothecaryAtlas},
   {"sk":"#d5ad96","hr":"#6b574e","hs":["short"],"top":"#36343d","bot":"#2b2933","pc":"#d9dee9",atlas:parsonAtlas},
   {"sk":"#a3b9be","hr":"#688388","hs":["long"],"top":"#58747b","bot":"#40535f","eye":"#e4ffff","pc":"#a4fbf4","opacity":0.68},
   {"sk":"#9d674f","hr":"#322932","hs":["curly"],"top":"#3d516d","bot":"#36384d","pc":"#a9c2f8"},
