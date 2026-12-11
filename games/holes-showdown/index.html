@@ -44,15 +44,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 
 <style>
 #intro-dialog {
-  position:fixed; inset:0; margin:0; border:0;
+  position:fixed; inset:0; margin:0; border:0; padding:0;
   width:100%; height:100dvh; max-width:none; max-height:none;
-  padding:12px max(12px,2vw); background:#160f0a; color:var(--card);
+  overflow:hidden; background:#160f0a; color:var(--card);
 }
-#intro-dialog[open] { display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px }
 #intro-dialog::backdrop { background:#160f0a }
-#intro-video { display:block; width:100%; height:100%; min-height:0; object-fit:contain }
-.intro-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px }
+#intro-video { display:block; width:100%; height:100%; object-fit:cover; pointer-events:none }
+.intro-actions {
+  position:absolute; inset-inline-end:max(16px, env(safe-area-inset-right));
+  inset-block-end:max(16px, env(safe-area-inset-bottom));
+  display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px;
+}
 .intro-actions .tb { background:var(--card); color:var(--ink) }
+@media (max-aspect-ratio: 4/3) { #intro-video { object-fit:contain } }
 #setup .panel{max-width:1100px;margin:0 auto;display:grid;gap:22px}
 #setup h2{font-size:clamp(30px,3.2vw,48px)}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
@@ -72,10 +76,9 @@ textarea{width:100%;min-height:140px;font:16px/1.4 ui-monospace,monospace;paddin
 .small{font-size:15px;opacity:.8}
 </style>
 <dialog id="intro-dialog" aria-label="Holes Showdown intro">
-  <video id="intro-video" src="intro.mp4" controls playsinline preload="none" aria-label="Holes Showdown intro video"></video>
+  <video id="intro-video" src="intro.mp4" playsinline preload="none" aria-label="Holes Showdown intro video"></video>
   <div class="intro-actions">
     <button class="tb" id="intro-play" type="button" hidden>Play intro</button>
-    <button class="tb" id="intro-sound" type="button" hidden>Turn sound on</button>
     <button class="tb" id="intro-skip" type="button" autofocus>Skip intro</button>
   </div>
 </dialog>
@@ -564,7 +567,6 @@ $("newB").onclick=()=>show("setup");
 const introDialog = $("intro-dialog");
 const introVideo = $("intro-video");
 const introPlay = $("intro-play");
-const introSound = $("intro-sound");
 
 async function playIntro() {
   introPlay.hidden = true;
@@ -587,7 +589,6 @@ async function playIntro() {
 function openIntro() {
   introVideo.currentTime = 0;
   introVideo.muted = false;
-  introSound.hidden = true;
   introDialog.showModal();
   playIntro();
 }
@@ -599,9 +600,6 @@ function finishIntro() {
 }
 introVideo.addEventListener("ended", finishIntro);
 introVideo.addEventListener("error", finishIntro);
-introVideo.addEventListener("volumechange", () => {
-  introSound.hidden = !introVideo.muted;
-});
 introDialog.addEventListener("cancel", event => {
   event.preventDefault();
   finishIntro();
@@ -609,10 +607,6 @@ introDialog.addEventListener("cancel", event => {
 introDialog.addEventListener("close", () => $("toDraft").focus());
 $("intro-skip").onclick = finishIntro;
 introPlay.onclick = playIntro;
-introSound.onclick = () => {
-  introVideo.muted = false;
-  playIntro();
-};
 $("intro-replay").onclick = openIntro;
 openIntro();
 }
