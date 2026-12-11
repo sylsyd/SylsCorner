@@ -146,6 +146,7 @@ function renderDraft(){
 }
 function pick(i){
   draft.p[draft.turn].push(i);
+  stage.preloadSprite(i);
   tone(520,.1,"triangle");
   const count=draft.p[0].length+draft.p[1].length;
   draft.turn=[0,1,1,0][count%4];
@@ -191,13 +192,14 @@ const shade=(h,a)=>"#"+[1,3,5].map(i=>Math.max(0,Math.min(255,parseInt(h.substr(
 const stage=(()=>{
   const box=$("stage"),cv=$("cv"),c=cv.getContext("2d"),RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const atlases=new Map();
-  for(const {atlas} of SPR){
-    if(!atlas)continue;
+  const resolution=SPR.some(sprite=>sprite.atlas)?2:1;
+  function preloadSprite(index){
+    const atlas=SPR[index].atlas;
+    if(!atlas||atlases.has(atlas))return;
     const image=new Image();
+    atlases.set(atlas,{image,frames:atlas.frames,scale:atlas.scale??1/12});
     image.src=atlas.url;
-    atlases.set(atlas,{image,frames:atlas.frames});
   }
-  const resolution=atlases.size?2:1;
   const H=54,FOOT=49;let W=200,fr=0,fx=[],flash=0,shake=0;
   const sides=[{x:-30,bx:60,y:0,pose:"idle",flash:0,ko:0,glow:0},{x:230,bx:140,y:0,pose:"idle",flash:0,ko:0,glow:0}];
   const tw=(ms,fn)=>new Promise(res=>{if(RM){fn(1);return res()}const t0=performance.now();const st=n=>{const p=Math.min(1,(n-t0)/ms);fn(p);p<1?requestAnimationFrame(st):res()};requestAnimationFrame(st)});
@@ -269,9 +271,8 @@ const stage=(()=>{
     else if(pose==="hurt"){R(17+bw,12+by,2,7,sp.top);R(18+bw,19+by,2,2,sp.sk)}
     else{R(16+bw,13+by,2,8,sp.top);R(16+bw,21+by,2,2,sp.sk);if(has("onion")){R(17,21+by,3,3,"#efe3b0");R(18,20+by,1,1,"#6a9a30")}if(has("seeds"))R(17,21+by,3,3,"#eeeeee")}}
   function drawAtlas(atlas,pose,flashing){
-    const {image,frames}=atlas;
+    const {image,frames,scale}=atlas;
     const [x,y,w,h,anchor]=pose==="walk"?frames.walk[(fr>>3)%2]:frames[pose]??frames.idle;
-    const scale=1/12;
     if(flashing)c.filter="brightness(1.8)";
     c.drawImage(image,x,y,w,h,-anchor*scale,-h*scale,w*scale,h*scale);
   }
@@ -318,7 +319,7 @@ const stage=(()=>{
   function ko(t){const s=sides[t];s.pose="ko";s.ko=1;setTimeout(()=>s.ko=2,RM?0:130);banner("K.O.!")}
   function enter(t){const s=sides[t];size();s.ko=0;s.y=0;s.pose="walk";const st=t?W+20:-20;s.x=st;tw(700,p=>s.x=st+(s.bx-st)*p).then(()=>s.pose="idle")}
   function reset(){size();fx=[];enter(0);enter(1);banner("FIGHT!")}
-  return {attack,ko,enter,reset};
+  return {attack,ko,enter,reset,preloadSprite};
 })();
 
 function startBattle(p,names){

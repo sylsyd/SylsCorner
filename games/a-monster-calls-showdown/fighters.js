@@ -39,16 +39,76 @@ const conorAtlas = {
   }
 };
 
+const monsterAtlas = {
+  url: new URL("./img/monster-battle.png", import.meta.url).href,
+  scale: 42/386,
+  frames: {
+    idle: [75, 11, 243, 386, 125],
+    walk: [[481, 11, 261, 385, 137], [894, 10, 267, 386, 142]],
+    punch: [44, 428, 333, 379, 131],
+    throw: [451, 433, 359, 373, 142],
+    kick: [910, 431, 298, 374, 101],
+    hurt: [28, 851, 295, 380, 172],
+    ko: [437, 912, 321, 323, 181],
+    special: [851, 830, 368, 401, 185]
+  }
+};
+
+const grandmaAtlas = {
+  url: new URL("./img/grandma-battle.png", import.meta.url).href,
+  scale: 32/375,
+  frames: {
+    idle: [99, 17, 192, 375, 100],
+    walk: [[511, 17, 218, 375, 104], [923, 17, 221, 375, 107]],
+    punch: [64, 440, 304, 360, 110],
+    throw: [459, 439, 329, 361, 131],
+    kick: [926, 438, 275, 362, 79],
+    hurt: [59, 848, 238, 386, 140],
+    ko: [463, 938, 263, 297, 152],
+    special: [898, 832, 279, 402, 132]
+  }
+};
+
+const harryAtlas = {
+  url: new URL("./img/harry-battle.png", import.meta.url).href,
+  scale: 32/382,
+  frames: {
+    idle: [107, 8, 183, 382, 94],
+    walk: [[503, 8, 215, 382, 119], [928, 8, 210, 382, 114]],
+    punch: [74, 436, 300, 361, 102],
+    throw: [466, 434, 311, 363, 130],
+    kick: [912, 430, 288, 367, 105],
+    hurt: [68, 838, 239, 389, 133],
+    ko: [480, 928, 247, 299, 142],
+    special: [929, 820, 264, 407, 113]
+  }
+};
+
+const princeAtlas = {
+  url: new URL("./img/prince-battle.png", import.meta.url).href,
+  scale: 34/375,
+  frames: {
+    idle: [104, 15, 188, 375, 96],
+    walk: [[508, 16, 221, 377, 110], [924, 16, 229, 376, 112]],
+    punch: [72, 438, 288, 357, 103],
+    throw: [464, 435, 309, 361, 129],
+    kick: [913, 435, 280, 361, 98],
+    hurt: [67, 863, 238, 368, 133],
+    ko: [468, 942, 266, 294, 150],
+    special: [882, 845, 313, 386, 154]
+  }
+};
+
 export const sprites = [
   {"sk":"#deb291","hr":"#362b30","hs":["short"],"top":"#535d7e","bot":"#31364c","pc":"#a4c8ed",atlas:conorAtlas},
-  {"sk":"#67543d","hr":"#39472f","hs":["branches"],"top":"#5c4d37","bot":"#3d402d","eye":"#f9cf6c","pc":"#d3cf77","big":1},
-  {"sk":"#e3b8a6","hr":"#bdc2d2","hs":["long"],"top":"#6f4974","bot":"#3d344e","pc":"#d6b9e6"},
+  {"sk":"#67543d","hr":"#39472f","hs":["branches"],"top":"#5c4d37","bot":"#3d402d","eye":"#f9cf6c","pc":"#d3cf77","big":1,atlas:monsterAtlas},
+  {"sk":"#e3b8a6","hr":"#bdc2d2","hs":["long"],"top":"#6f4974","bot":"#3d344e","pc":"#d6b9e6",atlas:grandmaAtlas},
   {"sk":"#c18d73","hr":"#492f32","hs":["long"],"top":"#3d5868","bot":"#313849","pc":"#b8e3de"},
-  {"sk":"#e6b99e","hr":"#b48358","hs":["short"],"top":"#283448","bot":"#282733","pc":"#a3b0eb"},
+  {"sk":"#e6b99e","hr":"#b48358","hs":["short"],"top":"#283448","bot":"#282733","pc":"#a3b0eb",atlas:harryAtlas},
   {"sk":"#d9ac8d","hr":"#422b26","hs":["short"],"top":"#92745b","bot":"#49434a","acc":["beard"],"bd":"#432e2d","pc":"#ffd2af"},
   {"sk":"#dcb49e","hr":"#32262c","hs":["long"],"top":"#2b5d63","bot":"#333749","acc":["glasses"],"pc":"#97d3d2"},
   {"sk":"#d3a385","hr":"#644638","hs":["curly"],"top":"#663e52","bot":"#4a3b42","pc":"#d3a5bb"},
-  {"sk":"#dcae93","hr":"#a88753","hs":["short","circlet"],"top":"#344f81","bot":"#303b5d","pc":"#cbd4ff"},
+  {"sk":"#dcae93","hr":"#a88753","hs":["short","circlet"],"top":"#344f81","bot":"#303b5d","pc":"#cbd4ff",atlas:princeAtlas},
   {"sk":"#eab9ab","hr":"#574050","hs":["long","circlet"],"top":"#74374d","bot":"#582d43","pc":"#ffc1dc","dress":1},
   {"sk":"#d19d79","hr":"#53302a","hs":["long"],"top":"#934e42","bot":"#73534b","pc":"#ffd3a6","dress":1},
   {"sk":"#d4a789","hr":"#beb6a9","hs":["wild"],"top":"#8f653d","bot":"#5c4635","acc":["beard"],"bd":"#bbb3a7","pc":"#eed18e"},
