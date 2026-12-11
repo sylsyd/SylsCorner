@@ -270,13 +270,16 @@ const stage=(()=>{
     else if(pose==="special"){R(17+bw,5+by,2,8,sp.top);R(17+bw,3+by,2,2,sp.sk)}
     else if(pose==="hurt"){R(17+bw,12+by,2,7,sp.top);R(18+bw,19+by,2,2,sp.sk)}
     else{R(16+bw,13+by,2,8,sp.top);R(16+bw,21+by,2,2,sp.sk);if(has("onion")){R(17,21+by,3,3,"#efe3b0");R(18,20+by,1,1,"#6a9a30")}if(has("seeds"))R(17,21+by,3,3,"#eeeeee")}}
-  function drawAtlas(atlas,pose,flashing){
+  function drawAtlas(atlas,pose,flashing,idleDip){
     const {image,frames,scale}=atlas;
     const [x,y,w,h,anchor]=pose==="walk"?frames.walk[(fr>>3)%2]:frames[pose]??frames.idle;
     if(flashing)c.filter="brightness(1.8)";
-    c.drawImage(image,x,y,w,h,-anchor*scale,-h*scale,w*scale,h*scale);
+    // Reuse the idle art for a second frame, keeping both feet on the ground.
+    const horizontalScale=scale*(idleDip ? 1.025 : 1);
+    const height=h*scale*(idleDip ? 0.94 : 1);
+    c.drawImage(image,x,y,w,h,-anchor*horizontalScale,-height,w*horizontalScale,height);
   }
-  function frame(){requestAnimationFrame(frame);if(!S||$("battle").hidden)return;size();fr++;
+  function frame(time){requestAnimationFrame(frame);if(!S||$("battle").hidden)return;size();fr++;
     c.clearRect(0,0,W,H);
     c.save();if(shake>0){shake--;c.translate(Math.round((Math.random()-.5)*3),Math.round((Math.random()-.5)*2))}
     sides.forEach((s,t)=>{const sp=SPR[fighter(t).i];if(s.flash>0)s.flash--;
@@ -289,7 +292,10 @@ const stage=(()=>{
       if(s.glow&&fr%6<3){c.fillStyle=sp.pc;c.globalAlpha=.45;c.fillRect(-15,-37,30,39);c.globalAlpha=1}
       c.globalAlpha=sp.opacity??1;
       const flashing=s.flash>0&&fr%4<2;
-      if(hasSprite)drawAtlas(atlas,s.pose,flashing);
+      if(hasSprite){
+        const idleDip=!RM&&s.pose==="idle"&&Math.floor((time+t*130)/260)%2===1;
+        drawAtlas(atlas,s.pose,flashing,idleDip);
+      }
       else {
         c.translate(-12,-32);
         spr(sp,s.pose,flashing);
