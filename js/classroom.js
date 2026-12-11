@@ -17,6 +17,7 @@ const games = {
     { title: 'Conjunction Aura Farm', copy: 'Build stronger sentences by choosing the right conjunction.', href: 'games/conjunction-aura-farm.html', theme: 'aura-farm' }
   ],
   '5SI': [
+    { title: 'A Monster Calls Showdown', copy: 'Draft characters from Conor’s world and the monster’s tales. Answer questions to battle with Power, Anger and Intelligence.', href: '/games/a-monster-calls-showdown/', theme: 'a-monster-calls-showdown' },
     { title: 'Venus Walk', copy: 'A ready-to-play classroom game for practising English.', href: 'games/venus-walk.html', theme: 'venus-walk' },
     { title: 'Between the Lines', copy: 'Practise spotting clues, making inferences and reading between the lines.', href: 'games/between-the-lines.html', theme: 'between-lines' },
     { title: 'Annotator', copy: 'Read closely, annotate key details and build stronger interpretations.', href: 'games/annotator.html', theme: 'annotator' }

@@ -112,77 +112,56 @@ import { fighters, costs, sprites, groups } from "./fighters.js";
 import { bank, challengeQuestions } from "./questions.js";
 import * as computer from "./computer.js";
 
-const reviewUrl = "/lessons/5si/unit-2/week-5/lesson-7/";
-function reviewGamesUnlocked() {
+mountShowdown({
+  fighters, costs, sprites, groups, bank, challengeQuestions, computer, aliases:[],
+  stats:{power:["POWER","punch","Power"],anger:["ANGER","projectile","Anger"],intelligence:["INTELLIGENCE","kick","Intelligence"]},
+  customQuestionsKey:"aMonsterCallsShowdownQuestions",
+  healMessage:"The yew’s remedy restores up to 10 HP to each fighter."
+});
+
+const intro = document.getElementById("intro-dialog");
+const video = document.getElementById("intro-video");
+
+async function openIntro() {
+  if (intro.open) return;
+  video.currentTime = 0;
+  video.muted = false;
+  intro.showModal();
   try {
-    const progress = JSON.parse(localStorage.getItem("amc-w5-before-1207"));
-    if (!progress) return false;
-    if (progress.unlocked === true) return true;
-    return Array.from({ length: 9 }, (_, index) => `r${index + 1}`)
-      .every(round => progress.rounds?.[round]?.stars >= 2);
-  } catch {
-    return false;
-  }
-}
-
-if (reviewGamesUnlocked()) {
-  startGame();
-} else {
-  location.replace(reviewUrl);
-}
-
-function startGame() {
-  mountShowdown({
-    fighters, costs, sprites, groups, bank, challengeQuestions, computer, aliases:[],
-    stats:{power:["POWER","punch","Power"],anger:["ANGER","projectile","Anger"],intelligence:["INTELLIGENCE","kick","Intelligence"]},
-    customQuestionsKey:"aMonsterCallsShowdownQuestions",
-    healMessage:"The yew’s remedy restores up to 10 HP to each fighter."
-  });
-
-  const intro = document.getElementById("intro-dialog");
-  const video = document.getElementById("intro-video");
-
-  async function openIntro() {
-    if (intro.open) return;
-    video.currentTime = 0;
-    video.muted = false;
-    intro.showModal();
+    await video.play();
+  } catch (error) {
+    if (!intro.open || error.name === "AbortError") return;
+    if (error.name !== "NotAllowedError") {
+      finishIntro();
+      return;
+    }
+    video.muted = true;
     try {
       await video.play();
-    } catch (error) {
-      if (!intro.open || error.name === "AbortError") return;
-      if (error.name !== "NotAllowedError") {
-        finishIntro();
-        return;
-      }
-      video.muted = true;
-      try {
-        await video.play();
-      } catch (fallbackError) {
-        if (fallbackError.name !== "AbortError") finishIntro();
-      }
+    } catch (fallbackError) {
+      if (fallbackError.name !== "AbortError") finishIntro();
     }
   }
-
-  function finishIntro() {
-    if (!intro.open) return;
-    video.pause();
-    intro.close();
-  }
-
-  video.addEventListener("ended", finishIntro);
-  video.addEventListener("error", finishIntro);
-  intro.addEventListener("cancel", event => {
-    event.preventDefault();
-    finishIntro();
-  });
-  intro.addEventListener("close", () => {
-    (document.querySelector("#opponentSeg button.on") || document.querySelector("#opponentSeg button")).focus();
-  });
-  document.getElementById("intro-skip").addEventListener("click", finishIntro);
-  document.getElementById("intro-replay").addEventListener("click", openIntro);
-  openIntro();
 }
+
+function finishIntro() {
+  if (!intro.open) return;
+  video.pause();
+  intro.close();
+}
+
+video.addEventListener("ended", finishIntro);
+video.addEventListener("error", finishIntro);
+intro.addEventListener("cancel", event => {
+  event.preventDefault();
+  finishIntro();
+});
+intro.addEventListener("close", () => {
+  (document.querySelector("#opponentSeg button.on") || document.querySelector("#opponentSeg button")).focus();
+});
+document.getElementById("intro-skip").addEventListener("click", finishIntro);
+document.getElementById("intro-replay").addEventListener("click", openIntro);
+openIntro();
 </script>
 </body>
 </html>
