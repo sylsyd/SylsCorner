@@ -18,10 +18,24 @@ const roster = [
   ["Sully","One of Harry’s followers","Conor’s world",91,58,68,74,1,"Echo Harry","Repeats Harry’s taunts with Anton close by."]
 ];
 
-export const fighters = roster.map(([name,sub,grp,hp,power,anger,intelligence,,move,txt],i)=>({
-  i,name,sub,grp,hp,power,anger,intelligence,move,txt,img:"img/c"+String(i+1).padStart(2,"0")+".webp",
-  ...(name==="Conor" ? {reactions:{hit:"img/conor-excited.webp",hurt:"img/conor-hurt.webp"}} : {})
-}));
+const reactionPortraits = new Map([
+  ["Conor", "conor"],
+  ["The Monster", "monster"],
+  ["Grandma", "grandma"],
+  ["Lily", "lily"],
+  ["Harry", "harry"],
+  ["The Prince", "prince"],
+  ["The Parson", "parson"]
+]);
+
+export const fighters = roster.map(([name,sub,grp,hp,power,anger,intelligence,,move,txt],i)=>{
+  const portrait = reactionPortraits.get(name);
+  return {
+    i,name,sub,grp,hp,power,anger,intelligence,move,txt,
+    img:"img/c"+String(i+1).padStart(2,"0")+".webp",
+    ...(portrait ? {reactions:{hit:`img/${portrait}-excited.webp`,hurt:`img/${portrait}-hurt.webp`}} : {})
+  };
+});
 export const costs = roster.map(row=>row[7]);
 export const groups = [...new Set(fighters.map(fighter=>fighter.grp))];
 
