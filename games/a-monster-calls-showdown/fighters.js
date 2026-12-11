@@ -25,7 +25,14 @@ const reactionPortraits = new Map([
   ["Lily", "lily"],
   ["Harry", "harry"],
   ["The Prince", "prince"],
-  ["The Parson", "parson"]
+  ["The Parson", "parson"],
+  ["Dad", "dad"],
+  ["Miss Kwan", "kwan"],
+  ["Mrs Marl", "marl"],
+  ["The Queen", "queen"],
+  ["The Farmer’s Daughter", "daughter"],
+  ["The Apothecary", "apothecary"],
+  ["The Invisible Man", "invisible"]
 ]);
 
 export const fighters = roster.map(([name,sub,grp,hp,power,anger,intelligence,,move,txt],i)=>{
