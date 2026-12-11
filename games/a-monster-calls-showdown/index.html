@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" class="amc-monochrome">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -113,7 +113,7 @@ import { bank, challengeQuestions } from "./questions.js";
 import * as computer from "./computer.js";
 
 mountShowdown({
-  fighters, costs, sprites, groups, bank, challengeQuestions, computer, aliases:[],
+  fighters, costs, sprites, groups, bank, challengeQuestions, computer, aliases:[], allowQuickFight:false,
   stats:{power:["POWER","punch","Power"],anger:["ANGER","projectile","Anger"],intelligence:["INTELLIGENCE","kick","Intelligence"]},
   customQuestionsKey:"aMonsterCallsShowdownQuestions",
   healMessage:"The yew’s remedy restores up to 10 HP to each fighter."

@@ -1,3 +1,9 @@
+/* Apply the monochrome look to the game, its artwork and canvas. */
+html.amc-monochrome { filter:grayscale(1); }
+.amc-showdown #intro-dialog { filter:grayscale(1); }
+.amc-showdown .opt.right { outline:3px solid white; outline-offset:-6px; }
+.amc-showdown .opt.wrong { outline:2px dashed currentColor; outline-offset:-6px; }
+
 body.amc-showdown {
   --setup-art: url("/games/a-monster-calls-showdown/art/yew-at-night.webp");
   --arena-art: url("/games/a-monster-calls-showdown/art/tales-arena.webp");

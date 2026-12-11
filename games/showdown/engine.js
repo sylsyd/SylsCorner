@@ -1,6 +1,6 @@
 export function mountShowdown({
   fighters: C, costs: COST, stats: STAT, sprites: SPR, aliases: REAL, groups: GROUPS,
-  bank: BANK, challengeQuestions: CHALLENGE_QUESTIONS, customQuestionsKey, healMessage, computer, gradedQuestions=false
+  bank: BANK, challengeQuestions: CHALLENGE_QUESTIONS, customQuestionsKey, healMessage, computer, gradedQuestions=false, allowQuickFight=true
 }) {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -69,7 +69,8 @@ seg($("sizeSeg"),"Fighters per team",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],()=>size,
 const questionModes=gradedQuestions
   ? [["recall","A2: Story recall"],["challenge","B1: Story challenge"]]
   : [["challenge","Challenge"],["mixed","Mixed"]];
-seg($("qSeg"),"Questions",[...questionModes,["off","Off (quick fight)"]],()=>questionMode,v=>questionMode=v);
+if(allowQuickFight)questionModes.push(["off","Off (quick fight)"]);
+seg($("qSeg"),"Questions",questionModes,()=>questionMode,v=>questionMode=v);
 seg($("pSeg"),"Draft points",[["true","On (fair teams)"],["false","Off (free pick)"]],()=>pts,v=>pts=v==="true");
 function parseCustom(){return $("custom").value.split("\n").map(l=>l.split("|").map(s=>s.trim()).filter(Boolean)).filter(p=>p.length>=3).map(p=>({q:p[0],a:p.slice(1,5),k:"Teacher's question"}))}
 $("custom").oninput=()=>{try{localStorage.setItem(customQuestionsKey,$("custom").value)}catch(e){}$("customN").textContent=parseCustom().length+" question(s) ready"};
