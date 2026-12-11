@@ -1,6 +1,6 @@
 export function mountShowdown({
   fighters: C, costs: COST, stats: STAT, sprites: SPR, aliases: REAL, groups: GROUPS,
-  bank: BANK, challengeQuestions: CHALLENGE_QUESTIONS, customQuestionsKey, healMessage
+  bank: BANK, challengeQuestions: CHALLENGE_QUESTIONS, customQuestionsKey, healMessage, computer
 }) {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -8,9 +8,15 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 const budget=()=>size*2+1;
 const spent=t=>draft.p[t].reduce((a,i)=>a+COST[i],0);
-const ok=(t,i)=>!pts||COST[i]<=budget()-spent(t)-(size-draft.p[t].length-1);
+
 
 let size=3,questionMode="challenge",pts=true,muted=false,deck=[],S=null,draft=null,pend=null;
+let opponent=computer?null:"friend", difficulty="medium", computerTimer;
+const computerTurn=team=>opponent==="computer"&&team===1;
+function queueComputer(action) {
+  clearTimeout(computerTimer);
+  computerTimer=setTimeout(action,matchMedia("(prefers-reduced-motion: reduce)").matches?180:650);
+}
 try{$("custom").value=localStorage.getItem(customQuestionsKey)||""}catch(e){}
 
 /* sound */
@@ -21,7 +27,44 @@ $("muteB").onclick=()=>{muted=!muted;$("muteB").textContent=muted?"Sound off":"S
 $("fsB").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 
 /* setup */
-function seg(el,label,vals,get,set){el.innerHTML="<b>"+label+"</b>"+vals.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join("");const up=()=>el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v==String(get())));el.onclick=e=>{const b=e.target.closest("button");if(b){set(b.dataset.v);up()}};up()}
+function seg(el,label,vals,get,set) {
+  el.innerHTML=(label?"<b>"+label+"</b>":"")+vals.map(([value,text])=>`<button type="button" data-v="${value}">${text}</button>`).join("");
+  const buttons=el.querySelectorAll("button");
+  function update() {
+    buttons.forEach(button=>{
+      const selected=button.dataset.v===String(get());
+      button.classList.toggle("on",selected);
+      button.setAttribute("aria-pressed",String(selected));
+    });
+  }
+  el.onclick=event=>{
+    const button=event.target.closest("button[data-v]");
+    if(button){set(button.dataset.v);update()}
+  };
+  update();
+}
+if(computer) {
+  const updateDifficulty=()=>{
+    $("difficulty-help").textContent=computer.difficulties[difficulty].description;
+  };
+  seg($("opponentSeg"),"",[
+    ["friend","Play against a friend"],["computer","Play against the computer"]
+  ],()=>opponent,value=>{
+    opponent=value;
+    const solo=computerTurn(1);
+    $("match-options").hidden=false;
+    $("difficulty-options").hidden=!solo;
+    $("second-team").hidden=solo;
+    document.querySelector('label[for="nA"]').textContent=solo?"Your team":"Team 1";
+    $("quiz-help").textContent=solo
+      ?"Answer a question to land your attack. The computer plays its own turns."
+      :"Answer aloud, then choose the answer you agree on.";
+  });
+  seg($("difficultySeg"),"Computer difficulty",
+    Object.entries(computer.difficulties).map(([value,level])=>[value,level.label]),
+    ()=>difficulty,value=>{difficulty=value;updateDifficulty()});
+  updateDifficulty();
+}
 seg($("sizeSeg"),"Fighters per team",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],()=>size,v=>size=+v);
 seg($("qSeg"),"Questions",[["challenge","Challenge"],["mixed","Mixed"],["off","Off (quick fight)"]],()=>questionMode,v=>questionMode=v);
 seg($("pSeg"),"Draft points",[["true","On (fair teams)"],["false","Off (free pick)"]],()=>pts,v=>pts=v==="true");
@@ -29,29 +72,98 @@ function parseCustom(){return $("custom").value.split("\n").map(l=>l.split("|").
 $("custom").oninput=()=>{try{localStorage.setItem(customQuestionsKey,$("custom").value)}catch(e){}$("customN").textContent=parseCustom().length+" question(s) ready"};
 $("custom").oninput();
 const show=id=>{
+  clearTimeout(computerTimer);
   ["setup","draft","battle","win"].forEach(s=>$(s).hidden=s!==id);
   document.body.dataset.screen=id;
   window.scrollTo(0, 0);
 };
-const tName=t=>S?S.t[t].name:[$("nA").value,$("nB").value][t]||("Team "+(t+1));
 const col=t=>t?"var(--B)":"var(--A)";
 const statKeys=Object.keys(STAT);
 
 /* draft */
-$("toDraft").onclick=()=>{draft={p:[[],[]],turn:0,names:[$("nA").value.trim()||"Team 1",$("nB").value.trim()||"Team 2"]};renderDraft();show("draft")};
+$("toDraft").onclick=()=>{
+  if(!opponent)return;
+  const rival=computerTurn(1)
+    ?"Computer"
+    :$("nB").value.trim()||"Team 2";
+  draft={p:[[],[]],turn:0,names:[$("nA").value.trim()||"Team 1",rival]};
+  $("randB").textContent=computerTurn(1)?"Random pick":"Random picks";
+  show("draft");
+  renderDraft();
+};
 $("backB").onclick=()=>show("setup");
+
+function availableFighters() {
+  return C.filter(card=>draft.p.every(picks=>!picks.includes(card.i)));
+}
+function canFinishDraft(card, remaining) {
+  const turn=draft.turn;
+  const slots=draft.p.map((picks,team)=>size-picks.length-(team===turn?1:0));
+  const points=draft.p.map((_,team)=>budget()-spent(team)-(team===turn?COST[card.i]:0));
+  if(points.some((left,team)=>left<slots[team]))return false;
+  if(!computerTurn(1))return true;
+
+  // A pick must leave an affordable way for both teams to fill their slots.
+  const cheapest=remaining.filter(other=>other!==card).map(other=>COST[other.i])
+    .sort((a,b)=>a-b).slice(0,slots[0]+slots[1]);
+  if(cheapest.length<slots[0]+slots[1])return false;
+  const total=cheapest.reduce((sum,cost)=>sum+cost,0);
+  const sums=Array.from({length:slots[0]+1},()=>new Set());
+  sums[0].add(0);
+  for(const cost of cheapest){
+    for(let count=slots[0];count>0;count--){
+      for(const sum of sums[count-1])sums[count].add(sum+cost);
+    }
+  }
+  return [...sums[slots[0]]].some(sum=>sum<=points[0]&&total-sum<=points[1]);
+}
+function draftOptions() {
+  const remaining=availableFighters();
+  return pts?remaining.filter(card=>canFinishDraft(card,remaining)):remaining;
+}
 function renderDraft(){
   const full=draft.p[0].length>=size&&draft.p[1].length>=size;
-  $("pickT").textContent=full?"Squads ready":draft.names[draft.turn]+" picks";
+  const thinking=!full&&computerTurn(draft.turn);
+  $("pickT").textContent=full?"Squads ready":thinking?"Computer is drafting…":draft.names[draft.turn]+" picks";
   $("pickT").style.background=full?"var(--ink)":col(draft.turn);
   $("fightB").hidden=!full;
+  $("randB").disabled=full||thinking;
+  const options=full||thinking?[]:draftOptions();
   [0,1].forEach(t=>{$(t?"rB":"rA").innerHTML="<b>"+esc(draft.names[t])+"</b>"+(pts?`<span class="pl">${budget()-spent(t)} pts left${budget()-spent(t)>0?` = +${(budget()-spent(t))*6} HP per fighter`:""}</span>`:"")+draft.p[t].map(i=>`<img src="${C[i].img}" alt="${esc(C[i].name)}">`).join("")});
-  $("grid").innerHTML=C.map(c=>{const t=draft.p[0].includes(c.i)?0:draft.p[1].includes(c.i)?1:-1;return `<button type="button" class="dc${t>=0?" taken":""}" data-i="${c.i}" ${t>=0||full||!ok(draft.turn,c.i)?"disabled":""}><img src="${c.img}" alt=""><span class="hp">${c.hp} HP</span>${pts?`<span class="cost">${COST[c.i]} pt${COST[c.i]>1?"s":""}</span>`:""}${t>=0?`<span class="tag" style="background:${col(t)}">${esc(draft.names[t])}</span>`:""}<span class="t"><b>${esc(c.name)}</b><i>${esc(c.sub)}</i><span class="st">${statKeys.map(s=>`<span>${STAT[s][2]??STAT[s][0][0]} ${c[s]}</span>`).join("")}</span></span></button>`}).join("");
+  $("grid").innerHTML=C.map(c=>{const t=draft.p[0].includes(c.i)?0:draft.p[1].includes(c.i)?1:-1;return `<button type="button" class="dc${t>=0?" taken":""}" data-i="${c.i}" ${options.includes(c)?"":"disabled"}><img src="${c.img}" alt=""><span class="hp">${c.hp} HP</span>${pts?`<span class="cost">${COST[c.i]} pt${COST[c.i]>1?"s":""}</span>`:""}${t>=0?`<span class="tag" style="background:${col(t)}">${esc(draft.names[t])}</span>`:""}<span class="t"><b>${esc(c.name)}</b><i>${esc(c.sub)}</i><span class="st">${statKeys.map(s=>`<span>${STAT[s][2]??STAT[s][0][0]} ${c[s]}</span>`).join("")}</span></span></button>`}).join("");
+  if(thinking)queueComputer(()=>{
+    const available=draftOptions();
+    const choice=computer.pickFighter({
+      difficulty, available, opponents:draft.p[0].map(index=>C[index]),
+      stats:statKeys, costs:COST, draftPoints:pts
+    });
+    pick(choice.i);
+  });
 }
-function pick(i){if(draft.p[0].includes(i)||draft.p[1].includes(i)||!ok(draft.turn,i))return;draft.p[draft.turn].push(i);tone(520,.1,"triangle");const n=draft.p[0].length+draft.p[1].length;draft.turn=[0,1,1,0][n%4];if(draft.p[draft.turn].length>=size)draft.turn=1-draft.turn;renderDraft()}
-$("grid").onclick=e=>{const b=e.target.closest(".dc");if(b&&!b.disabled)pick(+b.dataset.i)};
-$("randB").onclick=()=>{for(let g=0;g<20&&(draft.p[0].length<size||draft.p[1].length<size);g++){const free=shuf(C.map(c=>c.i).filter(i=>!draft.p[0].includes(i)&&!draft.p[1].includes(i)&&ok(draft.turn,i)));if(!free.length)break;pick(free[0])}};
-$("fightB").onclick=()=>startBattle(draft.p,draft.names);
+function pick(i){
+  draft.p[draft.turn].push(i);
+  tone(520,.1,"triangle");
+  const count=draft.p[0].length+draft.p[1].length;
+  draft.turn=[0,1,1,0][count%4];
+  if(draft.p[draft.turn].length>=size)draft.turn=1-draft.turn;
+  renderDraft();
+}
+$("grid").onclick=e=>{
+  const button=e.target.closest(".dc");
+  if(button&&!button.disabled)pick(+button.dataset.i);
+};
+$("randB").onclick=()=>{
+  while(draft.p[0].length<size||draft.p[1].length<size){
+    if(computerTurn(draft.turn))break;
+    const free=shuf(draftOptions());
+    if(!free.length)break;
+    pick(free[0].i);
+    if(computerTurn(1))break;
+  }
+};
+$("fightB").onclick=()=>{
+  if(draft.p.every(picks=>picks.length===size))startBattle(draft.p,draft.names);
+};
 
 /* questions */
 function buildDeck(){
@@ -179,8 +291,24 @@ function startBattle(p,names){
   const bonOf=sq=>pts?Math.max(0,sq.length*2+1-sq.reduce((a,i)=>a+COST[i],0))*6:0;
   S={t:[0,1].map(t=>{const bon=bonOf(p[t]);return {name:names[t],sq:p[t].slice(),bon,hp:p[t].map(i=>C[i].hp+bon),cur:0,ch:0}}),turn:rnd(0,1),busy:false};
   S.t[1-S.turn].ch=80;buildDeck();show("battle");renderBattle();stage.reset();say(`Coin toss: ${S.t[S.turn].name} goes first. ${S.t[1-S.turn].name} starts with 80% signature charge to make up for it.`+S.t.filter(T=>T.bon).map(T=>` ${T.name} saved points: +${T.bon} HP per fighter.`).join(""));
+  queueComputerTurn();
 }
 const fighter=t=>C[S.t[t].sq[S.t[t].cur]];
+const normalDamage=(attack,defence,roll)=>Math.max(6,Math.min(32,14+Math.round((attack-defence)*.5)+roll));
+
+function queueComputerTurn() {
+  if(!computerTurn(S.turn))return;
+  queueComputer(()=>{
+    const defender=S.t[0];
+    const {move,hits}=computer.pickMove({
+      difficulty, stats:statKeys, attacker:fighter(1), defender:fighter(0),
+      defenderHP:defender.hp[defender.cur], signatureReady:S.t[1].ch>=100,
+      questionsOn:questionMode!=="off", damage:normalDamage
+    });
+    pend={s:move};
+    resolve(hits);
+  });
+}
 function card(t){
   const T=S.t[t],c=fighter(t),mx=c.hp+T.bon,hp=Math.max(0,T.hp[T.cur]),pct=hp/mx*100;
   return `<div class="fc ${t?"b":""} ${S.turn===t?"act":"dim"}" id="fc${t}"><div class="tn"><span>${esc(T.name)}</span><span>${c.grp}</span></div><img src="${c.img}" alt="${esc(c.name)}"><div class="bd"><h3>${esc(c.name)}</h3><div class="sub">${esc(c.sub)}</div>
@@ -193,16 +321,19 @@ function renderBattle(){
   $("sA").innerHTML=card(0);$("sB").innerHTML=card(1);
   const a=fighter(S.turn),d=fighter(1-S.turn),T=S.t[S.turn];
   $("turn").style.background=col(S.turn);
-  $("turn").innerHTML=`${esc(T.name)}<small>${esc(a.name)} attacks ${esc(d.name)}: choose a move</small>`;
-  document.querySelectorAll(".atk[data-s]").forEach(b=>{const s=b.dataset.s,diff=a[s]-d[s];b.disabled=S.busy;b.innerHTML=`<b>${STAT[s][0]}</b><span>${a[s]} vs ${d[s]}</span><small>${diff>=0?"+"+diff+" edge":diff+" behind"}</small>`});
-  const ready=T.ch>=100;$("sigB").disabled=!ready||S.busy;
+  const thinking=computerTurn(S.turn);
+  $("skipB").hidden=computerTurn(1);
+  $("healB").hidden=computerTurn(1);
+  $("turn").innerHTML=`${esc(T.name)}<small>${esc(a.name)} attacks ${esc(d.name)}: ${thinking?(S.busy?"attacking…":"choosing a move…"):"choose a move"}</small>`;
+  document.querySelectorAll(".atk[data-s]").forEach(b=>{const s=b.dataset.s,diff=a[s]-d[s];b.disabled=S.busy||thinking;b.innerHTML=`<b>${STAT[s][0]}</b><span>${a[s]} vs ${d[s]}</span><small>${diff>=0?"+"+diff+" edge":diff+" behind"}</small>`});
+  const ready=T.ch>=100;$("sigB").disabled=!ready||S.busy||thinking;
   $("sigB").innerHTML=`<b>SIGNATURE</b><span>${esc(a.move)}</span><small>${ready?"Ready! Guaranteed 30 to 40 damage":"Charges as you deal and take damage"}</small>`;
   $("pips").innerHTML=`Signature charge <span class="cm"><i style="width:${T.ch}%"></i></span> ${ready?"READY":Math.round(T.ch)+"%"}`;
 }
 function say(h){$("log").textContent=h}
 document.querySelectorAll(".atk[data-s]").forEach(b=>b.onclick=()=>choose(b.dataset.s));
 $("sigB").onclick=()=>choose("sig");
-function choose(s){if(S.busy)return;pend={s,ok:null};if(s==="sig"||questionMode==="off"){resolve(true);return}ask(nextQ())}
+function choose(s){if(S.busy||computerTurn(S.turn)||!$("qov").hidden)return;pend={s,ok:null};if(s==="sig"||questionMode==="off"){resolve(true);return}ask(nextQ())}
 function ask(q){
   const T=S.t[S.turn];pend.q=q;
   $("qwho").textContent=T.name+" · "+(pend.s==="sig"?fighter(S.turn).move:STAT[pend.s][0]+" attack");$("qwho").style.background=col(S.turn);
@@ -219,10 +350,10 @@ function answer(i){
   explanation.hidden=!pend.q.why;
   explanation.textContent=pend.q.why||"";
   ok?sfx.good():sfx.bad();
-  $("qmsg").textContent=ok?"Correct!":"Not this time.";$("goB").textContent=ok?"Strike!":"Carry on";$("goB").hidden=false;$("ovrB").hidden=ok;$("goB").focus();
+  $("qmsg").textContent=ok?"Correct!":"Not this time.";$("goB").textContent=ok?"Strike!":"Carry on";$("goB").hidden=false;$("ovrB").hidden=ok||computerTurn(1);$("goB").focus();
 }
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)answer(+b.dataset.i)};
-$("ovrB").onclick=()=>{pend.ok=true;$("qmsg").textContent="Accepted by the teacher!";$("goB").textContent="Strike!";$("ovrB").hidden=true;sfx.good()};
+$("ovrB").onclick=()=>{if($("ovrB").hidden)return;pend.ok=true;$("qmsg").textContent="Accepted by the teacher!";$("goB").textContent="Strike!";$("ovrB").hidden=true;sfx.good()};
 $("goB").onclick=()=>{$("qov").hidden=true;resolve(pend.ok)};
 document.addEventListener("keydown",e=>{if($("qov").hidden)return;if(/^[1-4]$/.test(e.key)&&pend.ok===null)answer(+e.key-1);if(e.key==="Enter"&&!$("goB").hidden){e.preventDefault();$("goB").click()}});
 function pop(t,txt,miss){const el=$("fc"+t);if(!el)return;const d=document.createElement("div");d.className="dmg"+(miss?" miss":"");d.textContent=txt;el.appendChild(d);setTimeout(()=>d.remove(),1300)}
@@ -234,7 +365,7 @@ function resolve(ok){
     if(!ok){pop(df,"MISS",true);say(`${A.name} misses! ${D.name} dodges the ${sig?A.move:STAT[pend.s][0]+" attack"}.`);if(sig)T.ch=0}
     else{let dmg,why;
       if(sig){dmg=rnd(30,40);T.ch=0;why=`${A.move}! A signature hit`}
-      else{const a=A[pend.s],d=D[pend.s];dmg=Math.max(6,Math.min(32,14+Math.round((a-d)*.5)+rnd(0,6)));T.ch=Math.min(100,T.ch+Math.round(dmg*.8));why=`${STAT[pend.s][0]} ${a} vs ${d}`}
+      else{const a=A[pend.s],d=D[pend.s];dmg=normalDamage(a,d,rnd(0,6));T.ch=Math.min(100,T.ch+Math.round(dmg*.8));why=`${STAT[pend.s][0]} ${a} vs ${d}`}
       DT.hp[DT.cur]-=dmg;DT.ch=Math.min(100,DT.ch+dmg);sfx.hit();pop(df,"-"+dmg);$("fc"+df).classList.add("shake");say(`${why}: ${A.name} hits ${D.name} for ${dmg} damage.`)}
     setTimeout(()=>after(df),800);
   });
@@ -247,8 +378,10 @@ function after(df){
     setTimeout(()=>{
       if(DT.cur+1>=DT.sq.length){win(1-df);return}
       DT.cur++;S.turn=df;S.busy=false;renderBattle();stage.enter(df);say(`${gone} is out! ${fighter(df).name} steps in for ${DT.name}.`);
+      queueComputerTurn();
     },1600);return}
   S.turn=df;S.busy=false;renderBattle();
+  queueComputerTurn();
 }
 $("skipB").onclick=()=>{if(S.busy)return;S.turn=1-S.turn;renderBattle();say("Turn skipped.")};
 $("healB").onclick=()=>{if(S.busy)return;S.t.forEach(T=>T.hp[T.cur]=Math.min(C[T.sq[T.cur]].hp+T.bon,T.hp[T.cur]+10));renderBattle();say(healMessage)};

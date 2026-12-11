@@ -77,3 +77,15 @@ body.amc-showdown[data-screen="battle"]::before {
   from { filter:brightness(.66); transform:scale(1.04) }
   to { filter:brightness(1); transform:scale(1) }
 }
+
+.amc-showdown .opponent-choice { align-items:stretch; }
+.amc-showdown .opponent-choice button { flex:1 1 210px; min-height:58px; }
+.amc-showdown .match-options { display:grid; gap:14px; }
+.amc-showdown #difficulty-help { margin:.45rem 0 0; min-height:1.5em; }
+.amc-showdown #quiz-help { flex-basis:100%; }
+.amc-showdown #setup .teams:has(#second-team[hidden]) { grid-template-columns: minmax(0,1fr); }
+
+@media (min-width:760px) {
+  .amc-showdown .match-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .amc-showdown .match-options > :is(#difficulty-options, .teams, .row:last-child) { grid-column:1 / -1; }
+}

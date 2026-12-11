@@ -28,27 +28,34 @@
 </dialog>
 <section id="setup" class="screen">
   <div class="panel">
-    <h2>Pick your teams</h2>
-    <div class="teams">
-      <div class="tin"><label for="nA">Team 1</label><input id="nA" value="Team Yew" maxlength="22"></div>
-      <div class="tin b"><label for="nB">Team 2</label><input id="nB" value="Team Lantern" maxlength="22"></div>
+    <h2>Choose your opponent</h2>
+    <div class="row seg opponent-choice" id="opponentSeg" role="group" aria-label="Opponent"></div>
+    <div id="match-options" class="match-options" hidden>
+      <div id="difficulty-options" hidden>
+        <div class="row seg" id="difficultySeg" role="group" aria-label="Computer difficulty"></div>
+        <p class="small" id="difficulty-help" aria-live="polite"></p>
+      </div>
+      <div class="teams">
+        <div class="tin"><label for="nA">Team 1</label><input id="nA" value="Team Yew" maxlength="22"></div>
+        <div class="tin b" id="second-team"><label for="nB">Team 2</label><input id="nB" value="Team Lantern" maxlength="22"></div>
+      </div>
+      <div class="row seg" id="sizeSeg"><b>Fighters per team</b></div>
+      <div class="row seg" id="qSeg"><b>Questions</b></div>
+      <div class="row seg" id="pSeg"><b>Draft points</b></div>
+      <details>
+        <summary>Add your own questions</summary>
+        <p class="small">One per line: question | right answer | wrong answer | wrong answer | wrong answer. They join the question deck and stay in this browser.</p>
+        <textarea id="custom" placeholder="Who writes the note to Conor? | Lily | Harry | Dad | Miss Kwan"></textarea>
+        <p class="small" id="customN"></p>
+      </details>
+      <div class="row"><button class="big" id="toDraft" type="button">Draft fighters</button><button class="tb" id="intro-replay" type="button">Replay intro</button><span class="small" id="quiz-help">Answer aloud, then choose the answer you agree on.</span></div>
     </div>
-    <div class="row seg" id="sizeSeg"><b>Fighters per team</b></div>
-    <div class="row seg" id="qSeg"><b>Questions</b></div>
-    <div class="row seg" id="pSeg"><b>Draft points</b></div>
-    <details>
-      <summary>Add your own questions</summary>
-      <p class="small">One per line: question | right answer | wrong answer | wrong answer | wrong answer. They join the question deck and stay in this browser.</p>
-      <textarea id="custom" placeholder="Who writes the note to Conor? | Lily | Harry | Dad | Miss Kwan"></textarea>
-      <p class="small" id="customN"></p>
-    </details>
-    <div class="row"><button class="big" id="toDraft" type="button">Draft fighters</button><button class="tb" id="intro-replay" type="button">Replay intro</button><span class="small">The class answers aloud; tap the answer they agree on.</span></div>
   </div>
 </section>
 
 <section id="draft" class="screen" hidden>
   <div class="head">
-    <h2>Draft</h2><span class="pickT" id="pickT"></span>
+    <h2>Draft</h2><span class="pickT" id="pickT" aria-live="polite"></span>
     <div style="flex:1"></div>
     <button class="tb" id="randB" type="button">Random picks</button>
     <button class="tb" id="backB" type="button">Back</button>
@@ -63,7 +70,7 @@
   <div class="arena">
     <div id="sA"></div>
     <div class="mid">
-      <div class="turn" id="turn"></div>
+      <div class="turn" id="turn" aria-live="polite"></div>
       <button class="atk" data-s="power" type="button"></button>
       <button class="atk" data-s="nerve" type="button"></button>
       <button class="atk" data-s="wit" type="button"></button>
@@ -105,9 +112,10 @@
 import { mountShowdown } from "../showdown/engine.js";
 import { fighters, costs, sprites, groups } from "./fighters.js";
 import { bank, challengeQuestions } from "./questions.js";
+import * as computer from "./computer.js";
 
 mountShowdown({
-  fighters, costs, sprites, groups, bank, challengeQuestions, aliases:[],
+  fighters, costs, sprites, groups, bank, challengeQuestions, computer, aliases:[],
   stats:{power:["POWER","punch","Power"],nerve:["NERVE","projectile","Nerve"],wit:["WIT","kick","Wit"]},
   customQuestionsKey:"aMonsterCallsShowdownQuestions",
   healMessage:"The yew’s remedy restores up to 10 HP to each fighter."
@@ -121,7 +129,7 @@ function openIntro(){
 }
 intro.addEventListener("close", () => {
   clearTimeout(introEnd);
-  document.getElementById("toDraft").focus();
+  (document.querySelector("#opponentSeg button.on") || document.querySelector("#opponentSeg button")).focus();
 });
 document.getElementById("intro-skip").addEventListener("click", () => intro.close());
 document.getElementById("intro-replay").addEventListener("click", openIntro);
