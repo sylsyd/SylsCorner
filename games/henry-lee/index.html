@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Ballad of Henry Lee</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon_192.png">
+<link rel="apple-touch-icon" href="assets/icon_180.png">
+<meta name="theme-color" content="#1d2433">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Henry Lee">
 <meta name="claude:search" content="The Ballad of Henry Lee: an educational papercraft platformer. A paper sailor runs and jumps around a moonlit Gothic harbour, riding boats and dodging a seagull, collecting messages in bottles that hold the lines of the ballad Sir Patrick Spens. Players then put the verses in order and answer inference questions.">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -36,8 +44,6 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 @keyframes breathe{50%{transform:translateX(-50%) scale(1.05)}}
 .start.baked{transform:translateX(-50%)}
 .tbtns{position:absolute;left:0;right:0;bottom:10%;display:flex;justify-content:center;gap:14px}
-.who{position:absolute;left:2%;top:3%;background:none !important;box-shadow:none !important;border:0 !important;color:#e6dac2;font:italic clamp(12px,1.5cqw,17px) 'IM Fell English',Georgia,serif;text-shadow:0 2px 6px #000c;min-height:36px;padding:0 6px}
-.who:hover{color:#f2b24a}
 .nm{width:100%;font:clamp(16px,2cqw,22px) 'IM Fell English',Georgia,serif;color:#2b2622;background:none;border:solid transparent;border-width:12px 18px;border-image:url(assets/ui/strip_slot.webp?v=1) 40 48 fill / 1 / 0 stretch;padding:2px 6px;margin:4px 0 10px;outline:none}
 .nm:focus-visible{filter:drop-shadow(0 0 4px #f2b24a)}
 #bookov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020cc;padding:1.6%;z-index:7}
@@ -1097,10 +1103,18 @@ function render(){
 
 /* --- loop --- */
 let ready = false, last = performance.now(), acc = 0;
+// while the art loads: the title picture straight away, with a quiet "Loading…" underneath
+const preTitle = new Image(); preTitle.src = 'assets/screens/title.webp';
+function loadingFrame(t){
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
+  if(preTitle.complete && preTitle.naturalWidth){ const k = Math.max(W/preTitle.width, H/preTitle.height), w = preTitle.width*k, h = preTitle.height*k; ctx.drawImage(preTitle, (W - w)/2, (H - h)/2, w, h); }
+  ctx.save(); ctx.globalAlpha = .55 + .35*Math.sin(t/400); ctx.fillStyle = '#efe4cf'; ctx.font = 'italic 22px "IM Fell English", Georgia, serif'; ctx.textAlign = 'center';
+  ctx.shadowColor = '#000c'; ctx.shadowBlur = 8; ctx.fillText('Loading\u2026', W/2, H - 34); ctx.restore();
+}
 
 function loop(t){
   if(state === 'cine'){ cineFrame(t); sfx.tick(0); requestAnimationFrame(loop); return; }
-  if(!ready){ ctx.fillStyle = '#1d2433'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#efe4cf'; ctx.font = '30px "Patrick Hand"'; ctx.textAlign = 'center'; ctx.fillText('Unfolding the harbour…', W/2, H/2); last = t; requestAnimationFrame(loop); return; }
+  if(!ready){ loadingFrame(t); last = t; requestAnimationFrame(loop); return; }
   const dt = Math.min(.05, (t - last)/1000); last = t; acc += dt;
   if(state === 'paused') acc = 0;
   while(acc >= STEP){ update(STEP); acc -= STEP; }
@@ -1108,6 +1122,9 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// installable app: offline copy of every file (only when served from a web address, not opened from a folder)
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) try{ navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(_){}
 
 /* ---------- screens: title, toast, reorder, questions, results ---------- */
 const ov = document.getElementById('ov'), hud = document.getElementById('hud'), hudn = document.getElementById('hudn'), toastEl = document.getElementById('toast');
@@ -1183,11 +1200,9 @@ function showTitle(){
   showScreen(`<div class="scrn" id="scrn" style="background-image:url(assets/screens/title.webp?v=4)"><video class="bgv" src="assets/screens/title.mp4" poster="assets/screens/title.webp" autoplay muted loop playsinline></video>
     <div class="ttl"><h1>The Ballad of<br>Henry Lee</h1><p>Created by Mr Magnin of The International French School of Singapore</p></div>
     <button type="button" class="start" id="go">Press start</button>
-    ${student.name ? `<button type="button" class="who" id="who">Playing as ${esc(student.name)} \u00B7 change</button>` : ''}
     </div>`);
   const bgv = ov.querySelector('.bgv'); if(bgv){ bgv.muted = true; bgv.play().catch(() => {}); }   // looping title animation (still image if video can't play)
-  ov.querySelector('#who')?.addEventListener('click', e => { e.stopPropagation(); showName(showTitle); });
-  const go = () => student.name ? showChapter() : showName(showChapter);
+  const go = () => showChapter();
   ov.querySelector('#scrn').onclick = () => { if(swiped){ swiped = false; return; } go(); };
 }
 function showChapter(){
@@ -1295,26 +1310,6 @@ new MutationObserver(queueFit).observe(document.getElementById('ov'), {childList
 new MutationObserver(queueFit).observe(document.getElementById('setov'), {childList: true, subtree: true});
 addEventListener('resize', queueFit); document.addEventListener('fullscreenchange', () => setTimeout(fitCards, 60));
 
-/* ================= Player name ================= */
-function showName(then){
-  state = 'chapter'; hud.hidden = true;
-  show(`<h2>Who is playing?</h2><h3>The Ballad of Henry Lee</h3>
-    <p>Your name keeps your progress and your songbook separate from other players on this device.</p>
-    <label for="nmI">Name</label><input class="nm" id="nmI" maxlength="30" autocomplete="off" value="${esc(student.name)}">
-    <label for="clI">Class (optional)</label><input class="nm" id="clI" maxlength="20" autocomplete="off" value="${esc(student.cls)}">
-    <div class="row"><button type="button" id="nmGo">Let's go</button></div>`);
-  const ni = ov.querySelector('#nmI'), ci = ov.querySelector('#clI'); setTimeout(() => ni.focus(), 50);
-  const go = () => {
-    const n = ni.value.trim(); if(!n){ ni.focus(); toast('Type your name first', ''); return; }
-    student.name = n; student.cls = ci.value.trim(); writeLS('hl_student', student);
-    // an unnamed save from before names existed becomes this player's
-    if(!readLS(progKey(), null) && readLS('hl_progress', null)) writeLS(progKey(), readLS('hl_progress', {}));
-    loadProg(); then();
-  };
-  ov.querySelector('#nmGo').onclick = go;
-  [ni, ci].forEach(el => el.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') go(); }));
-}
-
 /* ================= Henry's songbook: every verse found so far, as the full ballad ================= */
 const bookov = document.getElementById('bookov');
 let bookPage = 0;
@@ -1340,7 +1335,7 @@ new MutationObserver(() => bookov.querySelectorAll('button').forEach(bakeButton)
 addEventListener('keydown', e => { if(e.code === 'Escape' && bookov.classList.contains('on')){ e.stopImmediatePropagation(); closeBook(); } }, true);
 
 /* ================= Papercraft buttons ================= */
-const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "Copied": ["copied", 2.733], "Change player": ["change-player", 3.8]};
+const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "Copied": ["copied", 2.733]};
 function bakeButton(b){
   if(!b || b.id === 'fs' || b.id === 'gear') return;
   const u = UI[b.textContent.trim()];
@@ -1358,8 +1353,9 @@ document.querySelectorAll('#wrap button').forEach(bakeButton);
 function readLS(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(_){ return d; } }
 function writeLS(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} }
 const settings = Object.assign({music: 50, sfx: 70, easy: false}, readLS('hl_settings', {}));
-const student = Object.assign({name: '', cls: ''}, readLS('hl_student', {}));
-const progKey = () => student.name ? 'hl_progress:' + student.name.toLowerCase() : 'hl_progress';
+const progKey = () => 'hl_progress';
+// saves from when the game asked for a player name: keep the last player's progress as the one save
+(() => { const st = readLS('hl_student', null); if(st && st.name && !readLS('hl_progress', null)){ const old = readLS('hl_progress:' + st.name.toLowerCase(), null); if(old) writeLS('hl_progress', old); } })();
 const prog = {};
 function loadProg(){ for(const k in prog) delete prog[k]; Object.assign(prog, {next: 0, boss: false, best: {}, found: {}}, readLS(progKey(), {})); prog.found = prog.found || {}; }
 loadProg();
@@ -1777,14 +1773,14 @@ function results(){
   show(`<h2>${PART.title.split(' · ')[0]} complete</h2><h3>${CHAPTER}</h3>
     <p>Verses put in order with <b>${score.tries}</b> check${score.tries > 1 ? 's' : ''} (${VERSES.length} is perfect).</p>
     <p>Questions: <b>${cheats.noq ? 'switched off' : `${score.q} / ${QUIZ.length}`}</b></p>
-    <p>Player: <b>${esc(student.name || 'unnamed')}</b>${student.cls ? ` \u00B7 ${esc(student.cls)}` : ''} \u00B7 ${new Date().toLocaleDateString()}</p>
+    <p>${new Date().toLocaleDateString()}</p>
     <p class="ln">${PART.next}</p>
     <div class="row"><button type="button" id="copy" class="ghost">Copy results</button><button type="button" id="next">${last ? 'Face the deep' : `Continue to ${PARTS[partI + 1].title.split(' · ')[0]}`}</button>
       <button type="button" id="again" class="ghost" style="color:#2b2622;border-color:#9c8a68">Replay this part</button></div>`);
   ov.querySelector('#again').onclick = () => startPart(partI);
   ov.querySelector('#next').onclick = () => last ? bossIntro() : showPart(partI + 1);
   ov.querySelector('#copy').onclick = e => {
-    const txt = `The Ballad of Henry Lee: ${CHAPTER}, ${PART.title}\nPlayer: ${student.name || 'unnamed'}${student.cls ? ' (' + student.cls + ')' : ''}\nDate: ${new Date().toLocaleDateString()}\nVerse order: ${score.tries} checks (${VERSES.length} is perfect)\nQuestions: ${cheats.noq ? 'switched off' : score.q + ' / ' + QUIZ.length}`;
+    const txt = `The Ballad of Henry Lee: ${CHAPTER}, ${PART.title}\nDate: ${new Date().toLocaleDateString()}\nVerse order: ${score.tries} checks (${VERSES.length} is perfect)\nQuestions: ${cheats.noq ? 'switched off' : score.q + ' / ' + QUIZ.length}`;
     const b = e.currentTarget;
     navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Copied'; }).catch(() => toast('Copying is not available here', 'Take a screenshot of this card instead'));
   };
