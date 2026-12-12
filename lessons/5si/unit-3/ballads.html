@@ -5,79 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>5SI · Unit 3 · Ballads</title>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #11100e; color: #fff9ed; font: 1rem/1.5 system-ui, sans-serif; }
+    body { margin: 0; background: #11100e; color: #fff9ed; font: .875rem/1.5 system-ui, sans-serif; }
     main { position: fixed; inset: 0; }
     video { display: block; width: 100%; height: 100%; object-fit: contain; }
-    a, button {
-      position: absolute; inset: 0; display: grid; place-items: center; width: 100%;
-      padding: 1rem; border: 0; color: inherit; font: inherit; text-decoration: none; cursor: pointer;
+    .actions {
+      position: absolute; inset-inline: 1rem; bottom: max(1rem, env(safe-area-inset-bottom));
+      display: flex; align-items: center; gap: .5rem; pointer-events: none;
     }
-    button, main[data-state="ended"] a, main[data-state="error"] a { background: rgb(16 14 12 / 78%); }
-    a:focus-visible, button:focus-visible { outline: 3px solid #f1c77d; outline-offset: -6px; }
-    [hidden] { display: none; }
-    .cover { text-align: center; }
-    .unit { display: block; font-size: .85rem; letter-spacing: .15em; text-transform: uppercase; }
-    .title { display: block; margin: .1em 0 .25em; font: clamp(3rem, 11vw, 7rem)/1.1 Georgia, serif; }
-    .hint {
-      position: absolute; right: 1rem; bottom: 1rem; padding: .4rem .8rem;
-      border-radius: .4rem; background: rgb(0 0 0 / 75%); font-size: .875rem;
+    .actions a, .actions button {
+      box-sizing: border-box; display: inline-flex; align-items: center; min-height: 44px;
+      padding: .4rem .8rem; border: 0; border-radius: .4rem; background: rgb(0 0 0 / 80%);
+      color: inherit; font: inherit; text-decoration: none; cursor: pointer; pointer-events: auto;
     }
-    main[data-state="playing"] a:not(:hover):not(:focus-visible) .hint { opacity: 0; }
+    .actions a { margin-inline-start: auto; }
+    .actions [hidden] { display: none; }
+    :focus-visible { outline: 3px solid #f1c77d; outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <main id="stage" data-state="ready">
-    <video id="intro" src="intro.mp4" playsinline preload="auto" aria-label="Ballads introduction"></video>
-    <a id="planner" href="scope-and-sequence.html" aria-label="Open the Ballads scope and sequence">
-      <span class="cover" id="closing">
-        <span class="unit">5SI · Unit 3</span>
-        <span class="title">Ballads</span>
-        <span id="next">Open scope and sequence →</span>
-      </span>
-      <span class="hint" id="hint" hidden>Scope and sequence →</span>
-    </a>
-    <button type="button" id="play" aria-label="Play the Ballads introduction" hidden>
-      <span class="cover">
-        <span class="unit">5SI · Unit 3</span>
-        <span class="title">Ballads</span>
-        <span>▶ Play introduction</span>
-      </span>
-    </button>
+  <main>
+    <video id="intro" src="intro.mp4" autoplay playsinline preload="auto" aria-label="Ballads introduction"></video>
+    <div class="actions">
+      <button id="sound" type="button" hidden>Turn sound on</button>
+      <a id="planner" href="scope-and-sequence.html">Scope and sequence →</a>
+    </div>
   </main>
   <script>
-    const stage = document.getElementById('stage');
     const video = document.getElementById('intro');
-    const play = document.getElementById('play');
-    const planner = document.getElementById('planner');
-    const closing = document.getElementById('closing');
-    const hint = document.getElementById('hint');
-
-    function show(state) {
-      stage.dataset.state = state;
-      play.hidden = state !== 'ready';
-      planner.hidden = state === 'ready';
-      closing.hidden = state === 'playing';
-      hint.hidden = state !== 'playing';
-      if (state === 'error') {
-        document.getElementById('next').textContent = 'Intro unavailable · Open scope and sequence →';
-      }
-    }
+    const sound = document.getElementById('sound');
 
     async function startIntro() {
       try {
         await video.play();
       } catch (error) {
-        show(error.name === 'NotAllowedError' ? 'ready' : 'error');
+        if (error.name !== 'NotAllowedError') throw error;
+        video.muted = true;
+        await video.play();
+        sound.hidden = false;
       }
     }
 
-    play.addEventListener('click', startIntro);
-    video.addEventListener('playing', () => show('playing'));
-    video.addEventListener('ended', () => show('ended'));
-    video.addEventListener('error', () => show('error'));
-    show('ready');
-    startIntro();
+    sound.addEventListener('click', () => {
+      video.muted = false;
+      sound.hidden = true;
+    });
+    video.addEventListener('ended', () => { sound.hidden = true; });
+    startIntro().catch(() => { video.controls = true; });
   </script>
 </body>
 </html>
