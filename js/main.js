@@ -39,6 +39,11 @@ panels.innerHTML = classes.map((className, index) => {
         </div>
       </a>
       <div class="hub-secondary">
+        ${className === '6LVA' ? `
+        <a class="hub-destination" href="${base}unit-3/australia.html">
+          <p class="hub-eyebrow">Unit 3</p><h2>Australia</h2>
+          <span class="hub-action">Play the intro <span aria-hidden="true">→</span></span>
+        </a>` : ''}
         ${ESL_CLASSES.includes(className) ? `
         <a class="hub-destination" href="${withEslClass(base + 'unit-1/', className)}">
           <p class="hub-eyebrow">Unit 1</p><h2>Speaking &amp; communication</h2><p>Personal introductions, questions, descriptions and opinions.</p>
