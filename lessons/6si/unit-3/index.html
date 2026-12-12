@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Identity | 6SI Unit 3</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #16130f; color: white; font: 600 1rem/1.4 system-ui, sans-serif; }
+    main { position: relative; min-height: 100vh; min-height: 100svh; }
+    .cover, video { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .cover { color: inherit; }
+    video { object-fit: contain; }
+    .action, .back, button { border: 1px solid #ffffff80; border-radius: 2rem; background: #211b16ed; color: white; padding: .65rem 1rem; }
+    .action { position: absolute; bottom: max(1.5rem, env(safe-area-inset-bottom)); right: 1rem; }
+    .back, button { position: absolute; top: 1rem; text-decoration: none; }
+    .back { left: 1rem; }
+    button { right: 1rem; cursor: pointer; font: inherit; }
+    :focus-visible { outline: 3px solid #ffd480; outline-offset: 3px; }
+    .cover:focus-visible { outline-offset: -5px; }
+  </style>
+</head>
+<body>
+  <main aria-label="Identity · 6SI Unit 3">
+    <a class="cover" href="scope-and-sequence.html">
+      <video src="intro.mp4" playsinline preload="auto" aria-label="Identity unit introduction"></video>
+      <span class="action">Open scope and sequence →</span>
+    </a>
+    <a class="back" href="../../../classes.html?class=6SI">← 6SI</a>
+    <button type="button" hidden>Turn sound on</button>
+  </main>
+  <script>
+    const video = document.querySelector('video');
+    const cover = document.querySelector('.cover');
+    const action = document.querySelector('.action');
+    const sound = document.querySelector('button');
+    let needsPlay = false;
+
+    function showPlannerLink() {
+      needsPlay = false;
+      action.textContent = 'Open scope and sequence →';
+    }
+
+    video.addEventListener('playing', showPlannerLink);
+    video.addEventListener('error', showPlannerLink);
+    video.addEventListener('ended', () => { sound.hidden = true; });
+
+    async function startIntro() {
+      try {
+        await video.play();
+      } catch (error) {
+        if (error.name !== 'NotAllowedError') return;
+        video.muted = true;
+        try {
+          await video.play();
+          sound.hidden = false;
+        } catch (mutedError) {
+          video.muted = false;
+          if (mutedError.name === 'NotAllowedError') {
+            needsPlay = true;
+            action.textContent = 'Play Identity intro ▶';
+          }
+        }
+      }
+    }
+
+    cover.addEventListener('click', event => {
+      if (needsPlay) {
+        event.preventDefault();
+        showPlannerLink();
+        video.play().catch(showPlannerLink);
+      }
+    });
+    sound.addEventListener('click', () => {
+      video.muted = false;
+      sound.hidden = true;
+      cover.focus();
+    });
+    startIntro();
+  </script>
+</body>
+</html>

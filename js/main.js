@@ -4,11 +4,13 @@ const classes = ['6LVA', '6SI', '5SI', 'ESLC5', 'ESLC4'];
 const classUnits = {
   '6LVA': {
     theme: 'legends', title: 'Irish Legends', subtitle: 'Ireland, its stories, and the making of a hero.',
-    image: '/lessons/6lva/unit-2/assets/week-2.webp', previous: 'English foundations'
+    image: '/lessons/6lva/unit-2/assets/week-2.webp', previous: 'English foundations',
+    nextUnit: { title: 'Australia', href: '/lessons/6lva/unit-3/australia.html' }
   },
   '6SI': {
     theme: 'holes', title: 'Holes', subtitle: 'Secrets, unlikely friendships, and the story beneath the surface.',
-    image: '/lessons/6si/unit-2/assets/camp-green-lake.webp', previous: 'In Search of Adventure'
+    image: '/lessons/6si/unit-2/assets/camp-green-lake.webp', previous: 'In Search of Adventure',
+    nextUnit: { title: 'Identity', href: '/identity' }
   },
   '5SI': {
     theme: 'amc', title: 'A Monster Calls', subtitle: 'Three stories, one truth, and a monster at the window.',
@@ -39,9 +41,9 @@ panels.innerHTML = classes.map((className, index) => {
         </div>
       </a>
       <div class="hub-secondary">
-        ${className === '6LVA' ? `
-        <a class="hub-destination" href="${base}unit-3/australia.html">
-          <p class="hub-eyebrow">Unit 3</p><h2>Australia</h2>
+        ${unit.nextUnit ? `
+        <a class="hub-destination" href="${unit.nextUnit.href}">
+          <p class="hub-eyebrow">Unit 3</p><h2>${unit.nextUnit.title}</h2>
           <span class="hub-action">Play the intro <span aria-hidden="true">→</span></span>
         </a>` : ''}
         ${ESL_CLASSES.includes(className) ? `
