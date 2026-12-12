@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ballad of Henry Lee</title>
+<meta name="claude:search" content="The Ballad of Henry Lee: an educational papercraft platformer. A paper sailor runs and jumps around a moonlit Gothic harbour, riding boats and dodging a seagull, collecting messages in bottles that hold the lines of the ballad Sir Patrick Spens. Players then put the verses in order and answer inference questions.">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2b2622,#1a1714);--ink:#efe4cf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.4 'Patrick Hand',Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#wrap{position:relative;width:min(100%,calc((100vh - 90px)*16/9));aspect-ratio:16/9;border:10px solid #5a3f2a;border-radius:10px;box-shadow:0 12px 40px #000b,inset 0 0 0 2px #7a5a3e}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;font-size:18px}
+#bar b{color:#f2b24a;font-weight:400}
+button{font:inherit;font-size:17px;min-height:44px;padding:4px 16px;border:0;border-radius:6px;background:#c8442f;color:#fff;cursor:pointer;box-shadow:0 3px 0 #7d2a1d}
+button:focus-visible{outline:3px solid #f2b24a;outline-offset:2px}
+#wrap{touch-action:none;user-select:none;-webkit-user-select:none}
+#fs{position:absolute;z-index:4;top:10px;right:10px;width:44px;height:44px;min-height:0;padding:0;border-radius:8px;background:#0006;box-shadow:none;font-size:22px;line-height:1;opacity:.7}
+#fs:hover{opacity:1}
+#gear{position:absolute;z-index:4;top:10px;right:60px;width:44px;height:44px;min-height:0;padding:0;border-radius:8px;background:#0006;box-shadow:none;font-size:22px;line-height:1;opacity:.7}
+#gear:hover{opacity:1}
+/* papercraft button art: label baked into the image, text kept for screen readers */
+button.baked{background-color:transparent !important;background-position:center !important;background-size:100% 100% !important;background-repeat:no-repeat !important;color:transparent !important;text-shadow:none;box-shadow:none !important;border:0 !important;border-radius:0;padding:0 !important;font-size:0 !important;height:clamp(44px,5.6cqw,58px);min-height:44px;aspect-ratio:var(--ar);filter:drop-shadow(0 3px 4px #0007);transition:transform .12s}
+button.baked:hover{transform:translateY(-2px)}
+button.baked:active{transform:translateY(1px)}
+button.baked:disabled{opacity:.45;transform:none}
+button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
+.start.baked{height:clamp(50px,7.2cqw,80px);animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateX(-50%) scale(1.05)}}
+.start.baked{transform:translateX(-50%)}
+.tbtns{position:absolute;left:0;right:0;bottom:10%;display:flex;justify-content:center;gap:14px}
+.who{position:absolute;left:2%;top:3%;background:none !important;box-shadow:none !important;border:0 !important;color:#e6dac2;font:italic clamp(12px,1.5cqw,17px) 'IM Fell English',Georgia,serif;text-shadow:0 2px 6px #000c;min-height:36px;padding:0 6px}
+.who:hover{color:#f2b24a}
+.nm{width:100%;font:clamp(16px,2cqw,22px) 'IM Fell English',Georgia,serif;color:#2b2622;background:none;border:solid transparent;border-width:12px 18px;border-image:url(assets/ui/strip_slot.webp?v=1) 40 48 fill / 1 / 0 stretch;padding:2px 6px;margin:4px 0 10px;outline:none}
+.nm:focus-visible{filter:drop-shadow(0 0 4px #f2b24a)}
+#bookov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020cc;padding:1.6%;z-index:7}
+#bookov.on{display:flex}
+.book .vn{font:clamp(11px,1.3cqw,14px) 'Patrick Hand',sans-serif;color:#7d6a4c;margin:6px 0 0}
+.book .bl{margin:0;font:italic clamp(13px,1.75cqw,20px)/1.3 'IM Fell English',Georgia,serif;color:#2b2622}
+.book .bl.miss{color:#8a7558;letter-spacing:.2em;font-style:normal}
+.book .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 26px}
+#pro.baked:hover{transform:translateX(-50%) translateY(-2px) !important}
+.credit{position:absolute;left:0;right:0;bottom:2.4%;text-align:center;font:italic clamp(12px,1.5cqw,18px) 'IM Fell English',Georgia,serif;color:#e6dac2;text-shadow:0 2px 6px #000c;pointer-events:none}
+/* paper artwork behind panels, answers, verse lines and slots (live text on top) */
+.card{background:none !important;outline:none !important;box-shadow:none !important;border:solid transparent;border-width:clamp(30px,4.6cqw,50px) clamp(26px,4cqw,46px);border-image:url(assets/ui/panel.webp?v=1) 130 120 130 120 fill / 1 / 0 stretch;padding:14px 30px 8px !important;filter:drop-shadow(0 14px 28px #000b)}
+.card .row{justify-content:center}
+.opt{background:none !important;border:solid transparent !important;border-width:12px 30px !important;border-image:url(assets/ui/strip_parch.webp?v=1) 40 92 fill / 1 / 0 stretch !important;min-height:52px;color:#2b2622;box-shadow:none}
+.opt.ok{filter:sepia(.55) hue-rotate(38deg) saturate(1.05) brightness(.96)}
+.opt.bad{filter:sepia(.5) hue-rotate(-30deg) saturate(1.5) brightness(.93)}
+.pl{background:none !important;border:solid transparent !important;border-width:12px 30px !important;border-image:url(assets/ui/strip_slate.webp?v=1) 40 90 fill / 1 / 0 stretch !important;color:#f5ecd8 !important;text-shadow:0 1px 2px #0008}
+.slot{background:none !important;border:solid transparent !important;border-width:12px 18px !important;border-image:url(assets/ui/strip_slot.webp?v=1) 40 48 fill / 1 / 0 stretch !important}
+.slot.ok{filter:sepia(.55) hue-rotate(38deg) saturate(1.05) brightness(.96)}
+.slot.bad{filter:sepia(.5) hue-rotate(-30deg) saturate(1.5) brightness(.93)}
+.fb{background:#ffffff40 !important}
+/* compact sizing: every card fits the screen without scrolling */
+#ov,#setov{padding:1.6%}
+.card{width:min(100%,880px) !important;max-height:none !important;overflow:visible !important;transform-origin:center center}
+@media (max-height:560px){.card h3,.card .hint,.card .ctl,.card small{display:none !important}.card h2{margin-bottom:6px !important}}
+#wrap:fullscreen .card h3,#wrap.full .card h3{display:block}
+.card h2{font-size:clamp(19px,3cqw,34px) !important;margin-bottom:2px !important}
+.card h3{font-size:clamp(12px,1.6cqw,19px) !important;margin:0 0 6px !important}
+.card p{font-size:clamp(12px,1.55cqw,18px) !important;margin:0 0 7px !important}
+.card .ln{font-size:clamp(13px,1.8cqw,20px) !important}
+.card button.baked{height:clamp(36px,4.8cqw,54px) !important;min-height:36px}
+.set label{margin:5px 0 !important;font-size:clamp(13px,1.6cqw,18px) !important}
+.set small{font-size:clamp(11px,1.3cqw,15px) !important}
+.ordgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.slots,.pool{gap:6px !important;margin:4px 0 !important}
+.slot,.pl{min-height:clamp(32px,4.3cqw,46px) !important;font-size:clamp(12px,1.6cqw,18px) !important;padding:0 4px !important}
+.pl:disabled{display:none !important}
+.opt{min-height:clamp(32px,4.4cqw,48px) !important;font-size:clamp(12px,1.55cqw,18px) !important;margin:4px 0 !important;padding:0 4px !important;line-height:1.25}
+.selgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.fb{font-size:clamp(12px,1.45cqw,16px) !important;margin:6px 0 !important;padding:6px 10px !important}
+/* the found-line pop-up on a parchment strip */
+#toast{background:none !important;border:solid transparent;border-width:12px 40px;border-image:url(assets/ui/strip_parch.webp?v=1) 40 92 fill / 1 / 0 stretch;box-shadow:none !important;border-radius:0 !important;padding:4px 10px !important;filter:drop-shadow(0 6px 10px #0009);font-size:clamp(15px,2.1cqw,24px) !important}
+.start.baked:hover{transform:translateX(-50%) translateY(-2px)}
+.start.baked:active{transform:translateX(-50%) translateY(1px)}
+#fs,#gear{background:center/contain no-repeat !important;font-size:0 !important;color:transparent !important;width:50px;height:50px;opacity:.92}
+#fs{background-image:url(assets/ui/icon_full.webp?v=1) !important}
+#gear{background-image:url(assets/ui/icon_gear.webp?v=1) !important}
+.set label{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:18px}
+.set input[type=range]{flex:1;accent-color:#c8442f;height:28px}
+.set input[type=checkbox]{width:24px;height:24px;accent-color:#c8442f}
+.set small{display:block;color:#6b5a44;font-size:15px}
+#hud{position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:8px;background:#0007;color:#efe4cf;font-size:22px}
+#hud img{height:34px}
+#hud[hidden]{display:none}
+#hud{background:none !important;border:solid transparent;border-width:10px 30px;border-image:url(assets/ui/strip_slate.webp?v=1) 40 90 fill / 1 / 0 stretch;border-radius:0 !important;padding:0 4px !important;filter:drop-shadow(0 4px 8px #0008)}
+#bossbar{background:none !important;border:solid transparent;border-width:10px 34px;border-image:url(assets/ui/strip_slate.webp?v=1) 40 90 fill / 1 / 0 stretch;border-radius:0 !important;padding:0 6px !important;filter:drop-shadow(0 4px 8px #0008)}
+#bossbar i{background:url(assets/harbour/ink.webp?v=4) center/contain no-repeat !important;box-shadow:none !important;width:46px !important;height:30px !important}
+#bossbar i.off{opacity:.22;filter:grayscale(1)}
+#cap{white-space:pre-line;position:absolute;z-index:3;left:50%;bottom:1.2%;transform:translateX(-50%);width:88%;text-align:center;color:#efe4cf;font:italic clamp(14px,2.2cqw,27px)/1.3 'IM Fell English',Georgia,serif;text-shadow:0 2px 6px #000;pointer-events:none}
+#skip{position:absolute;z-index:4;top:10px;right:112px;min-height:44px;background:#0007;box-shadow:none;font-size:17px}
+#bossbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;background:#0008;color:#efe4cf;font:20px 'IM Fell English',Georgia,serif}
+#bossbar[hidden]{display:none}
+#bossbar i{display:block;width:44px;height:12px;border-radius:2px;background:#8c2f3c;box-shadow:inset 0 0 0 1px #efe4cf55}
+#bossbar i.off{background:#efe4cf22}
+#hrt{display:flex;gap:2px;margin-inline-end:8px}
+#hrt i{display:block;width:30px;height:28px;background:url(assets/harbour/heart.webp?v=4) left center/30px 28px no-repeat}
+#hrt i.h{width:15px}
+#hrt i.e{opacity:.22}
+#toast{position:absolute;z-index:3;top:14px;left:50%;transform:translate(-50%,-220%);opacity:0;max-width:min(80%,640px);padding:10px 22px;background:#efe4cf;color:#2b2622;border-radius:4px;box-shadow:0 6px 18px #0008;font:italic 22px/1.3 'IM Fell English',Georgia,serif;text-align:center;transition:transform .35s,opacity .35s;pointer-events:none}
+#toast.on{transform:translate(-50%,0);opacity:1}
+#toast small{display:block;font:15px 'Patrick Hand',sans-serif;color:#7d2a1d;font-style:normal}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020aa;padding:3%;z-index:2}
+#ov.on{display:flex}
+#setov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020cc;padding:3%;z-index:6}
+#setov.on{display:flex}
+#wrap{container-type:inline-size}
+#ov.scr{padding:0;background:#0b1020}
+.scrn{position:absolute;inset:0;background:#0b1020 center/cover no-repeat;color:#efe4cf;cursor:pointer}
+.bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ttl{position:absolute;left:5%;top:8%;max-width:78%;text-shadow:0 3px 14px #000c}
+.ttl h1{margin:0;font:400 clamp(30px,6.6cqw,88px)/1 'IM Fell English',Georgia,serif}
+.ttl p{margin:.6em 0 0;font:italic clamp(13px,1.9cqw,24px)/1.3 'IM Fell English',Georgia,serif;color:#e6dac2}
+.start{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font:clamp(17px,2.4cqw,30px) 'Patrick Hand',sans-serif;padding:.35em 1.4em;min-height:44px;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 3px 0 #7d2a1d,0 0 0 8px #c8442f33}}
+.chp{position:absolute;inset:0 0 0 auto;width:min(52%,620px);padding:4% 4% 4% 7%;display:flex;flex-direction:column;justify-content:center;overflow:auto;cursor:default;background:linear-gradient(90deg,#0b102000,#0b1020d0 22%,#0b1020ee)}
+.chp small{font:clamp(14px,1.7cqw,22px) 'Patrick Hand',sans-serif;color:#f2b24a}
+.chp h2{margin:.05em 0 .35em;font:400 clamp(28px,4.8cqw,62px)/1.02 'IM Fell English',Georgia,serif}
+.chp .ep{margin:0 0 .9em;padding-left:.8em;border-left:2px solid #c8442f;font:italic clamp(14px,1.8cqw,23px)/1.35 'IM Fell English',Georgia,serif;color:#e6dac2}
+.chp p{margin:0 0 .55em;font:clamp(13px,1.55cqw,20px)/1.35 'Patrick Hand',sans-serif;color:#d9cdb4}
+.chp b{color:#efe4cf;font-weight:400}
+.chp button{align-self:flex-start;margin-top:.4em;font-size:clamp(16px,2cqw,26px)}
+@container (max-width:640px){.chp .ep,.chp .more{display:none}.chp{width:56%}}
+.chp .short{display:none}@container (max-width:640px){.chp .short{display:block}}
+.card{background:#efe4cf;color:#2b2622;border-radius:6px;box-shadow:0 14px 40px #000a;width:min(100%,720px);max-height:100%;overflow:auto;padding:22px 26px;outline:1px solid #c9b896;outline-offset:-8px}
+.card h2{margin:0 0 4px;font:400 34px/1.1 'IM Fell English',Georgia,serif;color:#5b1f2a}
+.card h3{margin:0 0 12px;font:400 19px 'Patrick Hand',sans-serif;color:#2f5e6e}
+.card p{margin:0 0 12px;font-size:18px}
+.card .ln{font:italic 20px/1.3 'IM Fell English',Georgia,serif}
+.card button{margin-top:6px}
+.slots,.pool{display:grid;gap:8px;margin:10px 0}
+.slot,.pl{display:flex;gap:10px;align-items:center;min-height:46px;padding:6px 12px;border-radius:4px;text-align:left;cursor:pointer;font:italic 19px/1.25 'IM Fell English',Georgia,serif;box-shadow:none}
+.slot{background:#e2d5bb;color:#2b2622;border:1px dashed #9c8a68}
+.slot b{font:16px 'Patrick Hand';color:#7d6a4c;min-width:1.2em}
+.slot.ok{background:#cfe0cf;border:1px solid #4f8a5a}
+.slot.bad{background:#f0cfc8;border:1px solid #b5452f}
+.pl{background:#2f5e6e;color:#f5ecd8}
+.pl:disabled{opacity:.25;cursor:default}
+.opt{display:block;width:100%;text-align:left;background:#e2d5bb;color:#2b2622;box-shadow:none;border:1px solid #c9b896;margin:6px 0;font-size:18px}
+.opt:disabled:not(.ok):not(.bad){opacity:.45;cursor:default}
+.opt.ok{background:#cfe0cf;border-color:#4f8a5a}.opt.bad{background:#f0cfc8;border-color:#b5452f}
+.fb{padding:10px 12px;border-left:4px solid #2f5e6e;background:#e7dcc5;margin:8px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#wrap:fullscreen,#wrap.full{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border:0;border-radius:0;background:#000;z-index:10}
+#wrap:fullscreen canvas,#wrap.full canvas{object-fit:contain}
+.tch{display:none}
+@media (pointer:coarse){.tch{display:inline}.kb{display:none}}
+</style>
+<div id="wrap">
+  <canvas id="c" aria-label="Papercraft platformer game"></canvas>
+  <button id="fs" type="button" aria-label="Full screen">⛶</button>
+  <button id="gear" type="button" aria-label="Settings">⚙</button>
+  <div id="hud" hidden><span id="hrt" aria-label="Lives"></span><img src="assets/harbour/bottle.webp?v=4" alt=""><span id="hudn">0 / 12</span></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="bossbar" hidden><span>The Kraken</span><i></i><i></i><i></i></div>
+  <div id="cap" hidden></div>
+  <button type="button" id="skip" hidden>Skip ›</button>
+  <div id="ov"></div>
+  <div id="setov"></div>
+  <div id="bookov"></div>
+</div>
+<div id="bar">
+  <span class="kb"><b>← →</b> or <b>A D</b> move · <b>Space</b> / <b>W</b> jump · <b>↓</b> / <b>S</b> crouch · <b>P</b> pause · <b>F</b> full screen · <b>Esc</b> settings</span>
+  <span class="tch">Hold <b>left</b> or <b>right</b> side to walk · <b>swipe up</b> to jump · <b>swipe down</b> and hold to crouch · <b>⛶</b> full screen</span>
+</div>
+<style>
+#kit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+#cm,#tm{display:flex;border-radius:6px;overflow:hidden}
+#cm button,#tm button{border-radius:0;background:#5a4636;box-shadow:none}
+#cm button.on,#tm button.on{background:#f2b24a;color:#2b2622}
+#tm{margin-inline-end:10px}
+label.file{font-size:17px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;border-radius:6px;background:#2f8f86;color:#fff;cursor:pointer}
+label.file:focus-within{outline:3px solid #f2b24a}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.ghost{background:transparent;border:1px solid #efe4cf55;box-shadow:none}
+#kit,#status{display:none}
+#status{margin:0;max-width:960px;text-align:center;font-size:15px;opacity:.85}
+body.drag #wrap{outline:4px dashed #f2b24a;outline-offset:6px}
+</style>
+<div id="kit">
+  <span>Character</span>
+  <div id="cm" role="group" aria-label="Character mode"><button type="button" data-m="puppet" class="on">Puppet</button><button type="button" data-m="frames">Frames</button><button type="button" data-m="rig">Rig</button></div>
+  <label class="file">Load PNGs<input id="files" type="file" accept="image/*" multiple></label>
+  <button id="clr" type="button" class="ghost">Clear</button>
+</div>
+<p id="status">Drop images anywhere, named: idle_1…3, run_1…6, jump, fall · rig_head, rig_torso, rig_thigh, rig_shin, rig_arm, rig_hand, rig_foot · bg_sky, bg_far, bg_mid, bg_near, ground, platform. Loading the Seedream set…</p>
+
+<script>
+{
+const W = 960, H = 540, STEP = 1/60;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = Math.min(2, devicePixelRatio || 1);
+cv.width = W*dpr; cv.height = H*dpr; ctx.scale(dpr, dpr);
+
+const hr = n => { n = Math.sin(n*127.1 + 311.7)*43758.5453; return n - Math.floor(n); };
+const D = Math.PI/180;
+
+/* --- test-batch loader: chroma-key green, trim, sort by file name --- */
+const blank = () => ({frames:{idle:[],run:[],jump:[],fall:[],crouch:[]}, rig:{}, bg:{}, ground:null, platform:null, waves_back:null, waves_front:null, boat:null, crate:null, gull_1:null, gull_2:null, gull_3:null, bottle:null, bell:null, bellpost:null, heart:null, sand:null});
+let A = blank(), charMode = 'puppet';
+const SCENERY = ['bg_sky','bg_far','bg_mid','ground','platform'];
+const THEMES = {   // on-screen height per state: each frame is normalised to it
+  harbour:   {files: ['idle_1','idle_2','run_1','run_2','run_3','run_4','run_5','run_6','jump','fall', ...SCENERY, 'waves_back','waves_front','boat','crate','gull_1','gull_2','gull_3','bottle','crouch','bell','bellpost','heart','sand','sky3','sea3','deck','spar','sky4','quay4','uw4','seabed','jelly_1','jelly_2','kraken_open','kraken_closed','tentacle','ink','harpoon','note','henry_beach','mast_top','mast_mid','timber','rope','halo'], h: {idle:134, run:122, jump:146, fall:124, crouch:86}},
+};
+let STATE_H = THEMES.harbour.h;
+
+function keyTrim(im){
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for(let i=0, n=0; i<p.length; i+=4, n++){
+    const m = Math.max(p[i], p[i+2]), k = p[i+1] - m;
+    if(k > 70) p[i+3] = 0;
+    else if(k > 18){ p[i+3] = Math.min(p[i+3], 255*(70-k)/52); p[i+1] = m; }
+    else if(k > 0) p[i+1] = m + k*.4;                       // despill green fringe
+    if(p[i+3] > 24){ const px = n % c.width, py = (n / c.width) | 0;
+      if(px<x0) x0=px; if(px>x1) x1=px; if(py<y0) y0=py; if(py>y1) y1=py; }
+  }
+  x.putImageData(d, 0, 0);
+  if(x1 < 0) return c;
+  const t = document.createElement('canvas'); t.width = x1-x0+1; t.height = y1-y0+1;
+  t.getContext('2d').drawImage(c, -x0, -y0); return t;
+}
+
+const statusEl = document.getElementById('status');
+async function addFiles(list){
+  const got = new Set(), skip = [];
+  for(const f of list){
+    const name = f.name.toLowerCase().replace(/\.[a-z0-9]+$/, '').trim();
+    const bmp = await createImageBitmap(f).catch(() => null);
+    if(!bmp){ skip.push(f.name); continue; }
+    let m;
+    if(m = name.match(/^(idle|run|jump|fall)[ _-]*0*(\d*)$/)){ A.frames[m[1]][(+m[2] || 1) - 1] = keyTrim(bmp); got.add('frames'); }
+    else if(m = name.match(/^rig[ _-]*(head|torso|thigh|shin|arm|hand|foot)$/)){ A.rig[m[1]] = keyTrim(bmp); got.add('rig'); }
+    else if(m = name.match(/^bg[ _-]*(sky|far|mid|near)$/)){ A.bg[m[1]] = m[1] === 'sky' ? bmp : keyTrim(bmp); got.add('bg'); }
+    else if(name === 'ground' || name === 'platform'){ A[name] = keyTrim(bmp); got.add('bg'); }
+    else skip.push(f.name);
+  }
+  for(const k in A.frames) A.frames[k] = A.frames[k].filter(Boolean);
+  if(got.has('rig')) setMode('rig'); else if(got.has('frames')) setMode('frames');
+  report(skip);
+}
+function report(skip = []){
+  const f = A.frames, parts = Object.keys(A.rig), bgs = [...Object.keys(A.bg), ...['ground','platform'].filter(k => A[k])];
+  const any = parts.length || bgs.length || Object.values(f).some(a => a.length);
+  statusEl.textContent = !any ? 'Nothing loaded yet. Drop PNGs named idle_1, run_1, jump, fall, rig_head, bg_far, ground and so on.' :
+    `Frames: idle ${f.idle.length}, run ${f.run.length}, jump ${f.jump.length}, fall ${f.fall.length} · Rig parts: ${parts.join(', ') || 'none'} · Scenery: ${bgs.join(', ') || 'none'}` +
+    (skip.length ? ` · Skipped (name not recognised): ${skip.join(', ')}` : '') + ' · Dropped files replace these until you reload.';
+}
+function setMode(m){ charMode = m; document.querySelectorAll('#cm button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+document.querySelectorAll('#cm button').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.m); b.blur(); }));
+const fileIn = document.getElementById('files');
+fileIn.addEventListener('change', () => { addFiles([...fileIn.files]); fileIn.value = ''; });
+document.getElementById('clr').addEventListener('click', () => { A = blank(); setMode('puppet'); report(); });
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drag'); });
+addEventListener('dragleave', e => { if(!e.relatedTarget) document.body.classList.remove('drag'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drag'); addFiles([...e.dataTransfer.files]); });
+// built-in Seedream sets (already keyed)
+// <img> loading works online and when index.html is opened straight from a downloaded folder (fetch is blocked there)
+function loadImg(src){ return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+function loadTheme(t){
+  const th = THEMES[t]; STATE_H = th.h; A = blank(); report();
+  document.querySelectorAll('#tm button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  Promise.all(th.files.map(n => loadImg(`assets/${t}/${n}.webp${location.protocol === 'file:' ? '' : '?v=4'}`).then(b => b ? [n, b] : null)))
+    .then(list => {
+      list.filter(Boolean).forEach(([n, b]) => {
+        let m;
+        if(m = n.match(/^(idle|run|jump|fall|crouch)_?(\d*)$/)) A.frames[m[1]][(+m[2] || 1) - 1] = b;
+        else if(m = n.match(/^bg_(\w+)$/)) A.bg[m[1]] = b; else A[n] = b;
+      });
+      for(const k in A.frames) A.frames[k] = A.frames[k].filter(Boolean);
+      setMode(A.frames.idle.length ? 'frames' : 'puppet');
+      report(); ready = true;
+      let seen = false; try{ seen = localStorage.getItem('hl_prologue') === '1'; }catch(_){}
+      seen ? showTitle() : startCine();
+    });
+}
+document.querySelectorAll('#tm button').forEach(b => b.addEventListener('click', () => { loadTheme(b.dataset.t); b.blur(); }));
+loadTheme('harbour');
+
+function sh(ox, oy, b, a = .35){ ctx.shadowColor = `rgba(35,22,10,${a})`; ctx.shadowBlur = b*dpr; ctx.shadowOffsetX = ox*dpr; ctx.shadowOffsetY = oy*dpr; }
+
+/* --- paper texture --- */
+const tex = document.createElement('canvas'); tex.width = tex.height = 160;
+const tc = tex.getContext('2d'), id = tc.createImageData(160,160);
+for(let i=0;i<id.data.length;i+=4){ const v = 205 + Math.random()*50; id.data[i]=v; id.data[i+1]=v-3; id.data[i+2]=v-10; id.data[i+3]=255; }
+tc.putImageData(id,0,0);
+tc.strokeStyle = 'rgba(110,90,70,.18)';
+for(let i=0;i<70;i++){ tc.beginPath(); const x=Math.random()*160,y=Math.random()*160; tc.moveTo(x,y); tc.quadraticCurveTo(x+Math.random()*16-8,y+Math.random()*16-8,x+Math.random()*24-12,y+Math.random()*24-12); tc.stroke(); }
+const pat = ctx.createPattern(tex,'repeat');
+
+/* --- paper shape drawing --- */
+let boil = 0;
+function jag(pts, seed, amt){
+  const out = [];
+  for(let i=0;i<pts.length;i++){
+    const a = pts[i], b = pts[(i+1)%pts.length];
+    const n = Math.max(1, Math.round(Math.hypot(b[0]-a[0], b[1]-a[1])/12));
+    for(let k=0;k<n;k++){
+      const t = k/n, s = seed + i*31.7 + k*7.3 + boil*101.9;
+      out.push([a[0]+(b[0]-a[0])*t + (hr(s)-.5)*amt, a[1]+(b[1]-a[1])*t + (hr(s+.37)-.5)*amt]);
+    }
+  }
+  return out;
+}
+function paper(pts, fill, seed, o = {}){
+  const p = jag(pts, seed, o.jag ?? 2);
+  ctx.save();
+  ctx.beginPath(); p.forEach((q,i) => i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1])); ctx.closePath();
+  if(o.sh !== 0){
+    ctx.shadowColor = `rgba(35,22,10,${o.sh ?? .38})`;
+    ctx.shadowBlur = (o.blur ?? 6)*dpr; ctx.shadowOffsetX = (o.ox ?? 3)*dpr; ctx.shadowOffsetY = (o.oy ?? 5)*dpr;
+  }
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = o.tex ?? .5; ctx.fillStyle = pat; ctx.fill();
+  ctx.restore();
+}
+const rect = (x,y,w,h) => [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const circ = (x,y,r,n=14,lump=0,seed=0) => Array.from({length:n},(_,i)=>{ const a=i/n*Math.PI*2, rr=r*(1+(hr(seed+i)-.5)*lump); return [x+Math.cos(a)*rr, y+Math.sin(a)*rr]; });
+
+/* --- world --- */
+/* ===== Chapter One · Sir Patrick Spens (modern English version). Each part = one level ===== */
+const CHAPTER = 'Chapter One · Sir Patrick Spens';
+const PARTS = [
+ {title:'Part One · The King\u2019s Letter', first:1, ground:'sand', gOff:-34, mid:false, goal:4250,
+  intro:'The king needs a sailor, and an old knight names Sir Patrick. The lines of the story have washed up along the beach in bottles.',
+  tips:'Jump or crouch to dodge the gull.',
+  next:'Next: Sir Patrick reads the letter\u2026',
+  plats: [
+    {x:-400,y:470,w:1500,h:200,g:1},{x:1260,y:430,w:940,h:250,g:1},{x:2360,y:470,w:940,h:200,g:1},{x:3440,y:470,w:1100,h:200,g:1},
+    {x:400,y:300,w:170,h:28},{x:700,y:170,w:140,h:28},{x:1140,y:290,w:90,h:28},
+    {x:1500,y:260,w:160,h:28},{x:1760,y:130,w:150,h:28},{x:2240,y:290,w:90,h:28},
+    {x:2600,y:300,w:160,h:28},{x:2880,y:170,w:150,h:28},{x:3330,y:290,w:90,h:28},
+    {x:3700,y:300,w:170,h:28},{x:3980,y:170,w:140,h:28}
+  ],
+  movers: [],
+  hearts: [{x:1000, y:430, v:1}, {x:3200, y:430, v:1}],
+  verses: [
+    ["The king sits in Dunfermline town,", "Drinking the blood-red wine:", "\u201COh, where will I find a good sailor", "To sail this ship of mine?\u201D"],
+    ["Then up spoke an old knight", "Who sat at the king's right knee:", "\u201CSir Patrick Spens is the finest sailor", "That ever sailed the sea.\u201D"],
+    ["The king has written a long letter", "And signed it with his hand,", "And sent it to Sir Patrick Spens,", "Who was walking on the sand."]
+  ],
+  spots: [[250,430],[485,262],[770,130],[1185,252],[1400,390],[1580,222],[1835,92],[2285,252],[2680,262],[2955,132],[3785,262],[4050,132]],
+  shuf: [3,8,0,10,5,1,11,6,2,9,4,7],
+  quiz: [
+    {q: "The king is \u201CDrinking the blood-red wine\u201D. Why might the poet describe the wine as blood-red?",
+     o: ["To hint that death and danger are coming.", "To show that the wine is expensive.", "To tell us what time of day it is.", "To show that the king is ill."], a: 0,
+     e: "Wine is usually just red. Calling it blood-red brings in the idea of blood, an early warning that the story will end badly."},
+    {q: "Why does the king ask, \u201CWhere will I find a good sailor to sail this ship of mine?\u201D",
+     o: ["He wants to learn how to sail.", "His ship is sinking right now.", "He needs someone to take his ship on an important voyage.", "He is looking for a new friend."], a: 2,
+     e: "He needs a skilled sailor for a voyage. The poem does not say where or why yet, which builds mystery."},
+    {q: "The old knight \u201Csat at the king's right knee\u201D. What does this suggest about him?",
+     o: ["He is a servant who brings the wine.", "He is an important and trusted adviser.", "He is a sailor on the king's ship.", "He is openly the king's enemy."], a: 1,
+     e: "Sitting at the king's right hand was a place of honour. The king listens to him."},
+    {q: "The knight says Patrick is \u201Cthe finest sailor that ever sailed the sea\u201D. Why could this praise be bad news for Patrick?",
+     o: ["Because it means he will be chosen for a dangerous voyage.", "Because the king will make him give up sailing.", "Because the other sailors will laugh at him.", "Because it is not true."], a: 0,
+     e: "Being called the best gets Patrick picked. In this ballad, being chosen is the start of his doom."},
+    {q: "Sir Patrick \u201Cwas walking on the sand\u201D when the letter reached him. What contrast does this create?",
+     o: ["He is lost and cannot find his ship.", "He is far away in a hot desert.", "He is angry because he was on holiday.", "A calm, ordinary moment is interrupted by a serious order."], a: 3,
+     e: "A peaceful walk on the beach makes the king's demand feel sudden and heavy."},
+    {q: "The king sits drinking wine while he chooses someone to face the sea. What might the poet be suggesting about him?",
+     o: ["He is comfortable and safe while he sends others into danger.", "He is an expert sailor himself.", "He is deeply worried about Patrick.", "He is too poor to pay a sailor."], a: 0,
+     e: "The king never leaves his hall. The danger falls on Patrick and the sailors, not on him."}
+  ]},
+ {title:'Part Two · The Letter on the Shore', first:4, ground:'ground', gOff:-10, mid:true, goal:7180,
+  intro:'The king\u2019s letter has reached Sir Patrick on the shore, and its lines are scattered across the harbour in bottles.',
+  tips:'Crouch under low beams, ride the boats and the crane lift.',
+  next:'Next: the new moon with the old moon in her arm\u2026',
+  plats: [
+  // quays (g:1). Gaps between them are open sea
+  {x:-400,y:470,w:1300,h:200,g:1},{x:1320,y:470,w:500,h:200,g:1},{x:1980,y:430,w:700,h:250,g:1},{x:2820,y:470,w:680,h:200,g:1},
+  {x:4200,y:470,w:1000,h:200,g:1},{x:5360,y:430,w:740,h:250,g:1},{x:6260,y:470,w:1100,h:200,g:1},
+  // planks
+  {x:420,y:300,w:170,h:28},{x:660,y:170,w:150,h:28},{x:900,y:300,w:120,h:28},
+  {x:1380,y:300,w:190,h:28},{x:1620,y:165,w:150,h:28},{x:1860,y:290,w:110,h:28},
+  {x:2280,y:260,w:160,h:28},{x:2520,y:130,w:140,h:28},{x:2720,y:300,w:110,h:28},
+  {x:3200,y:150,w:160,h:28},{x:3800,y:300,w:90,h:28},
+  {x:5000,y:300,w:150,h:28},{x:5240,y:290,w:90,h:28},
+  {x:5480,y:260,w:150,h:28},{x:5700,y:130,w:150,h:28},{x:6140,y:290,w:90,h:28},{x:6590,y:140,w:160,h:28},
+  // low beams: too low to walk under standing, crouch to get through
+  {x:4400,y:367,w:260,h:28,low:1},{x:4760,y:367,w:200,h:28,low:1},{x:6820,y:367,w:240,h:28,low:1}
+],
+  movers: [
+  {k:'boat',  w:130, h:16, ax:930,  bx:1170, y0:458, per:6,   ph:0},   // drift across open sea, bobbing with the waves
+  {k:'boat',  w:130, h:16, ax:3520, bx:3700, y0:458, per:5,   ph:0},
+  {k:'boat',  w:130, h:16, ax:3900, bx:4070, y0:458, per:5.5, ph:2},
+  {k:'crate', w:90,  h:16, x0:3060, ay:400, by:150,  per:5,   ph:0},   // crane lifts up to the high planks
+  {k:'crate', w:90,  h:16, x0:6450, ay:400, by:140,  per:5.5, ph:1}
+],
+  hearts: [{x:2590, y:92, v:2}, {x:3845, y:262, v:1}, {x:5775, y:92, v:1}, {x:6670, y:102, v:2}].map(h => ({...h, got:false})),
+  verses: [
+  ["The first line that Sir Patrick read,", "He laughed out loud, did he;", "The next line that Sir Patrick read,", "His tears were so thick he could not see."],
+  ["\u201COh, who is this who's done this deed,", "This cruel deed to me,", "To send me out at this time of year", "To sail upon the sea?"],
+  ["\u201CMake haste, make haste, my merry men all,", "Our good ship sails at dawn.\u201D", "\u201COh, don't say that, my master dear,", "I fear a deadly storm."]
+],
+  spots: [[300,430],[505,262],[735,130],[1100,400],[1695,125],[2360,222],[3280,112],[3985,400],[4530,440],[5075,262],[5555,222],[6900,440]],
+  shuf: [6,2,9,0,11,4,1,8,3,10,5,7],
+  quiz: [
+  {q: "Sir Patrick laughs at the first line of the letter. What is the most likely reason?",
+   o: ["He cannot believe the order is serious, because no one sails at that time of year.", "He is pleased the king has written him a funny letter.", "He knows the voyage will be short and easy.", "He is laughing at his crew for being afraid."], a: 0,
+   e: "Straight after, he weeps and asks who has done this cruel deed. The laugh looks like disbelief: the order seems too dangerous to be real."},
+  {q: "Why does Sir Patrick cry when he reads the next line?",
+   o: ["He misses the king's court.", "He realises the order is real and the voyage could kill him.", "The letter is badly written.", "He has lost his ship."], a: 1,
+   e: "His next words call it a cruel deed to send him to sea 'at this time of year'. He understands the danger."},
+  {q: "\u201CWho is this who's done this deed, / This cruel deed to me?\u201D What does Patrick suspect?",
+   o: ["The letter was sent to the wrong sailor.", "His crew are playing a trick on him.", "Someone has deliberately put him in danger.", "The king wants to reward him."], a: 2,
+   e: "He calls it a 'cruel deed' done 'to me'. He thinks someone chose him on purpose for a deadly job."},
+  {q: "Think back to verse 2. Who might Patrick have in mind when he asks who has done this deed?",
+   o: ["The old knight who told the king Patrick was the best sailor.", "The ladies waiting on the shore.", "His master.", "Nobody: he is talking to himself about the weather."], a: 0,
+   e: "The old knight named Patrick to the king. The poem never says why, which leaves room to suspect him."},
+  {q: "Patrick fears the voyage, yet he tells his men \u201CMake haste, our good ship sails at dawn.\u201D What does this show about him?",
+   o: ["He does not really believe in storms.", "He is loyal and obeys the king even when it is dangerous.", "He wants to escape from Scotland.", "He is careless and does not think ahead."], a: 1,
+   e: "He has just called the order cruel, but he still gives the command to sail. Duty wins over fear."},
+  {q: "A sailor answers: \u201COh, don't say that, my master dear, / I fear a deadly storm.\u201D What is the main effect of this line?",
+   o: ["It makes the story funnier.", "It shows the crew are excited to sail.", "It builds tension and hints that disaster is coming.", "It tells us the weather is calm."], a: 2,
+   e: "A warning of a 'deadly storm' just before they sail is foreshadowing: the reader starts to expect the worst."}
+]},
+ {title:'Part Three · The Moon and the Storm', first:7, ground:'deck', gOff:-55, mid:false, goal:5250,
+  sky:'sky3', far:'sea3', plat:'spar', storm:true, swell:2,
+  intro:'The ship has sailed. In the night a sailor sees a strange moon, and a storm is rising. The lines are scattered across the decks.',
+  tips:'Wind gusts will push you back. Ride the boats between the ships, climb the yardarms and crouch under the rigging.',
+  next:'Next: the ladies wait on the shore\u2026',
+  plats: [
+    {x:-400,y:470,w:1700,h:200,g:1},{x:1700,y:430,w:1300,h:250,g:1},{x:3600,y:470,w:1900,h:200,g:1},
+    {x:300,y:300,w:180,h:28},{x:600,y:170,w:160,h:28},{x:950,y:300,w:150,h:28},
+    {x:1900,y:260,w:180,h:28},{x:2600,y:200,w:160,h:28},
+    {x:3900,y:300,w:170,h:28},{x:4200,y:170,w:160,h:28},{x:4550,y:300,w:170,h:28},{x:4850,y:170,w:160,h:28},
+    {x:2300,y:327,w:240,h:28,low:1}
+  ],
+  movers: [
+    {k:'boat', w:130, h:16, ax:1320, bx:1540, y0:458, per:5,   ph:0},
+    {k:'boat', w:130, h:16, ax:3020, bx:3200, y0:458, per:4.5, ph:0},
+    {k:'boat', w:130, h:16, ax:3320, bx:3470, y0:458, per:4,   ph:2}
+  ],
+  hearts: [{x:3985, y:262, v:1}, {x:4280, y:132, v:2}],
+  verses: [
+    ["\u201CLate last night I saw the new moon", "With the old moon in her arm,", "And I fear, I fear, my master dear,", "That we will come to harm.\u201D"],
+    ["Our Scottish lords did not want", "To wet their fine cork-heeled shoes;", "But long before the day was done,", "Their hats were floating in the blue."]
+  ],
+  spots: [[680,132],[1025,262],[1450,400],[1990,222],[2420,395],[2680,162],[3300,400],[4930,132]],
+  shuf: [5,2,7,0,3,6,1,4],
+  quiz: [
+    {q: "\u201CLate last night I saw the new moon / With the old moon in her arm.\u201D What does this sight mean to the sailor?",
+     o: ["It is a warning sign that bad weather and danger are coming.", "It means the voyage will be lucky.", "It shows that the ship is lost.", "It tells the crew what day it is."], a: 0,
+     e: "He follows it straight away with \u201CI fear\u2026 we will come to harm\u201D. For sailors, this moon was an omen of storms."},
+    {q: "Why does the sailor say \u201CI fear, I fear\u201D instead of just \u201CI fear\u201D?",
+     o: ["He has forgotten what he was saying.", "The repetition shows how strong and urgent his fear is.", "He is singing a cheerful sea song.", "He wants the captain to laugh."], a: 1,
+     e: "Repeating the words makes his warning more desperate. He is begging his master to listen."},
+    {q: "The lords \u201Cdid not want / To wet their fine cork-heeled shoes\u201D. What does this tell us about them?",
+     o: ["They are experienced sailors who know the sea.", "They are worried about catching a cold.", "They care about looking fine and are not used to hard work at sea.", "They are planning to swim to shore."], a: 2,
+     e: "Cork-heeled shoes were expensive fashion. The lords worry about their appearance, not the danger."},
+    {q: "\u201CTheir hats were floating in the blue.\u201D What has happened?",
+     o: ["The wind blew their hats off on deck.", "The ship has sunk and the lords have drowned.", "The lords threw their hats away to celebrate.", "The lords went swimming and left their hats behind."], a: 1,
+     e: "Only the hats are left on the water. The poem lets this small image tell us the men are gone."},
+    {q: "Why might the poet show only floating hats, rather than describing the shipwreck?",
+     o: ["Because the poet did not know what happened.", "Because hats were the most important thing on the ship.", "To make the poem funnier.", "The quiet image leaves the reader to imagine the disaster, which makes it more shocking."], a: 3,
+     e: "Leaving a gap makes readers picture the sinking themselves. Understatement can hit harder than detail."},
+    {q: "In verse 8 the lords worry about wet shoes, then end up drowned. What is this contrast called?",
+     o: ["Irony: what happens is the opposite of what they cared about.", "A simile.", "Alliteration.", "A happy ending."], a: 0,
+     e: "They feared a little water on their shoes and were swallowed by the sea. That gap between worry and outcome is irony."}
+  ]},
+ {title:'Part Four · The Ladies and the Deep', first:9, ground:'ground', gOff:-10, mid:true, midImg:'quay4', sky:'sky4', goal:5900,
+  dive:2600, nogull:true, sunkBell:true,
+  intro:'At dawn the ladies wait on the shore for ships that will never come home. Beyond the pier, the sea keeps its secret fifty fathoms down.',
+  tips:'Dive off the end of the pier. Underwater, tap jump to swim upwards. Avoid the jellyfish and push against the currents.',
+  next:'Next: something stirs in the deep\u2026',
+  plats: [
+    {x:-400,y:470,w:1300,h:200,g:1},{x:1060,y:430,w:800,h:250,g:1},{x:2000,y:470,w:600,h:200,g:1},
+    {x:2600,y:500,w:3700,h:200,g:1,gk:'seabed',go:-62},
+    {x:420,y:300,w:170,h:28},{x:700,y:170,w:150,h:28},{x:940,y:290,w:90,h:28},
+    {x:1250,y:260,w:160,h:28},{x:1500,y:130,w:150,h:28},{x:1890,y:290,w:90,h:28},{x:2150,y:300,w:150,h:28},
+    {x:2900,y:330,w:170,h:28},{x:3200,y:220,w:160,h:28},{x:3550,y:330,w:150,h:28},{x:3850,y:200,w:160,h:28},
+    {x:4200,y:330,w:170,h:28},{x:4500,y:210,w:160,h:28},{x:4850,y:330,w:150,h:28},{x:5150,y:220,w:160,h:28},{x:5500,y:330,w:170,h:28},
+    {x:4000,y:397,w:220,h:28,low:1},
+    // wreckage hanging from the surface: the only way on is underneath
+    {x:3420,y:-400,w:56,h:600,hang:1},{x:4100,y:-400,w:56,h:600,hang:1},{x:4420,y:-400,w:56,h:600,hang:1},{x:5060,y:-400,w:56,h:600,hang:1},{x:5420,y:-400,w:56,h:600,hang:1}
+  ],
+  movers: [],
+  hearts: [{x:4285, y:292, v:1}, {x:5585, y:292, v:2}],
+  currents: [{x0:3300, x1:3800, vx:-95}, {x0:4600, x1:5100, vx:-115}],
+  jellies: [{x:3050,y:380,a:70,p:3},{x:3700,y:300,a:90,p:3.5},{x:3800,y:250,a:45,p:2.6},{x:4720,y:260,a:50,p:2.4},{x:4380,y:360,a:80,p:2.8},{x:4990,y:300,a:100,p:3.2},{x:5360,y:380,a:70,p:3}],
+  verses: [
+    ["Oh, long, long may their ladies sit", "With their fans in their hand,", "Before they see Sir Patrick Spens", "Come sailing to the land."],
+    ["Oh, long, long may the ladies stand", "With their gold combs in their hair,", "Waiting for their own dear lords,", "Who'll never more be there."],
+    ["Halfway, halfway to Aberdour,", "It's fifty fathoms deep,", "And there lies good Sir Patrick Spens", "With the Scottish lords at his feet."]
+  ],
+  spots: [[250,430],[495,262],[775,130],[985,252],[1330,222],[1575,92],[2225,262],[3280,182],[3925,162],[4110,460],[4580,172],[5230,182]],
+  shuf: [7,1,10,4,0,9,3,11,6,2,8,5],
+  quiz: [
+    {q: "\u201COh, long, long may their ladies sit\u201D. What does repeating \u201Clong, long\u201D suggest?",
+     o: ["The ladies will wait a very long time, and their waiting will be in vain.", "The ladies are tall.", "The ladies are tired of the king.", "The ship will arrive very soon."], a: 0,
+     e: "The repetition stretches out the waiting. We already know the ship has sunk, so the wait will never end."},
+    {q: "Why does the poet mention the ladies' fans and gold combs?",
+     o: ["To show they are fishermen's wives.", "To show they are rich noblewomen, dressed up to welcome their husbands home.", "To show they are going to a party instead.", "To show the weather is hot."], a: 1,
+     e: "Fine fans and gold combs show wealth and care. They have dressed for a homecoming that will never happen."},
+    {q: "\u201CWaiting for their own dear lords, / Who'll never more be there.\u201D What do we know that the ladies do not?",
+     o: ["That the lords have gone to a different town.", "That the lords are angry with them.", "That the lords are dead, drowned in the storm.", "That the lords are coming home tomorrow."], a: 2,
+     e: "This is dramatic irony: the reader knows the truth while the characters still hope."},
+    {q: "\u201CIt's fifty fathoms deep\u201D. A fathom is about 1.8 metres. What is the effect of this detail?",
+     o: ["It shows the ship can easily be lifted out.", "It tells us the ship sank near the beach.", "It is a joke about swimming.", "It shows how deep and final their grave is: they can never be brought home."], a: 3,
+     e: "About 90 metres down. The exact depth makes the loss feel permanent."},
+    {q: "Sir Patrick lies \u201CWith the Scottish lords at his feet\u201D. What might this image suggest?",
+     o: ["Even in death Patrick is their leader, and the proud lords now lie beneath him.", "The lords are trying to wake Patrick up.", "Patrick is hiding from the lords.", "The lords survived and are standing over him."], a: 0,
+     e: "The lords who worried about their fine shoes now lie at the feet of the sailor who did his duty."},
+    {q: "The ballad calls him \u201Cgood Sir Patrick Spens\u201D at the very end. Why?",
+     o: ["Because he was good at swimming.", "To show respect and sympathy: he obeyed the order, did his duty and died for it.", "Because the king was pleased with him.", "To show he deserved to drown."], a: 1,
+     e: "The word 'good' asks us to honour him, and quietly questions the king who sent him out."}
+  ]}
+];
+/* ---- longer levels: open a gap at a safe point, push everything after it right, fill it with a new stretch ---- */
+function extendPart(p, split, o){
+  const L = o.uw ? 2400 : (o.boat ? 2660 : 2400), sh = v => v >= split ? v + L : v;
+  const seg = p.plats.find(q => q.g && split > q.x && split < q.x + q.w), y = seg.y, segEnd = seg.x + seg.w;
+  p.plats.forEach(q => { if(q !== seg && q.x >= split) q.x += L; });
+  p.movers.forEach(m => { if((m.ax ?? m.x0) >= split){ if(m.ax != null){ m.ax += L; m.bx += L; } if(m.x0 != null) m.x0 += L; } });
+  p.hearts.forEach(h => h.x = sh(h.x)); p.spots.forEach(s => s[0] = sh(s[0]));
+  (p.jellies || []).forEach(j => j.x = sh(j.x)); (p.currents || []).forEach(c => { if(c.x0 >= split){ c.x0 += L; c.x1 += L; } });
+  p.goal += L; if(p.dive && p.dive >= split) p.dive += L;
+  const x = split, add = [], newSpots = [], gk = seg.gk ? {gk: seg.gk, go: seg.go} : {};
+  if(o.uw){   // underwater: more wreckage, hanging timbers, jellyfish and a current
+    seg.w += L;
+    [[200,330,170],[500,220,160],[850,330,150],[1150,200,160],[1500,330,170],[1800,210,160],[2100,330,150]].forEach(([dx, py, w]) => add.push({x: x + dx, y: py, w, h: 28}));
+    [700, 1350, 1980].forEach(dx => add.push({x: x + dx, y: -400, w: 56, h: 600, hang: 1}));
+    [[400,380,70,3],[1000,300,90,3.2],[1650,350,80,2.8],[2250,280,70,3]].forEach(([dx, jy, a, pr]) => p.jellies.push({x: x + dx, y: jy, a, p: pr}));
+    p.currents.push({x0: x + 1100, x1: x + 1600, vx: -100});
+    newSpots.push([x + 580, 182], [x + 1230, 162]); p.hearts.push({x: x + 1880, y: 172, v: 1});
+  } else {
+    seg.w = split - seg.x;   // the quay now ends at the split; the new stretch carries on from here
+    const g2 = o.boat ? 1120 : 860;   // where the second quay starts (after a boat crossing or a plank gap)
+    add.push({x, y, w: 700, h: 200, g: 1, ...gk}, {x: x + 150, y: y - 170, w: 170, h: 28}, {x: x + 420, y: y - 300, w: 150, h: 28});
+    if(o.boat) p.movers.push({k:'boat', w:130, h:16, ax: x + 720, bx: x + 980, y0: 458, per: 5.5, ph: 1});
+    else add.push({x: x + 735, y: y - 180, w: 90, h: 28});
+    add.push({x: x + g2, y, w: 1700 - 860, h: 200, g: 1, ...gk});
+    if(o.crouch) add.push({x: x + g2 + 140, y: y - 103, w: 240, h: 28, low: 1});
+    add.push({x: x + g2 + 490, y: y - 170, w: 160, h: 28}, {x: x + g2 + 720, y: y - 300, w: 120, h: 28});
+    const g3 = g2 + 840;
+    add.push({x: x + g3 + 35, y: y - 180, w: 90, h: 28});   // plank over the last gap
+    add.push({x: x + g3 + 160, y, w: (segEnd + L) - (x + g3 + 160), h: 200, g: 1, ...gk});
+    newSpots.push([x + 495, y - 338], [x + g2 + 570, y - 208]);
+    if(o.crouch) newSpots.push([x + g2 + 260, y - 30]);
+    p.hearts.push({x: x + g2 + 780, y: y - 338, v: 1});
+  }
+  p.plats.push(...add);
+  // move the bottles just beyond the new stretch into it, so it isn't empty
+  const after = p.spots.map((s, i) => [s, i]).filter(([s]) => s[0] >= split + L).sort((a, b) => a[0][0] - b[0][0]);
+  newSpots.forEach((ns, k) => { if(after[k]) { after[k][0][0] = ns[0]; after[k][0][1] = ns[1]; } });
+}
+extendPart(PARTS[0], 950,  {});                         // Part One: two extra stretches of beach
+extendPart(PARTS[0], 5600, {});
+extendPart(PARTS[1], 5170, {boat: true, crouch: true});  // Part Two: another sea crossing and crouch beam
+extendPart(PARTS[2], 1150, {crouch: true});             // Part Three: two extra stretches of deck
+extendPart(PARTS[2], 7450, {boat: true, crouch: true});
+extendPart(PARTS[3], 2750, {uw: true});                 // Part Four: a longer swim
+let partI = 0, PART, plats, movers, hearts, VERSES, LINES, bottles, QUIZ, GOAL, jellies = [], strokeT = 0;
+let MAXH = 6;   // hearts counted in halves: 3 hearts, or 5 in easy mode
+const G = {on:false, t:3, x:0, y:0, x0:0};   // the seagull
+function loadPart(i){
+  partI = i; PART = PARTS[i];
+  plats = PART.plats; GOAL = PART.goal; VERSES = PART.verses; QUIZ = PART.quiz;
+  movers = PART.movers; movers.forEach(m => { m.x = m.x0 ?? m.ax; m.y = m.y0 ?? m.ay; m.dx = m.dy = 0; });
+  hearts = PART.hearts.map(h => ({...h, got:false}));
+  LINES = VERSES.flatMap((v, vi) => v.map((t, li) => ({t, vi, li})));
+  bottles = PART.spots.map(([x, y], k) => ({x, y, line: PART.shuf[k], got: false}));
+  Object.assign(G, {on:false, t:3});
+  jellies = (PART.jellies || []).map(j => ({...j, cy: j.y}));
+}
+let compassOn = false, intro = {t: 0}, state = 'title', warnT = 0, toastT = 0, life = MAXH, ringT = 0, gust = false, flash = 0;
+loadPart(0);
+const clouds = Array.from({length:14},(_,i)=>({x:i*380+hr(i)*120, y:60+hr(i+9)*90, r:30+hr(i+3)*16, s:i*13}));
+const tufts = Array.from({length:40},(_,i)=>({x:i*95+hr(i*3)*60, s:i*17}));
+
+/* --- player & input --- */
+const P = {x:80, y:300, w:30, h:128, on:null, hurt:0, check:{x:80, y:300}, vx:0, vy:0, g:false, face:1, coy:0, buf:0, phase:0, sq:1, land:0};
+const keys = {l:0,r:0,j:0,d:0};
+const map = {ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'j',ArrowUp:'j',KeyW:'j',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown', e => {
+  if(e.code === 'KeyF'){ toggleFull(); return; }
+  if(e.code === 'Escape' && wrapEl.classList.contains('full')){ wrapEl.classList.remove('full'); return; }
+  const k = map[e.code]; if(!k || state !== 'play') return; e.preventDefault();
+  if(k === 'j' && !keys.j) P.buf = .12; keys[k] = 1;
+});
+addEventListener('keyup', e => { const k = map[e.code]; if(k) keys[k] = 0; });
+// touch: hold a side of the screen to walk that way, swipe up to jump (each finger tracked)
+const wrapEl = document.getElementById('wrap'), touches = new Map();
+function touchKeys(){ keys.l = keys.r = keys.j = keys.d = 0; for(const t of touches.values()){ keys[t.side] = 1; if(t.jumped) keys.j = 1; if(t.crouch) keys.d = 1; } }
+wrapEl.addEventListener('pointerdown', e => {
+  if(e.pointerType === 'mouse' || e.target.id === 'fs' || state !== 'play') return; e.preventDefault();
+  const r = wrapEl.getBoundingClientRect();
+  touches.set(e.pointerId, {y0: e.clientY, side: e.clientX < r.left + r.width/2 ? 'l' : 'r', jumped: false});
+  try{ wrapEl.setPointerCapture(e.pointerId); }catch(_){}
+  touchKeys();
+});
+wrapEl.addEventListener('pointermove', e => {
+  const t = touches.get(e.pointerId); if(!t) return;
+  if(!t.jumped && !t.crouch && t.y0 - e.clientY > 36){ t.jumped = true; P.buf = .12; touchKeys(); }
+  if(!t.jumped && !t.crouch && e.clientY - t.y0 > 36){ t.crouch = true; touchKeys(); }   // swipe down and hold to crouch
+});
+['pointerup','pointercancel'].forEach(n => wrapEl.addEventListener(n, e => { if(touches.delete(e.pointerId)) touchKeys(); }));
+
+// full screen: real full screen where the browser allows it, otherwise fill the window
+const fsBtn = document.getElementById('fs');
+function toggleFull(){
+  if(document.fullscreenElement){ document.exitFullscreen(); return; }
+  if(wrapEl.classList.contains('full')){ wrapEl.classList.remove('full'); return; }
+  const go = wrapEl.requestFullscreen?.({navigationUI:'hide'});
+  if(go) go.catch(() => wrapEl.classList.add('full')); else wrapEl.classList.add('full');
+}
+fsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFull(); fsBtn.blur(); });
+
+function respawn(){ Object.assign(P, {x:P.check.x, y:P.check.y - 4, vx:0, vy:0, on:null, hurt:1.4}); }
+function hurt(n, knock){
+  sfx.play('hurt');
+  if(!cheats.inf) life = Math.max(0, life - n); drawHearts();
+  if(!life){ state = 'over'; setTimeout(gameOver, 600); return; }
+  if(knock){ P.hurt = 1.4; P.vy = -420; P.vx = -P.face*260; } else respawn();
+}
+function heal(n, why){ sfx.play('heart'); const before = life; life = Math.min(MAXH, life + n); drawHearts(); if(life > before) toast(why, n === 2 ? '+1 heart' : '+½ heart'); }
+function introZoom(t){   // hold close, then ease out to the full view
+  const u = Math.max(0, Math.min(1, (t - 1.9)/1.4)), e = u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+  return 2.4 - 1.4*e;
+}
+const oneWay = p => !p.g && !p.low && !p.hang;
+function hit(a){ return plats.filter(p => a.x < p.x+p.w && a.x+a.w > p.x && a.y < p.y+p.h && a.y+a.h > p.y); }
+let time = 0;
+function update(dt){
+  time += dt;
+  if(state !== 'play'){ for(const k in keys) keys[k] = 0; }
+  if(state === 'intro'){
+    intro.t += dt;
+    if(intro.t > .6 && P.x < 80) keys.r = 1;               // walks in from off-screen
+    if(intro.t > 3.3){ state = 'play'; hud.hidden = false; }
+  }
+  // crouch: shorter box, slow walk; stay down while something is overhead
+  const wantC = keys.d && P.g;
+  if(wantC && !P.crouch){ P.crouch = true; P.y += P.h - 72; P.h = 72; }
+  else if(!wantC && P.crouch){
+    const stand = {x:P.x, y:P.y + P.h - 128, w:P.w, h:128};
+    if(!hit(stand).some(p => !oneWay(p))){ P.crouch = false; P.y = stand.y; P.h = 128; }
+  }
+  if(P.crouch) P.buf = 0;
+  const dir = keys.r - keys.l, acc = P.g ? 2600 : 1600, max = state === 'intro' ? 170 : P.crouch ? 120 : 310;
+  // storm: a gust every 7 s pushes the sailor back; lightning flashes at random
+  const gust0 = gust; gust = PART.storm && state === 'play' && (time % 7) > 4.2 && (time % 7) < 6.4; if(gust && !gust0) sfx.play('wind');
+  if(PART.storm){ flash = Math.max(0, flash - dt*5); if(Math.random() < dt/5){ flash = 1; sfx.play('thunder'); } }
+  if(dir){ P.vx += dir*acc*dt; P.face = dir; } else { const f = (P.g ? 2200 : 500)*dt; P.vx = Math.abs(P.vx) < f ? 0 : P.vx - Math.sign(P.vx)*f; }
+  if(gust) P.vx -= (P.crouch ? 250 : settings.easy ? 520 : 900)*dt;
+  P.vx = Math.max(-max - (gust ? 140 : 0), Math.min(max, P.vx));
+  P.coy = P.g ? .1 : P.coy - dt; P.buf -= dt;
+  const uw = PART.dive && P.x + P.w/2 > PART.dive;   // underwater: floaty, swim strokes
+  strokeT -= dt;
+  if(uw){
+    if(P.buf > 0 && strokeT <= 0){ P.vy = -430; P.g = false; P.buf = 0; strokeT = .28; sfx.play('swim'); }
+    P.vy = Math.min(P.vy + 900*dt, 240);
+    P.vx = Math.max(-220, Math.min(220, P.vx));
+    for(const c of PART.currents || []) if(P.x > c.x0 && P.x < c.x1) P.x += c.vx*dt;
+    if(P.y < 20){ P.y = 20; if(P.vy < 0) P.vy = 0; }   // the surface is a ceiling
+  } else {
+    if(P.buf > 0 && P.coy > 0){ P.vy = -960; P.g = false; P.coy = 0; P.buf = 0; sfx.play('jump'); }
+    if(!keys.j && P.vy < -300) P.vy *= .82;              // variable jump height
+    P.vy = Math.min(P.vy + 2300*dt, 1100);
+  }
+  for(const j of jellies){
+    j.cy = j.y + Math.sin(time*2*Math.PI/j.p)*j.a;
+    const nx = Math.max(P.x, Math.min(j.x, P.x + P.w)), ny = Math.max(P.y, Math.min(j.cy, P.y + P.h));
+    if(!P.hurt && state === 'play' && Math.hypot(j.x - nx, j.cy - ny) < 26) hurt(1, true);
+  }
+
+  // move platforms, then carry the player standing on one
+  for(const m of movers){
+    const ox = m.x, oy = m.y, u = (1 - Math.cos(time*2*Math.PI/m.per + m.ph))/2;
+    if(m.k === 'boat'){ m.x = m.ax + (m.bx - m.ax)*u; m.y = m.y0 + Math.sin(time*1.7 + 1)*4; }
+    else m.y = m.ay + (m.by - m.ay)*u;
+    m.dx = m.x - ox; m.dy = m.y - oy;
+  }
+  if(P.on){ P.x += P.on.dx; P.y += P.on.dy; }
+
+  P.x += P.vx*dt;
+  for(const p of hit(P)){ if(oneWay(p)) continue; if(P.vx > 0) P.x = p.x - P.w; else if(P.vx < 0) P.x = p.x + p.w; P.vx = 0; }
+  if(PART.lockCam) P.x = Math.max(4, Math.min(W - P.w - 4, P.x));
+  const wasG = P.g, vyIn = P.vy, feet0 = P.y + P.h; P.y += P.vy*dt; P.g = false; P.on = null;
+  for(const p of hit(P)){
+    if(oneWay(p) && !(P.vy > 0 && feet0 <= p.y + .5)) continue;   // planks: only land on them from above
+    if(P.vy > 0){ P.y = p.y - P.h; P.g = true; if(p.g && !P.hurt) P.check = {x:P.x, y:P.y}; } else { P.y = p.y + p.h; }
+    P.vy = 0;
+  }
+  if(P.vy >= 0) for(const m of movers){
+    if(P.x < m.x + m.w && P.x + P.w > m.x && feet0 <= m.y + Math.max(0, m.dy) + .5 && P.y + P.h >= m.y){
+      P.y = m.y - P.h; P.vy = 0; P.g = true; P.on = m;
+    }
+  }
+  if(P.g && !wasG && vyIn > 350){ P.land = .14; sfx.play('land'); }
+  P.land -= dt; P.hurt = Math.max(0, P.hurt - dt);
+  P.phase += Math.abs(P.vx)*dt/42;
+
+  // seagull: swoops across the screen from the right, dipping to head height
+  G.t -= dt;
+  if(!G.on && G.t <= 0 && !PART.nogull){ G.on = true; G.x0 = G.x = cam + W + 120; sfx.play('gull'); }
+  if(G.on){
+    G.x -= (settings.easy ? 140 : 200)*dt;
+    const u = (G.x0 - G.x)/(W + 260);
+    G.y = 210 + Math.sin(Math.min(1, u)*Math.PI)*170;   // lowest point clears a crouching sailor
+    if(u > 1){ G.on = false; G.t = 2.5 + Math.random()*2.5; }
+    if(!P.hurt && state === 'play' && Math.abs(G.x - (P.x + P.w/2)) < 36 && G.y + 14 > P.y + 6 && G.y - 14 < P.y + P.h) hurt(1, true);
+  }
+  if(P.y > 900){ if(state === 'play') hurt(2, false); else respawn(); }
+  for(const h of hearts){
+    if(!h.got && Math.abs(h.x - (P.x + P.w/2)) < 34 && h.y > P.y - 20 && h.y < P.y + P.h + 10){ h.got = true; heal(h.v, 'A paper heart'); }
+  }
+  for(const b of bottles){
+    if(!b.got && Math.abs(b.x - (P.x + P.w/2)) < 34 && b.y > P.y - 20 && b.y < P.y + P.h + 10){ b.got = true; collected(b); }
+  }
+  if(boss) bossUpdate(dt);
+  warnT -= dt; ringT = Math.max(0, ringT - dt);
+  if(state === 'play' && P.x > GOAL - 40 && P.g){
+    const left = bottles.filter(b => !b.got).length;
+    if(!left){ state = 'order'; P.vx = 0; ringT = 1.6; sfx.play('bell'); setTimeout(startOrder, 1600); }
+    else if(warnT <= 0){ warnT = 4; compassOn = true; toast(`${left} bottle${left > 1 ? 's' : ''} still lost`, 'Follow the bottle at the edge of the screen'); }
+  }
+}
+
+/* --- poses (deg from straight down, + = forward) --- */
+const RUN = [
+  {lt:38,ls:-12,rt:-32,rs:-62,la:-38,ra:42,b:-3},
+  {lt:12,ls:-55,rt:-4,rs:-10,la:-10,ra:14,b:2},
+  {lt:-32,ls:-62,rt:38,rs:-12,la:42,ra:-38,b:-3},
+  {lt:-4,ls:-10,rt:12,rs:-55,la:14,ra:-10,b:2}
+];
+const IDLE = [{lt:4,ls:-4,rt:-4,rs:-4,la:6,ra:-6,b:0},{lt:4,ls:-5,rt:-4,rs:-5,la:8,ra:-4,b:1}];
+const JUMP = {lt:40,ls:-80,rt:-12,rs:-35,la:165,ra:140,b:0};
+const FALL = {lt:15,ls:-25,rt:-20,rs:-15,la:115,ra:75,b:0};
+
+let S = null, shake = [0,0], cam = 0;
+function snap(){
+  if(PART.lockCam) cam = 0;
+  else { cam += ((P.x - W*.38) - cam)*.12; cam = Math.max(-150, Math.min(GOAL - W*.6, cam)); }
+  shake = boss && boss.shake > 0 ? [(Math.random() - .5)*12*boss.shake, (Math.random() - .5)*8*boss.shake] : [0, 0];
+  let pose, st;
+  if(P.crouch){ st = 'crouch'; pose = IDLE[0]; }
+  else if(!P.g){ st = P.vy < 0 ? 'jump' : 'fall'; pose = P.vy < 0 ? JUMP : FALL; }
+  else if(Math.abs(P.vx) > 20){ st = 'run'; pose = RUN[Math.floor(P.phase) % 4]; }
+  else { st = 'idle'; pose = IDLE[Math.floor(time*2) % 2]; }
+  S = {x:P.x + P.w/2, y:P.y + P.h, face:P.face, pose, st, idx: st==='run' ? Math.floor(P.phase) : st==='idle' ? (time % 3.2 < .3 ? 1 : 0) : 0,
+       z: state === 'intro' ? introZoom(intro.t) : 1, ph: P.phase, sq: P.crouch ? 1 : P.land > 0 ? .86 : (!P.g && P.vy < -300 ? 1.06 : 1), lean: P.vx/310*.13, cam, t:time, won:P.won, hurt:P.hurt > 0 && Math.floor(time*10) % 2,
+       mv: movers.map(m => ({k:m.k, x:m.x, y:m.y, w:m.w})), bt: bottles.filter(b => !b.got).map(b => [b.x, b.y]), ht: hearts.filter(h => !h.got).map(h => [h.x, h.y, h.v]), ring: ringT, gust, flash, uw: PART.dive ? Math.max(0, Math.min(1, (cam + W*.5 - PART.dive)/260)) : 0, jl: jellies.map(j => [j.x, j.cy]), gull: G.on ? {x:G.x, y:G.y, f:[0,1,2,1][Math.floor(time*10) % 4]} : null};
+}
+
+/* --- render --- */
+function layer(par, fn){ ctx.save(); ctx.translate(-S.cam*par, 0); fn(S.cam*par); ctx.restore(); }
+
+function hills(par, base, amp, col, seed, trees){
+  layer(par, off => {
+    const x0 = Math.floor(off/40)*40 - 80, pts = [[x0, H+40]];
+    for(let x=x0; x<=off+W+80; x+=40) pts.push([x, base - amp*(.6*Math.sin(x*.004+seed) + .4*Math.sin(x*.011+seed*2))]);
+    pts.push([off+W+80, H+40]);
+    paper(pts, col, seed*100, {jag:3, oy:-3, ox:0, blur:10, sh:.25});
+    if(trees){
+      for(let i=Math.floor(off/170)-1; i<(off+W)/170+1; i++){
+        if(hr(i+seed) < .45) continue;
+        const x = i*170 + hr(i*2)*80, y = base - amp*(.6*Math.sin(x*.004+seed) + .4*Math.sin(x*.011+seed*2)) + 8, s = .7+hr(i)*.5;
+        paper(rect(x-3, y-40*s, 6, 40*s), '#6b4a33', i*9, {jag:1});
+        paper([[x, y-110*s],[x+26*s, y-36*s],[x-26*s, y-36*s]], trees, i*11, {jag:2});
+      }
+    }
+  });
+}
+
+function drawWorld(){
+  const skyIm = (PART.sky && A[PART.sky]) || A.bg.sky;
+  if(skyIm){ const im = skyIm, s = Math.max((W+20)/im.width, (H+20)/im.height);
+    ctx.drawImage(im, -10 - (S.cam*.02) % 10, -10, im.width*s, im.height*s); }
+  else { const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#a9d3dd'); g.addColorStop(1,'#efe1c2');
+    paper(rect(-10,-10,W+20,H+20), g, 1, {jag:0, sh:0, tex:.6}); }
+
+  if(!A.bg.sky) layer(.04, off => {   // sun on a string
+    const x = off + 790, y = 105;
+    ctx.strokeStyle = 'rgba(60,40,30,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x, y-46); ctx.stroke();
+    paper(circ(x, y, 46, 22, .06, 3), '#f2a33a', 5, {jag:2});
+    paper(circ(x, y, 30, 18, .05, 7), '#f7c75a', 6, {jag:1.5, sh:.2});
+  });
+
+  if(!A.bg.sky) layer(.22, off => {   // hanging clouds
+    clouds.forEach(c => {
+      const cx = c.x % 5200; if(cx < off - 120 || cx > off + W + 120) return;
+      const sw = Math.sin(S.t*1.3 + c.s)*.05;
+      ctx.save(); ctx.translate(cx, -5); ctx.rotate(sw);
+      ctx.strokeStyle = 'rgba(60,40,30,.45)'; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, c.y); ctx.stroke();
+      const pts = [];
+      for(let i=0;i<20;i++){ const a = i/20*Math.PI*2, bump = 1 + .22*Math.abs(Math.sin(a*3 + c.s)); pts.push([Math.cos(a)*c.r*1.8*bump, c.y + 18 + Math.sin(a)*c.r*.85*bump]); }
+      paper(pts, '#fbf6ec', c.s, {jag:2.5, sh:.25});
+      ctx.restore();
+    });
+  });
+
+  if(PART.far && A[PART.far]) imgLayer(.3, A[PART.far], 505, 250, 'saturate(.8) brightness(.85)');
+  else if(A.bg.far) imgLayer(.28, A.bg.far, 430, 250, 'saturate(.6) contrast(.8) brightness(1.08)'); else hills(.28, 330, 45, '#9cbf93', 1.3, null);
+  if(PART.midImg && A[PART.midImg]) imgLayer(.45, A[PART.midImg], 505, 250, 'saturate(.85) brightness(.9)');
+  else if(!PART.mid){ /* open beach: no harbour layer */ } else if(A.bg.mid) imgLayer(.5, A.bg.mid, 500, 210, 'saturate(.75) contrast(.85) brightness(.78)'); else hills(.5, 400, 40, '#76a06b', 4.1, '#4f8a4a');
+  if(A.bg.near) imgLayer(.75, A.bg.near, 530, 240);
+
+  if(S.uw > 0 && A.uw4){   // fade into the underwater scene past the pier
+    const im = A.uw4, sc = Math.max((W+40)/im.width, (H+20)/im.height);
+    ctx.save(); ctx.globalAlpha = S.uw; if(boss) ctx.filter = 'brightness(.62) saturate(.8)'; ctx.drawImage(im, -20 - (S.cam*.05) % 20, -10, im.width*sc, im.height*sc); ctx.restore();
+  }
+  if(boss) drawKraken();
+  ctx.save(); ctx.globalAlpha = 1 - S.uw;
+  if(A.waves_back) waves(A.waves_back, 1, H+14, 100*(PART.storm ? 1.3 : 1), 1);
+  ctx.restore();
+  if(PART.currents && S.uw > 0) layer(1, off => {   // currents: faint streaks drifting the way they push
+    ctx.strokeStyle = 'rgba(220,235,240,.28)'; ctx.lineWidth = 2; ctx.beginPath();
+    for(const c of PART.currents){ const w = c.x1 - c.x0;
+      for(let i = 0; i < 22; i++){ const x = c.x1 - ((S.t*Math.abs(c.vx)*1.6 + hr(i + c.x0)*w) % w), y = 160 + hr(i*3 + c.x0)*300; ctx.moveTo(x, y); ctx.lineTo(x + 26, y); }
+    }
+    ctx.stroke();
+  });
+  if(PART.plat === 'spar') layer(1, off => plats.forEach((p, n) => {
+    if(p.g || p.low || p.x > off+W+40 || p.x+p.w < off-40) return;
+    const cx = p.x + p.w/2, base = plats.find(q => q.g && cx > q.x && cx < q.x + q.w);
+    if(!base) return;
+    const mt = A.mast_top, mm = A.mast_mid;
+    if(mt && mm){
+      const tw = 110, th = mt.height*tw/mt.width, top = p.y - th*.55, mw = 20, mh = mm.height*mw/mm.width;
+      ctx.save(); sh(3, 5, 6);
+      for(let yy = top + th*.8; yy < base.y + 10; yy += mh - 1) ctx.drawImage(mm, cx - mw/2, yy, mw, mh);
+      ctx.drawImage(mt, cx - tw*.481, top, tw, th); ctx.restore();
+    } else paper(rect(cx - 7, p.y - 60, 14, base.y - p.y + 70), '#4a3a30', 300 + n, {jag:1, blur:6, oy:4});
+  }));
+  layer(1, off => {
+    plats.forEach((p, n) => {
+      if(p.x > off+W+40 || p.x+p.w < off-40) return;
+      if(p.hang && A.timber){   // broken ship timber hanging on its chain
+        const im = A.timber, w = 84, h = im.height*w/im.width;
+        ctx.save(); sh(3, 6, 8); ctx.drawImage(im, p.x + p.w/2 - w/2, p.y + p.h + 16 - h, w, h); ctx.restore(); return;
+      }
+      if(p.hang){
+        paper(rect(p.x, -20, p.w, p.y + p.h + 20), '#3b302c', 500 + n, {jag:2, blur:8, oy:5});
+        paper(rect(p.x - 6, p.y + p.h - 18, p.w + 12, 18), '#d9caa8', 520 + n, {jag:1.5, sh:.25});
+        ctx.save(); ctx.strokeStyle = 'rgba(30,24,22,.7)'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.moveTo(p.x + p.w/2, p.y + p.h); ctx.lineTo(p.x + p.w/2 + 6, p.y + p.h + 40); ctx.stroke(); ctx.restore();
+        return;
+      }
+      const im = p.g ? (A[p.gk || PART.ground] || A.ground) : ((PART.plat && A[PART.plat]) || A.platform);
+      if(im){
+        ctx.save(); sh(3, 6, 8);
+        if(p.g){
+          const th = 130, w = im.width*th/im.height;
+          paper(rect(p.x, p.y+th-30, p.w, p.h-th+30), '#3a3236', n*50, {jag:2, sh:0});
+          ctx.beginPath(); ctx.rect(p.x-1, p.y-40, p.w+2, th+50); ctx.clip();
+          tileX(im, p.x, p.x, p.x+p.w, p.y + (p.go ?? PART.gOff), w, th);
+        } else { const w = p.w+16; ctx.drawImage(im, p.x-8, p.y-8, w, w*im.height/im.width); }
+        ctx.restore(); return;
+      }
+      paper(rect(p.x, p.y+6, p.w, p.h-6), p.g ? '#9a6644' : '#b07a4f', n*50, {jag:2.5, blur:8, oy:6});
+      if(p.g) for(let k=0;k<p.w/90;k++){ const sx = p.x+20+k*90+hr(n+k)*40, sy = p.y+40+hr(k+n*3)*60;
+        paper(circ(sx, sy, 7+hr(k)*6, 9, .3, k), '#7c5036', n*7+k, {jag:1, sh:.2, oy:2}); }
+      const top = [];
+      for(let x=p.x-4; x<=p.x+p.w+4; x+=10) top.push([x, p.y - 7*hr(n*13 + x*.37)]);
+      paper([...top, [p.x+p.w+4, p.y+14], [p.x-4, p.y+14]], '#5f9e4f', n*77, {jag:1.2, oy:4});
+    });
+    S.mv.forEach(drawMover);
+    S.bt.forEach(drawBottle);
+    S.ht.forEach(drawHeart);
+    S.jl.forEach(drawJelly);
+    if(boss){ drawTentacles(); if(boss.bottle) drawBottle(boss.bottle, 0); }
+    drawBell();
+  });
+}
+
+// tiles alternate mirrored so any image joins seamlessly
+function tileX(im, ox, x0, x1, y, w, h){
+  for(let i = Math.floor((x0-ox)/w), x = ox + i*w; x < x1; i++, x += w){
+    if(i % 2){ ctx.save(); ctx.translate(x+w, y); ctx.scale(-1, 1); ctx.drawImage(im, -1, 0, w+2, h); ctx.restore(); }
+    else ctx.drawImage(im, x-1, y, w+2, h);
+  }
+}
+function imgLayer(par, im, bottom, h, filter){
+  const w = im.width*h/im.height, j = 0;
+  ctx.save(); if(filter) ctx.filter = filter;
+  layer(par, off => tileX(im, 0, off, off+W, bottom-h+j, w, h)); ctx.restore();
+}
+// rig part: image hangs from its top-centre pivot; returns false if not loaded
+function part(name, h, y0, far, dx = 0){
+  const im = charMode === 'rig' && A.rig[name]; if(!im) return false;
+  const w = im.width*h/im.height;
+  ctx.save(); ctx.rotate((hr(boil*7 + h) - .5)*2.2*D);
+  if(far) ctx.filter = 'brightness(0.68)';
+  sh(2, 3, 3, .3); ctx.drawImage(im, -w/2 + dx*w, y0, w, h); ctx.restore(); return true;
+}
+function limb(len, wid, col, seed, name, far){ if(!part(name, len+6, -3, far)) paper(rect(-wid/2, -2, wid, len+4), col, seed, {jag:1, blur:3, ox:2, oy:3, sh:.3}); }
+function pin(x,y){ ctx.fillStyle = '#d4ad3c'; ctx.beginPath(); ctx.arc(x,y,2.4,0,7); ctx.fill(); ctx.fillStyle = '#8a6a1c'; ctx.beginPath(); ctx.arc(x+.6,y+.6,1,0,7); ctx.fill(); }
+function leg(th, sk, col, seed, far){
+  ctx.save(); ctx.rotate(-th*D); limb(19, 11, col, seed, 'thigh', far); pin(0,0);
+  ctx.translate(0, 19); ctx.rotate(-sk*D); limb(18, 10, col, seed+1, 'shin', far);
+  if(!part('foot', 9, 14, far, .3)) paper(rect(-5, 15, 17, 7), '#3a2a22', seed+2, {jag:.8, blur:2, ox:1, oy:2});
+  pin(0,0); ctx.restore();
+}
+function arm(a, col, seed, far){ ctx.save(); ctx.rotate(-a*D); limb(25, 9, col, seed, 'arm', far);
+  if(!part('hand', 11, 22, far)) paper(circ(0, 27, 5.5, 8), '#f3e3c3', seed+3, {jag:.8, blur:2, ox:1, oy:2}); pin(0,0); ctx.restore(); }
+
+const FALLBACK = {crouch:['crouch','idle'], idle:['idle','run'], run:['run','idle'], jump:['jump','fall','idle'], fall:['fall','jump','idle']};
+function pickFrame(s){ for(const k of FALLBACK[s.st]){ const a = A.frames[k]; if(a.length) return a[s.idx % a.length]; } return null; }
+
+function drawPlayer(){
+  const s = S, p = s.pose;
+  ctx.save(); if(s.hurt) ctx.globalAlpha = .3; ctx.translate(s.x, s.y); ctx.scale(s.face * (2 - s.sq), s.sq);
+  const f = charMode === 'frames' && pickFrame(s);
+  if(f){
+    const k = STATE_H[s.st]/f.height, w = f.width*k, h = f.height*k;
+    if(s.st === 'crouch') ctx.translate(0, Math.abs(Math.sin(s.ph*Math.PI))*-3);
+    sh(3, 5, 6);
+    ctx.drawImage(f, -w/2, -h, w, h); ctx.restore(); return;
+  }
+  ctx.translate(0, -38 + p.b);
+  ctx.rotate(s.lean);
+  arm(p.ra, '#b8822b', 40, true);            // far side, darker
+  leg(p.rt, p.rs, '#26324a', 20, true);
+  if(!part('torso', 42, -40, false)){
+    paper([[-12,0],[12,0],[10,-34],[-10,-34]], '#e0a33a', 10, {jag:1.2, blur:4});
+    const fl = Math.sin(s.t*14)*4;
+    paper([[-6,-34],[-30,-30+fl],[-34,-22+fl],[-8,-27]], '#c8442f', 12, {jag:1});
+    paper(rect(-12,-37,24,8), '#c8442f', 11, {jag:1, blur:3});
+  }
+  if(!part('head', 46, -80, false, .05)){
+    ctx.save(); ctx.translate(2, -50);
+    paper(circ(0, 0, 15, 16, .04, 2), '#f3e3c3', 13, {jag:1.2, blur:4});
+    paper([[-14,-8],[15,-9],[3,-36]], '#2f8f86', 14, {jag:1.2, blur:3});
+    ctx.fillStyle = '#2a1f1a'; ctx.beginPath(); ctx.arc(7, -1, 2.3, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(200,68,47,.45)'; ctx.beginPath(); ctx.arc(9, 6, 3, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  leg(p.lt, p.ls, '#33415c', 30, false);
+  pin(0, -1);
+  ctx.save(); ctx.translate(0, -28); arm(p.la, '#e0a33a', 50, false); ctx.restore();
+  ctx.restore();
+}
+
+// toy-theatre wave row: slides back and forth on its rod (steps with the 12 fps clock)
+function waves(im, par, bottom, h, dir){
+  const sw = PART.swell || 1, w = im.width*h/im.height, dx = Math.sin(S.t*1.1*sw)*26*dir*sw, dy = Math.sin(S.t*1.7*sw + dir)*3*sw*2;
+  layer(par, off => { ctx.translate(dx, dy); tileX(im, 0, off - dx - 60, off + W - dx + 60, bottom - h, w, h); });
+}
+function drawMover(m){
+  const im = A[m.k];
+  ctx.save(); sh(3, 6, 8);
+  if(m.k === 'crate'){
+    const w = 104, h = im ? im.height*w/im.width : 70, top = im ? m.y - h*.353 : m.y;
+    ctx.shadowColor = 'transparent'; ctx.strokeStyle = '#3b2e26'; ctx.lineWidth = 3;
+    if(A.rope){ const rw = 9, rh = A.rope.height*rw/A.rope.width; for(let yy = top + 6 - rh; yy > -rh; yy -= rh - 1) ctx.drawImage(A.rope, m.x + m.w/2 - rw/2, yy, rw, rh); }
+    else { ctx.beginPath(); ctx.moveTo(m.x + m.w/2, -20); ctx.lineTo(m.x + m.w/2, top + 4); ctx.stroke(); }
+    sh(3, 6, 8);
+    if(im) ctx.drawImage(im, m.x + m.w/2 - w/2, top, w, h);
+    else { ctx.restore(); paper(rect(m.x, m.y, m.w, 70), '#b07a4f', 77, {jag:2}); return; }
+  } else {
+    const w = 156, h = im ? im.height*w/im.width : 40;
+    if(im) ctx.drawImage(im, m.x + m.w/2 - w/2, m.y - h*.315, w, h);
+    else { ctx.restore(); paper([[m.x-10, m.y],[m.x+m.w+10, m.y],[m.x+m.w-14, m.y+34],[m.x+14, m.y+34]], '#9a6644', 78, {jag:2}); return; }
+  }
+  ctx.restore();
+}
+function drawJelly([x, y]){
+  const im = A['jelly_' + (1 + (Math.floor(S.t*3 + x) % 2))], h = 78;
+  ctx.save(); ctx.translate(x, y); 
+  if(im){ const w = im.width*h/im.height; ctx.drawImage(im, -w/2, -h*.32, w, h); }
+  ctx.restore();
+}
+function drawBell(){
+  if(PART.sunkBell && A.bell){   // Patrick's bell lying on the seabed
+    const bh = 84, bw = A.bell.width*bh/A.bell.height, base = plats.find(q => q.g && GOAL > q.x && GOAL < q.x + q.w)?.y ?? 470;
+    ctx.save(); sh(3, 6, 8); ctx.translate(GOAL, base - 22); ctx.rotate(1.35 + (S.ring ? Math.sin(S.ring*14)*.25*S.ring : 0));
+    ctx.drawImage(A.bell, -bw/2, -bh/2, bw, bh); ctx.restore(); return;
+  }
+  const post = A.bellpost, bell = A.bell, ph = 230, base = 470;
+  ctx.save(); sh(3, 6, 8);
+  if(post){
+    const pw = post.width*ph/post.height, px = GOAL - pw*.25, hx = px + pw*.78, hy = base - ph + ph*.45;
+    ctx.drawImage(post, px, base - ph, pw, ph);
+    if(bell){
+      const bh = 84, bw = bell.width*bh/bell.height, sw = S.ring ? Math.sin(S.ring*16)*.5*S.ring : Math.sin(S.t*1.3)*.03;
+      ctx.translate(hx, hy); ctx.rotate(sw); ctx.drawImage(bell, -bw/2, -4, bw, bh);
+    }
+  } else { ctx.restore(); paper(rect(GOAL, 300, 7, 172), '#e9dcc4', 900, {jag:1}); return; }
+  ctx.restore();
+}
+function drawHeart([x, y, v]){
+  const im = A.heart, h = 40, bob = Math.sin(S.t*2.6 + x)*4;
+  ctx.save(); ctx.translate(x, y + bob);
+  if(A.halo){ ctx.save(); ctx.globalAlpha = .7; ctx.rotate(-S.t*.25); ctx.drawImage(A.halo, -34, -34, 68, 68); ctx.restore(); }
+  sh(2, 4, 5, .35);
+  if(im){ const w = im.width*h/im.height; if(v === 1){ ctx.beginPath(); ctx.rect(-w/2, -h/2, w/2, h); ctx.clip(); } ctx.drawImage(im, -w/2, -h/2, w, h); }
+  ctx.restore();
+}
+function drawCompass(){   // points to the nearest bottle still missing, from the screen edge
+  if(!compassOn || state !== 'play' || !bottles.length) return;
+  const px = P.x + P.w/2, left = bottles.filter(b => !b.got); if(!left.length) return;
+  const b = left.reduce((a, c) => Math.abs(c.x - px) < Math.abs(a.x - px) ? c : a), sx = b.x - S.cam;
+  if(sx > 30 && sx < W - 30) return;
+  const x = sx < 0 ? 44 : W - 44, y = Math.max(110, Math.min(H - 90, b.y)), bob = Math.sin(S.t*5)*5;
+  ctx.save(); ctx.translate(x + (sx < 0 ? -bob : bob), y);
+  if(A.halo){ ctx.globalAlpha = .85; ctx.rotate(S.t*.3); ctx.drawImage(A.halo, -38, -38, 76, 76); ctx.rotate(-S.t*.3); ctx.globalAlpha = 1; }
+  if(A.bottle){ const h = 40, w = A.bottle.width*h/A.bottle.height; ctx.drawImage(A.bottle, -w/2, -h/2, w, h); }
+  ctx.fillStyle = '#efe4cf'; ctx.font = '44px "IM Fell English", Georgia, serif'; ctx.textAlign = 'center'; ctx.shadowColor = '#000c'; ctx.shadowBlur = 6;
+  ctx.fillText(sx < 0 ? '\u2039' : '\u203A', sx < 0 ? -34 : 34, 14);
+  ctx.restore();
+}
+function drawBottle([x, y], i){
+  const im = A.bottle, bob = Math.sin(S.t*2.2 + x*.01)*4, h = 46;
+  ctx.save(); ctx.translate(x, y + bob); ctx.rotate(Math.sin(S.t*1.6 + x)*.08);
+  if(A.halo){ ctx.save(); ctx.globalAlpha = .7; ctx.rotate(S.t*.25); ctx.drawImage(A.halo, -36, -36, 72, 72); ctx.restore(); }
+  sh(2, 4, 5, .35);
+  if(im){ const w = im.width*h/im.height; ctx.drawImage(im, -w/2, -h/2, w, h); }
+  else { ctx.fillStyle = '#9fc7c2'; ctx.fillRect(-10, -16, 20, 32); }
+  ctx.restore();
+}
+function drawGull(){
+  const g = S.gull; if(!g) return;
+  const im = A['gull_' + (g.f + 1)];
+  ctx.save(); ctx.translate(g.x, g.y); ctx.scale(-1, 1); sh(-3, 8, 8, .3);
+  if(im){ const w = 112, h = im.height*w/im.width; ctx.drawImage(im, -w/2, -h/2, w, h); }
+  else { const up = [-26, 0, 22][g.f]; ctx.restore(); ctx.save(); ctx.translate(g.x, g.y);
+    paper([[-30, 0],[0, -6],[26, 2],[0, 8]], '#3a3236', 90, {jag:1}); paper([[-6, -2],[10, -2],[0, up]], '#2a2430', 91, {jag:1}); }
+  ctx.restore();
+}
+function drawStorm(){
+  // rain: slants hard during a gust; lightning flash on top
+  const slant = S.gust ? 1.2 : .35, len = 22;
+  ctx.save(); ctx.strokeStyle = 'rgba(220,226,240,.45)'; ctx.lineWidth = 1.4; ctx.beginPath();
+  for(let i = 0; i < 150; i++){
+    const x = ((hr(i)*W*1.4 + S.t*(260 + 300*slant) * (1 + hr(i+3)*.4)) % (W*1.4)) - W*.2, y = ((hr(i+7)*H + S.t*700*(1 + hr(i+5)*.5)) % (H + 40)) - 20;
+    ctx.moveTo(W - x, y); ctx.lineTo(W - x - len*slant, y + len);
+  }
+  ctx.stroke();
+  if(S.flash > 0){ ctx.fillStyle = `rgba(235,240,255,${S.flash*.55})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+function drawBubbles(){
+  ctx.save(); ctx.globalAlpha = S.uw*.6; ctx.strokeStyle = '#e6f0f0'; ctx.lineWidth = 1.5;
+  for(let i = 0; i < 40; i++){
+    const x = (hr(i)*W*1.2 - S.cam*.2 + 4000) % (W*1.2) - W*.1, y = H - ((S.t*(40 + hr(i+2)*50) + hr(i+5)*H) % (H + 30)), r = 2 + hr(i+9)*4;
+    ctx.beginPath(); ctx.arc(x + Math.sin(S.t*2 + i)*6, y, r, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawFront(){
+  if(S.uw > 0){ drawBubbles(); if(S.uw >= 1) return; }
+  if(A.waves_front && S.uw < 1){ ctx.save(); ctx.globalAlpha = 1 - S.uw; sh(0, -4, 10, .4); waves(A.waves_front, 1.2, H+24, PART.storm ? 80 : 62, -1); ctx.restore(); if(PART.storm) drawStorm(); return; }
+  layer(1.35, off => tufts.forEach(t => {
+    const x = t.x % 4600; if(x < off-60 || x > off+W+60) return;
+    paper([[x-26, H+10],[x-12, H-30-hr(t.s)*20],[x-2, H-8],[x+8, H-44-hr(t.s+1)*20],[x+16, H-6],[x+28, H-24],[x+34, H+10]], A.ground ? '#2a2430' : '#2f5e34', t.s, {jag:1.5, sh:.4, oy:-2});
+  }));
+}
+
+function render(){
+  ctx.save(); ctx.clearRect(0,0,W,H); ctx.translate(shake[0], shake[1]);
+  if(S.z > 1){ ctx.translate(0, H); ctx.scale(S.z, S.z); ctx.translate(0, -H); }   // zoom anchored on the bottom-left corner
+  const b = boil; boil = 0; drawWorld(); boil = b; layer(1, drawPlayer); boil = 0; layer(1, drawGull); if(boss) drawBossFx(); drawFront(); drawCompass(); boil = b;
+  ctx.restore();
+}
+
+/* --- loop --- */
+let ready = false, last = performance.now(), acc = 0;
+
+function loop(t){
+  if(state === 'cine'){ cineFrame(t); requestAnimationFrame(loop); return; }
+  if(!ready){ ctx.fillStyle = '#1d2433'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#efe4cf'; ctx.font = '30px "Patrick Hand"'; ctx.textAlign = 'center'; ctx.fillText('Unfolding the harbour…', W/2, H/2); last = t; requestAnimationFrame(loop); return; }
+  const dt = Math.min(.05, (t - last)/1000); last = t; acc += dt;
+  if(state === 'paused') acc = 0;
+  while(acc >= STEP){ update(STEP); acc -= STEP; }
+  boil = 0; snap(); render(); sfx.tick(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- screens: title, toast, reorder, questions, results ---------- */
+const ov = document.getElementById('ov'), hud = document.getElementById('hud'), hudn = document.getElementById('hudn'), toastEl = document.getElementById('toast');
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tTimer = 0, score = {tries: 0, q: 0};
+function toast(main, sub = ''){ toastEl.innerHTML = `${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ''}`; toastEl.classList.add('on'); clearTimeout(tTimer); tTimer = setTimeout(() => toastEl.classList.remove('on'), 3200); }
+function collected(b){
+  sfx.play('bottle');
+  (prog.found[partI] = prog.found[partI] || []).includes(b.line) || prog.found[partI].push(b.line); saveProg();   // for the songbook
+  const n = bottles.filter(x => x.got).length; hudn.textContent = `${n} / ${bottles.length}`;
+  const vi = LINES[b.line].vi, verseDone = bottles.filter(x => x.got && LINES[x.line].vi === vi).length === 4;
+  toast(LINES[b.line].t, `Bottle ${n} of ${bottles.length}`);
+  if(verseDone) setTimeout(() => { heal(1, `Verse ${PART.first + vi} complete`); if(life === MAXH) toast(`Verse ${PART.first + vi} complete`, 'Hearts already full'); }, 3300);
+}
+/* ---------- old-fashioned cheat codes, entered on the title screen ----------
+   Up x5: infinite lives · Right x5: chapter and part select · Down x5: questions off. Enter again to switch off. */
+const cheats = Object.assign({inf:false, noq:false}, readLS('hl_cheats', {})), cseq = {d:'', n:0, t:0};   // remembered between visits
+let swiped = false;
+function cheatInput(d){
+  if(state !== 'start') return;   // title screen only
+  const now = performance.now();
+  if(d === cseq.d && now - cseq.t < 1000) cseq.n++; else { cseq.d = d; cseq.n = 1; }
+  cseq.t = now;
+  if(cseq.n < 5) return;
+  cseq.n = 0;
+  if(d === 'up'){ cheats.inf = !cheats.inf; writeLS('hl_cheats', cheats); drawHearts(); toast(cheats.inf ? 'Infinite lives' : 'Infinite lives off', 'Cheat code'); }
+  if(d === 'down'){ cheats.noq = !cheats.noq; writeLS('hl_cheats', cheats); toast(cheats.noq ? 'Questions switched off' : 'Questions back on', 'Cheat code'); }
+  if(d === 'right') showSelect();
+}
+addEventListener('keydown', e => { if(e.repeat) return; const d = {ArrowUp:'up', ArrowDown:'down', ArrowRight:'right'}[e.code]; if(d) cheatInput(d); });   // held keys don't count
+// swipes on the title screen count too
+ov.addEventListener('pointerdown', e => { cseq.px = e.clientX; cseq.py = e.clientY; });
+ov.addEventListener('pointerup', e => {
+  if(cseq.px == null) return;
+  const dx = e.clientX - cseq.px, dy = e.clientY - cseq.py; cseq.px = null;
+  if(Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+  swiped = true; setTimeout(() => swiped = false, 50);
+  if(Math.abs(dy) > Math.abs(dx)) cheatInput(dy < 0 ? 'up' : 'down'); else if(dx > 0) cheatInput('right');
+});
+function showSelect(){
+  state = 'chapter'; hud.hidden = true;
+  const later = ['Two','Three','Four','Five','Six','Seven'];
+  show(`<h2>Chapter select</h2><h3>Cheat code</h3>
+    <p><b>Chapter One · Sir Patrick Spens</b></p>
+    <div class="selgrid">${PARTS.map((p, i) => `<button type="button" class="opt" data-p="${i}">${esc(p.title)}</button>`).join('')}
+    <button type="button" class="opt" data-p="boss">The Kraken</button>
+    ${later.map(n => `<button type="button" class="opt" disabled>Chapter ${n} · coming soon</button>`).join('')}</div>`);
+  ov.querySelectorAll('.opt[data-p]').forEach(b => b.onclick = () => b.dataset.p === 'boss' ? startBoss() : startPart(+b.dataset.p));
+}
+function drawHearts(){
+  const el = document.getElementById('hrt'); let h = '';
+  for(let i = 0; i < MAXH/2; i++){ const v = Math.min(2, Math.max(0, life - i*2)); h += v === 2 ? '<i></i>' : v === 1 ? '<i class="h"></i><i class="h e" style="background-position:right center"></i>' : '<i class="e"></i>'; }
+  el.innerHTML = h + (cheats.inf ? '<b style="font-weight:400;margin-left:4px">\u221E</b>' : '');
+}
+drawHearts();
+function gameOver(){
+  if(boss){ bossLose(); return; }
+  hud.hidden = true;
+  show(`<h2>Lost at sea</h2><h3>${CHAPTER} · ${PART.title}</h3>
+    <p>Your hearts are gone. The bottles you found are safe: start again from the first quay.</p>
+    <div class="row"><button type="button" id="retry">Try again</button></div>`);
+  ov.querySelector('#retry').onclick = () => {
+    life = MAXH; drawHearts(); hearts.forEach(h => h.got = false);
+    Object.assign(P, {x:80, y:300, vx:0, vy:0, hurt:1, check:{x:80, y:300}}); hide(); state = 'play'; hud.hidden = false;
+  };
+}
+function show(html){ ov.innerHTML = `<div class="card">${html}</div>`; ov.classList.remove('scr'); ov.classList.add('on'); }
+function hide(){ ov.classList.remove('on', 'scr'); ov.innerHTML = ''; }
+// opening screen, then the chapter card, then play
+function showScreen(html){ ov.innerHTML = html; ov.classList.add('on', 'scr'); }
+function showTitle(){
+  state = 'start'; hud.hidden = true;
+  showScreen(`<div class="scrn" id="scrn" style="background-image:url(assets/screens/title.webp?v=4)"><video class="bgv" src="assets/screens/title.mp4" poster="assets/screens/title.webp" autoplay muted loop playsinline></video>
+    <div class="ttl"><h1>The Ballad of<br>Henry Lee</h1><p>Created by Mr Magnin of The International French School of Singapore</p></div>
+    <button type="button" class="start" id="go">Press start</button>
+    ${student.name ? `<button type="button" class="who" id="who">Playing as ${esc(student.name)} \u00B7 change</button>` : ''}
+    </div>`);
+  const bgv = ov.querySelector('.bgv'); if(bgv){ bgv.muted = true; bgv.play().catch(() => {}); }   // looping title animation (still image if video can't play)
+  ov.querySelector('#who')?.addEventListener('click', e => { e.stopPropagation(); showName(showTitle); });
+  const go = () => student.name ? showChapter() : showName(showChapter);
+  ov.querySelector('#scrn').onclick = () => { if(swiped){ swiped = false; return; } go(); };
+}
+function showChapter(){
+  state = 'chapter'; hud.hidden = true;
+  showScreen(`<div class="scrn" style="background-image:url(assets/screens/chapter1.webp?v=4);cursor:default">
+    <div class="chp"><small>Chapter One</small><h2>Sir Patrick Spens</h2>
+      <div class="ep">The king sits in Dunfermline town,<br>Drinking the blood-red wine:<br>\u201COh, where will I find a good sailor<br>To sail this ship of mine?\u201D</div>
+      <p class="short"><b>${PART.title}</b></p>
+      <p class="more"><b>${PART.title}.</b> ${PART.intro}</p>
+      <p class="more">Find all ${bottles.length} bottles, then ring the ship's bell. Jump or crouch to dodge the gull.</p>
+      ${prog.next > 0 || prog.boss ? `<p class="more">${prog.boss ? 'Chapter complete \u2713' : `Finished: ${PARTS.slice(0, prog.next).map(p => p.title.split(' · ')[0]).join(', ')}`}</p>` : ''}
+      <div class="row">${prog.next > 0 && !prog.boss ? `<button type="button" id="go">Continue · ${prog.next < PARTS.length ? PARTS[prog.next].title.split(' · ')[0] : 'The Kraken'}</button>
+        <button type="button" id="restart" class="ghost" style="color:#efe4cf;border:1px solid #efe4cf66">Start from Part One</button>` : `<button type="button" id="go">${prog.boss ? 'Play again' : 'Begin'}</button>`}</div></div></div>`);
+  ov.querySelector('#go').onclick = () => { if(prog.next > 0 && !prog.boss) prog.next < PARTS.length ? startPart(prog.next) : startBoss(); else startPart(0); };
+  ov.querySelector('#restart')?.addEventListener('click', () => startPart(0));
+}
+// Enter or Space presses the screen's main button
+addEventListener('keydown', e => {
+  if((state === 'start' || state === 'chapter') && (e.code === 'Enter' || e.code === 'Space')){ e.preventDefault(); ov.querySelector('#go')?.click(); }
+});
+
+// put each verse back in order (the rhymes help)
+let ordV = 0, ordPool = [], ordSlots = [];
+function startOrder(){ ordV = 0; hud.hidden = true; orderVerse(); }
+function orderVerse(){
+  const v = VERSES[ordV];
+  ordSlots = v.map(() => null);
+  ordPool = v.map((t, i) => i).sort(() => Math.random() - .5);
+  drawOrder('');
+}
+function drawOrder(msg){
+  const v = VERSES[ordV], full = ordSlots.every(x => x !== null);
+  show(`<h2>Put the verse in order</h2><h3>Verse ${PART.first + ordV} · ${ordV + 1} of ${VERSES.length}</h3>
+    <p class="hint">Tap a line to place it. Tap a placed line to take it back. Rhymes are a clue.</p>
+    <div class="ordgrid"><div class="slots">${ordSlots.map((li, i) => `<button type="button" class="slot" data-s="${i}"><b>${i + 1}</b>${li === null ? '' : esc(v[li])}</button>`).join('')}</div>
+    <div class="pool">${ordPool.map(li => `<button type="button" class="pl" data-p="${li}" ${ordSlots.includes(li) ? 'disabled' : ''}>${esc(v[li])}</button>`).join('')}</div></div>
+    ${msg ? `<div class="fb">${esc(msg)}</div>` : ''}
+    <div class="row"><button type="button" id="chk" ${full ? '' : 'disabled'}>Check</button></div>`);
+  ov.querySelectorAll('.pl').forEach(b => b.onclick = () => { const i = ordSlots.indexOf(null); if(i > -1){ ordSlots[i] = +b.dataset.p; drawOrder(''); } });
+  ov.querySelectorAll('.slot').forEach(b => b.onclick = () => { const i = +b.dataset.s; if(ordSlots[i] !== null){ ordSlots[i] = null; drawOrder(''); } });
+  ov.querySelector('#chk').onclick = checkOrder;
+}
+function checkOrder(){
+  score.tries++;
+  const right = ordSlots.map((li, i) => li === i);
+  sfx.play(right.every(Boolean) ? 'right' : 'wrong');
+  if(right.every(Boolean)){
+    show(`<h2>Verse ${PART.first + ordV}</h2>${VERSES[ordV].map(t => `<p class="ln">${esc(t)}</p>`).join('')}
+      <div class="row"><button type="button" id="nx">${ordV < VERSES.length - 1 ? 'Next verse' : 'On to the questions'}</button></div>`);
+    ov.querySelector('#nx').onclick = () => { ordV++; ordV < VERSES.length ? orderVerse() : cheats.noq ? results() : startQuiz(); };
+    return;
+  }
+  const n = right.filter(Boolean).length;
+  ordSlots = ordSlots.map((li, i) => right[i] ? li : null);
+  drawOrder(`${n} of 4 in the right place. The others have gone back: try again.`);
+  ov.querySelectorAll('.slot').forEach((b, i) => { if(right[i]) b.classList.add('ok'); });
+}
+
+// inference questions
+let qi = 0;
+function startQuiz(){ qi = 0; score.q = 0; ask(); }
+function ask(){
+  const Q = QUIZ[qi], order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);   // answers in a new order each time
+  show(`<h3>Question ${qi + 1} of ${QUIZ.length}</h3><p><b>${esc(Q.q)}</b></p>
+    ${order.map(i => `<button type="button" class="opt" data-i="${i}">${esc(Q.o[i])}</button>`).join('')}<div id="fbk"></div>`);
+  const opts = ov.querySelectorAll('.opt');
+  opts.forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, ok = i === Q.a; if(ok) score.q++; sfx.play(ok ? 'right' : 'wrong');
+    opts.forEach(x => { x.disabled = true; if(+x.dataset.i === Q.a) x.classList.add('ok'); });
+    if(!ok) b.classList.add('bad');
+    ov.querySelector('#fbk').innerHTML = `<div class="fb"><b>${ok ? 'Yes.' : 'Not quite.'}</b> ${esc(Q.e)}</div>
+      <div class="row"><button type="button" id="nq">${qi < QUIZ.length - 1 ? 'Next question' : 'See results'}</button></div>`;
+    ov.querySelector('#nq').onclick = () => { qi++; qi < QUIZ.length ? ask() : results(); };
+  });
+}
+// start (or restart) a part: fresh level, full hearts
+function startPart(i){
+  cine = null; capEl.hidden = true; skipEl.hidden = true;
+  MAXH = settings.easy ? 10 : 6;
+  boss = null; bossBar.hidden = true; loadPart(i); life = MAXH; drawHearts(); hudn.textContent = `0 / ${bottles.length}`; score = {tries: 0, q: 0};
+  Object.assign(P, {x:-210, y:420, vx:0, vy:0, g:true, on:null, hurt:0, face:1, check:{x:80, y:300}}); cam = -150;
+  compassOn = false; hide(); state = 'intro'; intro = {t: 0}; hud.hidden = true;
+}
+// short card between parts (the title screen and chapter card only show once)
+function showPart(i){
+  state = 'chapter'; hud.hidden = true; const p = PARTS[i];
+  show(`<h2>${p.title}</h2><h3>${CHAPTER}</h3><p>${p.intro}</p>
+    <p>Find all ${p.spots.length} bottles, then ring the ship's bell. ${p.tips}</p>
+    <div class="row"><button type="button" id="go">Begin</button></div>`);
+  ov.querySelector('#go').onclick = () => startPart(i);
+}
+/* ================= Cards always fit: shrink a card that would be taller than the screen ================= */
+function fitCards(){
+  for(const host of [document.getElementById('ov'), document.getElementById('setov')]){
+    const c = host.querySelector('.card'); if(!c) continue;
+    c.style.transform = '';
+    const cs = getComputedStyle(host), availH = host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), availW = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const k = Math.min(1, availH/c.offsetHeight, availW/c.offsetWidth);
+    if(k < 1) c.style.transform = `scale(${k.toFixed(3)})`;
+  }
+}
+let fitQueued = false;
+const queueFit = () => { if(fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitCards(); }); };
+new MutationObserver(queueFit).observe(document.getElementById('ov'), {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled']});
+new MutationObserver(queueFit).observe(document.getElementById('setov'), {childList: true, subtree: true});
+addEventListener('resize', queueFit); document.addEventListener('fullscreenchange', () => setTimeout(fitCards, 60));
+
+/* ================= Player name ================= */
+function showName(then){
+  state = 'chapter'; hud.hidden = true;
+  show(`<h2>Who is playing?</h2><h3>The Ballad of Henry Lee</h3>
+    <p>Your name keeps your progress and your songbook separate from other players on this device.</p>
+    <label for="nmI">Name</label><input class="nm" id="nmI" maxlength="30" autocomplete="off" value="${esc(student.name)}">
+    <label for="clI">Class (optional)</label><input class="nm" id="clI" maxlength="20" autocomplete="off" value="${esc(student.cls)}">
+    <div class="row"><button type="button" id="nmGo">Let's go</button></div>`);
+  const ni = ov.querySelector('#nmI'), ci = ov.querySelector('#clI'); setTimeout(() => ni.focus(), 50);
+  const go = () => {
+    const n = ni.value.trim(); if(!n){ ni.focus(); toast('Type your name first', ''); return; }
+    student.name = n; student.cls = ci.value.trim(); writeLS('hl_student', student);
+    // an unnamed save from before names existed becomes this player's
+    if(!readLS(progKey(), null) && readLS('hl_progress', null)) writeLS(progKey(), readLS('hl_progress', {}));
+    loadProg(); then();
+  };
+  ov.querySelector('#nmGo').onclick = go;
+  [ni, ci].forEach(el => el.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') go(); }));
+}
+
+/* ================= Henry's songbook: every verse found so far, as the full ballad ================= */
+const bookov = document.getElementById('bookov');
+let bookPage = 0;
+function showBook(page){
+  if(page != null) bookPage = page;
+  const p = PARTS[bookPage], found = prog.found[bookPage] || [], total = p.verses.flat().length;
+  let li = 0;
+  const verses = p.verses.map((v, vi) => `<div><p class="vn">${p.first + vi}</p>${v.map(t => { const k = li++, got = found.includes(k);
+    return `<p class="bl${got ? '' : ' miss'}">${got ? esc(t) : '\u00B7 \u00B7 \u00B7 line not found yet \u00B7 \u00B7 \u00B7'}</p>`; }).join('')}</div>`);
+  bookov.innerHTML = `<div class="card book"><h2>Henry's songbook</h2><h3>${CHAPTER} \u00B7 ${p.title} \u00B7 ${found.length} of ${total} lines found</h3>
+    <div class="cols">${verses.join('')}</div>
+    <div class="row">${bookPage > 0 ? '<button type="button" id="bkP" class="ghost">Previous</button>' : ''}
+      <button type="button" id="bkX">Close the songbook</button>
+      ${bookPage < PARTS.length - 1 ? '<button type="button" id="bkN">Next</button>' : ''}</div></div>`;
+  bookov.classList.add('on');
+  bookov.querySelector('#bkX').onclick = closeBook;
+  bookov.querySelector('#bkP')?.addEventListener('click', () => showBook(bookPage - 1));
+  bookov.querySelector('#bkN')?.addEventListener('click', () => showBook(bookPage + 1));
+  requestAnimationFrame(() => { const c = bookov.querySelector('.card'); c.style.transform = ''; const k = Math.min(1, (bookov.clientHeight*.96)/c.offsetHeight, (bookov.clientWidth*.96)/c.offsetWidth); if(k < 1) c.style.transform = `scale(${k.toFixed(3)})`; });
+}
+function closeBook(){ bookov.classList.remove('on'); bookov.innerHTML = ''; }
+new MutationObserver(() => bookov.querySelectorAll('button').forEach(bakeButton)).observe(bookov, {childList: true, subtree: true});
+addEventListener('keydown', e => { if(e.code === 'Escape' && bookov.classList.contains('on')){ e.stopImmediatePropagation(); closeBook(); } }, true);
+
+/* ================= Papercraft buttons ================= */
+const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "Copied": ["copied", 2.733], "Change player": ["change-player", 3.8]};
+function bakeButton(b){
+  if(!b || b.id === 'fs' || b.id === 'gear') return;
+  const u = UI[b.textContent.trim()];
+  if(u){ b.classList.add('baked'); b.style.backgroundImage = `url(assets/ui/${u[0]}.webp?v=1)`; b.style.setProperty('--ar', u[1]); }
+  else if(b.classList.contains('baked')){ b.classList.remove('baked'); b.style.backgroundImage = ''; }
+}
+new MutationObserver(ms => { for(const m of ms){
+  const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+  if(t && t.closest && t.closest('button')) bakeButton(t.closest('button'));
+  m.addedNodes.forEach(n => { if(n.nodeType !== 1) return; if(n.matches('button')) bakeButton(n); n.querySelectorAll && n.querySelectorAll('button').forEach(bakeButton); });
+} }).observe(document.getElementById('wrap'), {childList: true, subtree: true, characterData: true});
+document.querySelectorAll('#wrap button').forEach(bakeButton);
+
+/* ================= Settings, saved progress, sound ================= */
+function readLS(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(_){ return d; } }
+function writeLS(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} }
+const settings = Object.assign({music: 50, sfx: 70, easy: false}, readLS('hl_settings', {}));
+const student = Object.assign({name: '', cls: ''}, readLS('hl_student', {}));
+const progKey = () => student.name ? 'hl_progress:' + student.name.toLowerCase() : 'hl_progress';
+const prog = {};
+function loadProg(){ for(const k in prog) delete prog[k]; Object.assign(prog, {next: 0, boss: false, best: {}, found: {}}, readLS(progKey(), {})); prog.found = prog.found || {}; }
+loadProg();
+function saveProg(){ writeLS(progKey(), prog); }
+
+// Everything is synthesised with Web Audio: no sound files. Starts on the first tap or key press.
+const sfx = (() => {
+  let ac = null, music, fx, amb, ambSrc, ambFilt, nextNote = 0, step = 0, noiseBuf;
+  // an original music-box lullaby in A minor, 3/4 (MIDI notes, 0 = rest, -1 = hold)
+  const MEL = [69,72,76, 74,72,71, 69,71,72, 64,-1,-1, 65,69,72, 71,69,67, 69,76,74, 72,-1,-1,
+               69,72,76, 79,77,76, 74,72,71, 69,-1,-1, 65,69,74, 72,71,68, 69,-1,-1, 0,-1,-1];
+  const BASS = [45,40,41,40,41,48,50,45,45,48,50,52,50,52,45,45];
+  const hz = m => 440*Math.pow(2, (m - 69)/12);
+  function init(){
+    if(ac) return; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(_){ return; }
+    music = ac.createGain(); fx = ac.createGain(); amb = ac.createGain();
+    music.connect(ac.destination); fx.connect(ac.destination); amb.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate); const d = noiseBuf.getChannelData(0); let b = 0;
+    for(let i = 0; i < d.length; i++){ b = (b + .02*(Math.random()*2 - 1))/1.02; d[i] = b*3.5; }   // soft brown noise
+    ambSrc = ac.createBufferSource(); ambSrc.buffer = noiseBuf; ambSrc.loop = true; ambFilt = ac.createBiquadFilter(); ambFilt.type = 'lowpass'; ambFilt.frequency.value = 500;
+    ambSrc.connect(ambFilt).connect(amb); ambSrc.start();
+    nextNote = ac.currentTime + .2; volumes();
+  }
+  function volumes(){ if(!ac) return; music.gain.value = (settings.music/100)*.32; fx.gain.value = (settings.sfx/100)*.7; amb.gain.value = (settings.sfx/100)*.16; }
+  function tone(f, t, dur, type = 'sine', vol = .3, out = fx, glide){
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(glide) o.frequency.exponentialRampToValueAtTime(glide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(t, dur, vol, type, f0, f1){
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; fl.type = type; fl.frequency.setValueAtTime(f0, t); if(f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(fl).connect(g).connect(fx); s.start(t, Math.random()); s.stop(t + dur + .05);
+  }
+  function box(m, t, vol = .22){ const f = hz(m); tone(f, t, 1.6, 'sine', vol, music); tone(f*3, t, .5, 'sine', vol*.18, music); tone(f*4.2, t, .25, 'sine', vol*.1, music); }
+  function bell(t, base = 196){ [1, 2.76, 5.4, 8.9].forEach((k, i) => tone(base*k, t, 3.2 - i*.6, 'sine', .22/(i + 1))); }
+  const FX = {
+    jump: t => noise(t, .12, .35, 'highpass', 2500),
+    land: t => { noise(t, .09, .3, 'lowpass', 600); },
+    swim: t => { noise(t, .25, .18, 'bandpass', 900, 300); tone(500, t, .12, 'sine', .08, fx, 900); },
+    bottle: t => [0, 4, 7, 12].forEach((s, i) => tone(hz(81 + s), t + i*.06, .5, 'triangle', .14)),
+    heart: t => { tone(hz(76), t, .25, 'triangle', .16); tone(hz(83), t + .1, .4, 'triangle', .16); },
+    hurt: t => { tone(160, t, .3, 'square', .12, fx, 60); noise(t, .15, .3, 'lowpass', 800); },
+    gull: t => { tone(1400, t, .35, 'sawtooth', .04, fx, 900); tone(1500, t + .4, .3, 'sawtooth', .035, fx, 1000); },
+    thunder: t => noise(t, 2.2, .8, 'lowpass', 300, 60),
+    wind: t => noise(t, 2.2, .35, 'bandpass', 400, 1400),
+    bell: t => bell(t),
+    rumble: t => noise(t, .9, .5, 'lowpass', 140, 60),
+    roar: t => { tone(70, t, 1.4, 'sawtooth', .18, fx, 40); noise(t, 1.2, .6, 'lowpass', 400, 80); },
+    whoosh: t => noise(t, .45, .4, 'bandpass', 600, 2400),
+    right: t => [0, 4, 7].forEach((s, i) => tone(hz(72 + s), t + i*.07, .6, 'triangle', .12)),
+    wrong: t => { tone(196, t, .35, 'triangle', .12); tone(185, t + .15, .45, 'triangle', .12); },
+    click: t => noise(t, .04, .25, 'highpass', 3000)
+  };
+  return {
+    init, volumes,
+    play(n){ if(!ac || !FX[n]) return; FX[n](ac.currentTime + .01); },
+    tick(){
+      if(!ac) return;
+      if(ac.state === 'suspended') return;
+      // music box: schedule a little ahead
+      const beat = .46;
+      while(nextNote < ac.currentTime + .25){
+        const m = MEL[step % MEL.length]; if(m > 0) box(m, nextNote);
+        if(step % 3 === 0) box(BASS[Math.floor(step/3) % BASS.length], nextNote, .12);
+        nextNote += beat; step++;
+      }
+      // ambience follows the scene: waves, muffled underwater, louder in the storm
+      const uw = S && S.uw > .5, target = state === 'cine' ? 700 : uw ? 260 : PART && PART.storm ? 1400 : 600;
+      ambFilt.frequency.value += (target - ambFilt.frequency.value)*.05;
+    }
+  };
+})();
+const unlockAudio = () => { sfx.init(); };
+addEventListener('pointerdown', unlockAudio, {once: false});
+addEventListener('keydown', unlockAudio, {once: false});
+
+// settings panel: its own layer on top, pauses whatever was running underneath
+const gearEl = document.getElementById('gear'), setov = document.getElementById('setov');
+let pausedFrom = null;
+function showSettings(){
+  if(pausedFrom) return;
+  pausedFrom = state; state = 'paused';
+  setov.innerHTML = `<div class="card set"><h2>${pausedFrom === 'start' || pausedFrom === 'chapter' ? 'Settings' : 'Paused'}</h2><h3>The Ballad of Henry Lee</h3>
+    <label>Music <input type="range" id="sMusic" min="0" max="100" value="${settings.music}"></label>
+    <label>Sound effects <input type="range" id="sSfx" min="0" max="100" value="${settings.sfx}"></label>
+    <label><input type="checkbox" id="sEasy" ${settings.easy ? 'checked' : ''}> <span>Easy mode<small>Five hearts, slower gull and tentacles, gentler wind. Starts with the next part.</small></span></label>
+    ${cheats.inf || cheats.noq ? `<p><b>Cheat codes</b></p>
+    <label><input type="checkbox" id="cInf" ${cheats.inf ? 'checked' : ''}> Infinite lives</label>
+    <label><input type="checkbox" id="cNoq" ${cheats.noq ? 'checked' : ''}> Questions switched off</label>` : ''}
+    <p class="ctl"><b>Controls.</b> Keyboard: \u2190 \u2192 move, Space jump, \u2193 crouch, P pause, F full screen, Esc settings. Touch: hold a side to walk, swipe up to jump, swipe down to crouch.</p>
+    <div class="row"><button type="button" id="sClose">Back to the game</button>
+      ${pausedFrom !== 'start' ? '<button type="button" id="sMenu" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button>' : ''}
+      <button type="button" id="sBook" class="ghost">Henry's songbook</button>
+      <button type="button" id="sPro" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Watch the prologue</button>
+      <button type="button" id="sReset" class="ghost" style="color:#7d2a1d;border:1px solid #b5452f">Reset progress</button></div></div>`;
+  setov.classList.add('on');
+  const q = id => setov.querySelector(id);
+  q('#sMusic').oninput = e => { settings.music = +e.target.value; sfx.volumes(); writeLS('hl_settings', settings); };
+  q('#sSfx').oninput = e => { settings.sfx = +e.target.value; sfx.volumes(); writeLS('hl_settings', settings); };
+  q('#sEasy').onchange = e => { settings.easy = e.target.checked; writeLS('hl_settings', settings); };
+  q('#sClose').onclick = closeSettings;
+  q('#sBook').onclick = () => showBook(Math.min(partI, PARTS.length - 1));
+  q('#cInf')?.addEventListener('change', e => { cheats.inf = e.target.checked; writeLS('hl_cheats', cheats); drawHearts(); });
+  q('#cNoq')?.addEventListener('change', e => { cheats.noq = e.target.checked; writeLS('hl_cheats', cheats); });
+  q('#sMenu')?.addEventListener('click', () => {   // leave the level and go back to the title screen
+    pausedFrom = null; setov.classList.remove('on'); setov.innerHTML = '';
+    boss = null; bossBar.hidden = true; toastEl.classList.remove('on'); hide(); showTitle();
+  });
+  q('#sPro').onclick = () => { closeSettings(); hide(); startCine(); };
+  q('#sReset').onclick = e => {
+    if(e.target.dataset.sure){ prog.next = 0; prog.boss = false; prog.best = {}; saveProg(); e.target.textContent = 'Progress erased'; e.target.disabled = true; return; }
+    e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase all progress';
+  };
+  setov.addEventListener('click', ev => { if(ev.target.closest('button')) sfx.play('click'); });
+}
+function closeSettings(){
+  if(pausedFrom === null) return;
+  const was = pausedFrom; pausedFrom = null; setov.classList.remove('on'); setov.innerHTML = '';
+  state = was;
+  if(was === 'chapter' && ov.querySelector('.chp')) showChapter();   // refresh the chapter card (progress may have been reset)
+}
+gearEl.addEventListener('click', e => { e.stopPropagation(); pausedFrom !== null ? closeSettings() : showSettings(); gearEl.blur(); });
+addEventListener('keydown', e => {
+  if(e.code === 'Escape' && state !== 'cine' && !wrapEl.classList.contains('full')){ pausedFrom !== null ? closeSettings() : showSettings(); }
+  if(e.code === 'KeyP' && state !== 'cine'){ pausedFrom !== null ? closeSettings() : showSettings(); }
+});
+// a soft paper tick on every menu button
+ov.addEventListener('click', e => { if(e.target.closest('button')) sfx.play('click'); });
+
+/* ================= Prologue: the bell and the bottle (60 fps, captions) ================= */
+const capEl = document.getElementById('cap'), skipEl = document.getElementById('skip');
+let cine = null;
+function cover(im, z = 1, fx = .5, fy = .5){
+  const s = Math.max(W/im.width, H/im.height)*z, dx = W/2 - im.width*s*fx, dy = H/2 - im.height*s*fy;
+  ctx.drawImage(im, dx, dy, im.width*s, im.height*s); return {s, dx, dy, at: (u, v) => [dx + im.width*s*u, dy + im.height*s*v]};
+}
+function beachSet(pan, t){
+  if(A.bg.sky) cover(A.bg.sky, 1.02, .5, .5);
+  if(A.bg.far){ const im = A.bg.far, h = 250, w = im.width*h/im.height; ctx.save(); ctx.filter = 'saturate(.6) contrast(.8) brightness(1.08)'; tileX(im, -pan*.28, -10, W + 10, 430 - h, w, h); ctx.restore(); }
+  if(A.sand){ const im = A.sand, th = 130, w = im.width*th/im.height; tileX(im, -pan, -10, W + 10, 470 - 34, w, th); }
+}
+function cineWaves(t){ const im = A.waves_front; if(!im) return; const h = 62, w = im.width*h/im.height, dx = Math.sin(t*1.1)*26; ctx.save(); sh(0, -4, 10, .4); tileX(im, dx, -60, W + 60, H + 24 - h + Math.sin(t*1.7)*3, w, h); ctx.restore(); }
+function henry(x, st, i, h, face = 1){
+  const a = A.frames[st]; if(!a || !a.length) return; const f = a[i % a.length], k = h/f.height;
+  ctx.save(); ctx.translate(x, 470); ctx.scale(face, 1); sh(3, 5, 6); ctx.drawImage(f, -f.width*k/2, -f.height*k, f.width*k, f.height*k); ctx.restore();
+}
+function rings(x, y, t, scale = 1, alpha = 1){
+  ctx.save(); ctx.lineWidth = 2;
+  for(let k = 0; k < 4; k++){
+    const u = ((t - k*.45) % 1.8 + 1.8) % 1.8 / 1.8; if(t < k*.45) continue;
+    ctx.lineWidth = 2.5*scale + .5; ctx.strokeStyle = `rgba(255,240,200,${(1 - u)*.95*alpha})`; ctx.beginPath(); ctx.ellipse(x, y, 20*scale + u*170*scale, (20*scale + u*170*scale)*.26, 0, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+function bottleAt(x, y, h, rot = 0, a = 1){ const im = A.bottle; if(!im) return; const w = im.width*h/im.height; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); sh(2, 3, 4, .35); ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore(); }
+const CINE = [
+  {d:5.5, cap:'On a still night, Henry Lee walked the shore alone.', f:(t, d) => {
+    beachSet(t*36, t); henry(170 + 230*(t/d), 'run', Math.floor(t*5), 118); cineWaves(t); }},
+  {d:6.5, cap:'Then, from somewhere beneath the waves, a bell began to ring.', f:(t, d) => {
+    const c = cover(A.henry_beach, 1.03 + t*.012, .5, .5), [x, y] = c.at(.65, .507);
+    if(A.bell){ const bh = 70, bw = A.bell.width*bh/A.bell.height; ctx.save(); ctx.globalAlpha = .28 + .1*Math.sin(t*6); ctx.filter = 'sepia(.3) hue-rotate(160deg) brightness(.8)'; ctx.translate(x, y + 6); ctx.rotate(Math.sin(t*4)*.35); ctx.drawImage(A.bell, -bw/2, -6, bw, bh); ctx.restore(); }
+    if(t > .8) rings(x, y, t - .8); }},
+  {d:5.5, cap:'Where the ripples met, a bottle rose, and the tide laid it at his feet.', f:(t, d) => {
+    beachSet(200, t); henry(420, 'idle', 0, 134);
+    const u = Math.min(1, t/4), bx = 920 - 400*u, by = 452 + (1 - u)*Math.sin(t*4)*8 + u*10;
+    bottleAt(bx, by, 40, (1 - u)*Math.sin(t*3)*.4 + u*1.45); cineWaves(t); }},
+  {d:11.5, cap:'', f:(t, d) => {
+    const c = cover(A.note, 1 + t*.007, .5, .52);
+    const lines = ['Seven sisters, seven seas,', 'Seven sailors far from home.', 'Come sit by the willow tree', 'Under a moon of polished bone.', 'Gather the seven songs, and you will find me.'];
+    ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#3b2a22';
+    lines.forEach((ln, i) => { const last = i === 4, a = Math.max(0, Math.min(1, (t - .8 - i*1.4 - (last ? .8 : 0))/.6)); if(!a) return;
+      const [x, y] = c.at(.5, .19 + i*.092 + (last ? .03 : 0)); ctx.globalAlpha = a;
+      ctx.font = `italic ${Math.round((last ? 24 : 31)*c.s/0.6)}px "IM Fell English", Georgia, serif`; ctx.fillText(ln, x, y); });
+    ctx.restore(); }},
+  {d:7, cap:'Seven bells, ringing low,\nSeven horses sleeping still\u2026', f:(t, d) => {
+    if(A.bg.sky) cover(A.bg.sky, 1.1, .5, .62);
+    for(let k = 0; k < 6; k++){
+      const t0 = .3 + k*.85; if(t < t0) continue;
+      const sx = [640, 300, 800, 430, 580, 170][k], sy = 470 - k*14, f = 1 - k*.11;
+      rings(sx, sy, t - t0, .85*f, 1);
+      const u = Math.min(1, (t - t0)/3.2); bottleAt(sx + (sx - 480)*u*.5, sy - 8 - u*30, 46*f*(1 - u*.5), Math.sin(t*3 + k)*.3, 1 - u*.6);
+    }
+    cineWaves(t); }},
+  {d:8, cap:'What awaits you down below\nYou don\u2019t know yet, but soon you will.', f:(t, d) => {
+    if(A.uw4){ ctx.save(); ctx.filter = 'brightness(.32) saturate(.8)'; cover(A.uw4, 1.08, .5, .5); ctx.restore(); }
+    const open = t > 3.4, im = A[open ? 'kraken_open' : 'kraken_closed'];
+    if(im){ const kw = 760, kh = kw*im.height/im.width, kx = W/2 - kw/2 + 60, ky = 40 - t*5;
+      ctx.save(); ctx.filter = `brightness(${open ? .62 : .38})`; ctx.drawImage(im, kx, ky, kw, kh); ctx.restore();
+      if(open){ ctx.fillStyle = `rgba(255,214,140,${.2 + .1*Math.sin(t*6)})`; ctx.beginPath(); ctx.arc(kx + kw*.375, ky + kh*.446, 60, 0, 7); ctx.fill(); } }
+    if(A.bell){ const bh = 64, bw = A.bell.width*bh/A.bell.height, y = -40 + Math.min(1, t/3.2)*230; ctx.save(); ctx.globalAlpha = .85; ctx.translate(W/2 - 60, y); ctx.rotate(.6 + t*.25); ctx.drawImage(A.bell, -bw/2, -bh/2, bw, bh); ctx.restore(); } }}
+];
+function startCine(){
+  hide(); state = 'cine'; hud.hidden = true; bossBar.hidden = true;
+  cine = {i: 0, t: 0, step: -1, si: -1}; capEl.textContent = ''; capEl.hidden = false; skipEl.hidden = false;
+}
+function endCine(){
+  try{ localStorage.setItem('hl_prologue', '1'); }catch(_){}
+  capEl.hidden = true; skipEl.hidden = true; cine = null; showTitle();
+}
+skipEl.addEventListener('click', e => { e.stopPropagation(); endCine(); });
+addEventListener('keydown', e => { if(state === 'cine' && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')){ e.preventDefault(); endCine(); } });
+function cineFrame(now){
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  const c = cine; if(!c) return;
+  c.t += dt;
+  if(c.t >= CINE[c.i].d){ c.i++; c.t = 0; if(c.i >= CINE.length){ endCine(); return; } }
+  const shot = CINE[c.i], t = c.t;   // smooth: a new picture every frame
+  c.cue = c.cue || {}; const cue = (k, at, n) => { if(t >= at && !c.cue[c.i + ':' + k]){ c.cue[c.i + ':' + k] = 1; sfx.play(n); } };
+  if(c.i === 1){ cue('a', .8, 'bell'); cue('b', 2.6, 'bell'); cue('c', 4.4, 'bell'); }
+  if(c.i === 4) for(let k = 0; k < 6; k++) cue(k, .3 + k*.85, 'bell');
+  if(c.i === 5){ cue('r', .6, 'rumble'); cue('e', 3.4, 'roar'); }
+  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  shot.f(t, shot.d);
+  ctx.restore();
+  const fade = Math.max(0, 1 - Math.min(t, shot.d - t)/.45);
+  if(fade > 0){ ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 36); ctx.fillRect(0, H - 70, W, 70);   // letterbox (room for two-line captions)
+  if(capEl.dataset.i !== String(c.i)){ capEl.dataset.i = c.i; capEl.textContent = shot.cap; }
+}
+
+/* ================= Boss: the Kraken, fifty fathoms down =================
+   Dodge the tentacles (each slam glows on the seabed first). When the eye opens, grab the
+   glowing bottle and answer a question from the whole chapter: right = harpoon hit, wrong = it rages. */
+let boss = null;
+const BOSSPART = {title:'The Kraken', lockCam:true, dive:-9999, nogull:true, sky:'sky4', ground:'ground', gOff:-10, mid:false, goal:99999,
+  plats:[{x:-400,y:500,w:1800,h:200,g:1,gk:'seabed',go:-62},{x:110,y:340,w:180,h:28},{x:390,y:230,w:180,h:28},{x:680,y:340,w:180,h:28}]};
+const BSPOTS = [[200,300],[480,190],[770,300],[150,460],[810,460]];
+const bossBar = document.getElementById('bossbar');
+function bossQuestions(){
+  // every inference question in the chapter, plus "which line comes next?" questions built from the verses
+  const qs = PARTS.flatMap(p => p.quiz.map(q => ({...q})));
+  const all = PARTS.flatMap(p => p.verses.flat());
+  PARTS.forEach(p => p.verses.forEach((v, vi) => v.slice(0, 3).forEach((t, li) => {
+    const right = v[li + 1], wrong = all.filter(x => x !== right && x !== t).sort(() => Math.random() - .5).slice(0, 3);
+    qs.push({q: `Which line comes next? \u201C${t}\u201D`, o: [right, ...wrong], a: 0, e: `In verse ${p.first + vi}, the next line is \u201C${right}\u201D`});
+  })));
+  return qs.sort(() => Math.random() - .5);
+}
+function bossIntro(){
+  state = 'chapter'; hud.hidden = true;
+  show(`<h2>Fifty fathoms deep</h2><h3>${CHAPTER} · The Kraken</h3>
+    <p>Among the timbers of Patrick's ship, something vast stirs. The sea that the moon warned of has a face.</p>
+    <p>Every attack gives a warning. A glowing, bubbling patch on the seabed means a tentacle will burst up there. Later, a glowing band shows where a tentacle will sweep across, and dark shadows show where ink will land. When the great eye opens, grab the glowing bottle and answer to fire the harpoon. Three hits will drive it back into the dark.</p>
+    <div class="row"><button type="button" id="go">Into the deep</button></div>`);
+  ov.querySelector('#go').onclick = startBoss;
+}
+function startBoss(){
+  cine = null; capEl.hidden = true; skipEl.hidden = true;
+  PART = BOSSPART; plats = PART.plats; movers = []; hearts = []; bottles = []; jellies = []; VERSES = []; GOAL = PART.goal;
+  boss = {hp:3, t:0, next:1.8, slams:0, atkN:0, atk:[], eye:0, eyeIn:0, bottle:null, rage:0, shake:0, harp:null, ink:0, qs:bossQuestions(), won:false};
+  MAXH = settings.easy ? 10 : 6; life = MAXH; drawHearts(); hudn.textContent = '';
+  Object.assign(P, {x:60, y:300, vx:0, vy:0, on:null, hurt:0, check:{x:60, y:300}}); cam = 0;
+  drawBossBar(); bossBar.hidden = false; hide(); state = 'play'; hud.hidden = false;
+}
+function drawBossBar(){ bossBar.querySelectorAll('i').forEach((el, i) => el.classList.toggle('off', i >= boss.hp)); }
+function bossUpdate(dt){
+  const B = boss; B.shake = Math.max(0, B.shake - dt*2); B.ink = Math.max(0, B.ink - dt);
+  if(B.harp){ B.harp.t += dt; if(B.harp.t >= .5 && !B.harp.hit){ B.harp.hit = true; harpoonHit(); } if(B.harp.t > 1.2) B.harp = null; }
+  if(B.won){ B.sink = (B.sink || 0) + dt; return; }
+  if(state !== 'play') return;
+  B.t += dt; B.rage = Math.max(0, B.rage - dt);
+  const phase = 4 - B.hp, spd = (B.rage > 0 ? 1.25 : 1)*(settings.easy ? .75 : 1);
+  // Every attack is announced: a slam glows and bubbles on the seabed, a sweep lights up the band it will cross,
+  // an ink blob marks its landing spot with a shadow. Phase 1: slams. Phase 2: + sweeps. Phase 3: + ink.
+  B.next -= dt;
+  if(B.next <= 0 && B.eyeIn <= 0){
+    const px = P.x + P.w/2;
+    let kind = 'slam';
+    if(B.eye <= 0){ const pool = [['slam'], ['sweep', 'slam', 'sweep'], ['ink', 'sweep', 'slam', 'ink']][phase - 1]; kind = pool[B.atkN % pool.length]; }
+    if(kind === 'slam') B.atk.push({k:'slam', t:0, x: Math.max(50, Math.min(W - 50, px))});
+    if(kind === 'sweep'){ const onPlat = P.y + P.h < 400; B.atk.push({k:'sweep', t:0, side: Math.random() < .5 ? -1 : 1, low: onPlat ? Math.random() < .35 : Math.random() < .7}); }
+    if(kind === 'ink') [-150, 0, 150].forEach((o, i) => B.atk.push({k:'ink', t: -i*.25, x: Math.max(40, Math.min(W - 40, px + o))}));
+    sfx.play('rumble'); B.atkN++;
+    B.next = (B.eye > 0 ? 2.8 : [2.5, 2.6, 2.4][phase - 1]) / (B.rage > 0 ? 1.3 : 1);
+    if(B.eye <= 0 && ++B.slams % 3 === 0) B.eyeIn = 2.4;
+  }
+  const hitBox = (x0, y0, x1, y1) => !P.hurt && P.x < x1 && P.x + P.w > x0 && P.y < y1 && P.y + P.h > y0;
+  for(const T of B.atk){
+    T.t += dt*spd;
+    if(T.k === 'slam'){ const h = tentH(T.t); if(h > .3 && hitBox(T.x - 28, 500 - 470*h, T.x + 28, 520)) hurt(1, true); }
+    if(T.k === 'sweep' && T.t > 1.4 && T.t < 2.5){
+      const u = (T.t - 1.4)/1.1, tip = T.side < 0 ? -60 + u*(W + 120) : W + 60 - u*(W + 120), band = T.low ? [440, 505] : [245, 330];
+      if(hitBox(Math.min(T.side < 0 ? -60 : W + 60, tip), band[0], Math.max(T.side < 0 ? -60 : W + 60, tip), band[1])) hurt(1, true);
+    }
+    if(T.k === 'ink' && T.t >= 1.65 && !T.hit){ T.hit = true; sfx.play('land'); if(hitBox(T.x - 55, 360, T.x + 55, 520)) hurt(1, true); }
+  }
+  B.atk = B.atk.filter(T => T.t < (T.k === 'ink' ? 2.6 : 2.7));
+  // the eye opens and a bottle appears far from the sailor
+  if(B.eyeIn > 0){ B.eyeIn -= dt; if(B.eyeIn <= 0){
+    B.eye = 7.5; sfx.play('bell'); const far = BSPOTS.slice().sort((a, b) => Math.abs(b[0] - P.x) - Math.abs(a[0] - P.x));
+    B.bottle = far[Math.floor(Math.random()*2)].slice(); toast('The great eye opens', 'Grab the glowing bottle!');
+  } }
+  if(B.eye > 0){
+    B.eye -= dt;
+    if(B.eye <= 0){ B.bottle = null; toast('The eye closes', 'Dodge, and wait for it to open again'); }
+    else if(B.bottle && Math.abs(B.bottle[0] - (P.x + P.w/2)) < 36 && B.bottle[1] > P.y - 24 && B.bottle[1] < P.y + P.h + 12){ B.bottle = null; bossAsk(); }
+  }
+}
+function tentH(t){ return t < 1.4 ? 0 : t < 1.65 ? (t - 1.4)/.25 : t < 2.25 ? 1 : t < 2.65 ? 1 - (t - 2.25)/.4 : 0; }   // 1.4 s warning, then up, hold, down
+function bossAsk(){
+  if(cheats.noq){ boss.eye = 0; boss.harp = {t: 0, x: P.x + P.w/2, y: P.y + 40}; sfx.play('whoosh'); return; }   // questions switched off: the bottle fires the harpoon
+  state = 'q'; const Q = boss.qs.shift() || bossQuestions()[0], order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
+  show(`<h3>The Kraken's eye is open: answer to fire the harpoon</h3><p><b>${esc(Q.q)}</b></p>
+    ${order.map(i => `<button type="button" class="opt" data-i="${i}">${esc(Q.o[i])}</button>`).join('')}<div id="fbk"></div>`);
+  const opts = ov.querySelectorAll('.opt');
+  opts.forEach(b => b.onclick = () => {
+    const ok = +b.dataset.i === Q.a; sfx.play(ok ? 'right' : 'wrong');
+    opts.forEach(x => { x.disabled = true; if(+x.dataset.i === Q.a) x.classList.add('ok'); });
+    if(!ok) b.classList.add('bad');
+    ov.querySelector('#fbk').innerHTML = `<div class="fb"><b>${ok ? 'Yes!' : 'Not quite.'}</b> ${esc(Q.e)}</div>
+      <div class="row"><button type="button" id="nq">${ok ? 'Fire the harpoon' : 'Back to the fight'}</button></div>`;
+    ov.querySelector('#nq').onclick = () => {
+      hide(); state = 'play'; boss.eye = 0;
+      if(ok){ boss.harp = {t: 0, x: P.x + P.w/2, y: P.y + 40}; sfx.play('whoosh'); }
+      else { boss.rage = 7; boss.shake = 1; sfx.play('roar'); toast('The Kraken rages', 'Its attacks are faster for a while'); }
+    };
+  });
+}
+function krakenBox(){ const kw = 470, kh = kw*686/720, kx = W*.62 + Math.sin(boss.t*.7)*14, ky = 70 + Math.sin(boss.t*.9)*10; return {kw, kh, kx, ky, ex: kx - kw/2 + kw*.375, ey: ky + kh*.446}; }
+function harpoonHit(){
+  sfx.play('roar');
+  boss.hp--; drawBossBar(); boss.ink = 1.4; boss.shake = 1.2;
+  if(boss.hp <= 0){ boss.won = true; boss.atk = []; toast('The Kraken sinks into the dark', ''); setTimeout(bossWin, 2200); }
+  else { heal(1, `A hit! ${boss.hp} to go`); boss.slams = 0; boss.atkN = 0; boss.atk = [];
+    setTimeout(() => toast(boss.hp === 2 ? 'The Kraken thrashes' : 'The Kraken spits ink', boss.hp === 2 ? 'Watch for sweeping tentacles: the glowing band shows where' : 'Dark shadows on the seabed show where the ink will land'), 1800); }
+}
+function drawKraken(){
+  const k = krakenBox(), open = boss.eye > 0 || (boss.harp && boss.harp.t < .9) || boss.rage > 6.3, im = A[open ? 'kraken_open' : 'kraken_closed'];
+  ctx.save(); const sk = boss.sink || 0; ctx.globalAlpha = boss.won ? Math.max(0, 1 - sk/2) : 1;
+  if(boss.won) ctx.translate(0, sk*130);
+  ctx.filter = 'brightness(.8) saturate(.9)';
+  if(im) ctx.drawImage(im, k.kx - k.kw/2, k.ky, k.kw, k.kh);
+  ctx.filter = 'none';
+  if(boss.eye > 0){ ctx.fillStyle = `rgba(255,214,140,${.18 + .12*Math.sin(boss.t*8)})`; ctx.beginPath(); ctx.arc(k.ex, k.ey, 46, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawTentacles(){
+  const im = A.tentacle;
+  for(const T of boss.atk){
+    const warn = Math.min(1, Math.max(0, T.t)/1.4), pulse = .5 + .5*Math.sin(T.t*14);
+    if(T.k === 'slam'){
+      if(T.t < 1.65){   // warning: glowing churn on the seabed, rising bubbles, the tip peeking up
+        ctx.save(); ctx.fillStyle = `rgba(255,170,90,${.25 + .45*warn*pulse})`; ctx.beginPath(); ctx.ellipse(T.x, 502, 36 + 30*warn, 11, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = `rgba(255,236,200,${.5*warn})`; ctx.lineWidth = 2;
+        for(let i = 0; i < 8; i++){ const by = 500 - ((T.t*170 + i*55) % 420); ctx.beginPath(); ctx.arc(T.x + Math.sin(i*2 + T.t*5)*16, by, 3 + (i % 3), 0, 7); ctx.stroke(); }
+        ctx.restore();
+      }
+      const h = Math.max(tentH(T.t), T.t < 1.4 ? .05 + .03*Math.sin(T.t*9) : 0);
+      if(h <= 0 || !im) continue;
+      const th = 500, tw = im.width*th/im.height, top = 500 - 470*h;
+      ctx.save(); sh(4, 6, 8); ctx.translate(T.x, top); ctx.rotate(Math.sin(T.t*3)*.04); ctx.drawImage(im, -tw/2, 0, tw, th); ctx.restore();
+    }
+    if(T.k === 'sweep'){
+      const band = T.low ? [440, 505] : [245, 330];
+      if(T.t < 1.4){   // warning: the band it will cross glows, and the tip shows at its side
+        ctx.save(); ctx.fillStyle = `rgba(255,170,90,${.12 + .28*warn*pulse})`; ctx.fillRect(0, band[0], W, band[1] - band[0]);
+        ctx.fillStyle = `rgba(255,236,200,${.8*warn})`; ctx.font = '40px serif'; ctx.textAlign = 'center';
+        ctx.fillText(T.side < 0 ? '\u21E2' : '\u21E0', T.side < 0 ? 60 : W - 60, (band[0] + band[1])/2 + 14); ctx.restore();
+      }
+      if(T.t > 1.2 && T.t < 2.6 && im){
+        const u = Math.max(0, (T.t - 1.4)/1.1), tip = T.side < 0 ? -60 + u*(W + 120) : W + 60 - u*(W + 120), th = W + 200, tw = im.width*th/im.height*.5;
+        ctx.save(); sh(4, 6, 8); ctx.translate(tip, (band[0] + band[1])/2); ctx.rotate(T.side < 0 ? Math.PI/2 : -Math.PI/2); ctx.scale(1, 1);
+        ctx.drawImage(im, -tw/2, 0, tw, th); ctx.restore();
+      }
+    }
+    if(T.k === 'ink' && T.t > 0){
+      if(T.t < 1.65){   // warning: a darkening shadow and a closing ring where it will land
+        const r = 70 - 40*warn;
+        ctx.save(); ctx.fillStyle = `rgba(10,8,20,${.2 + .45*warn})`; ctx.beginPath(); ctx.ellipse(T.x, 500, 50, 12, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = `rgba(255,170,90,${.4 + .5*pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(T.x, 500, r, r*.25, 0, 0, 7); ctx.stroke(); ctx.restore();
+      }
+      const k = krakenBox();
+      if(T.t > 1.2 && T.t < 1.65 && A.ink){ const u = (T.t - 1.2)/.45, x = k.ex + (T.x - k.ex)*u, y = k.ey + 60 + (480 - k.ey - 60)*u*u, w = 60; ctx.drawImage(A.ink, x - w/2, y - w*.35, w, w*.7); }
+      if(T.t >= 1.65 && A.ink){ const v = (T.t - 1.65)/.95, w = 120 + 80*v; ctx.save(); ctx.globalAlpha = 1 - v; ctx.drawImage(A.ink, T.x - w/2, 470 - w*.35, w, w*.7); ctx.restore(); }
+    }
+  }
+}
+function drawBossFx(){
+  const k = krakenBox();
+  if(boss.harp && A.harpoon){   // harpoon flies from the sailor to the eye
+    const u = Math.min(1, boss.harp.t/.5), x = boss.harp.x + (k.ex - boss.harp.x)*u, y = boss.harp.y + (k.ey - boss.harp.y)*u - Math.sin(u*Math.PI)*40;
+    if(boss.harp.t < .55){ const hw = 130, hh = hw*A.harpoon.height/A.harpoon.width; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(k.ey - boss.harp.y, k.ex - boss.harp.x)); ctx.drawImage(A.harpoon, -hw*.8, -hh/2, hw, hh); ctx.restore(); }
+  }
+  if(boss.ink > 0 && A.ink){ const s = 1 + (1.4 - boss.ink)*1.6, w = 220*s, h = w*A.ink.height/A.ink.width; ctx.save(); ctx.globalAlpha = Math.min(1, boss.ink); ctx.drawImage(A.ink, k.ex - w/2, k.ey - h/2, w, h); ctx.restore(); }
+}
+function bossLose(){
+  hud.hidden = true; bossBar.hidden = true;
+  show(`<h2>The deep wins</h2><h3>${CHAPTER} · The Kraken</h3><p>The Kraken drags you down. Catch your breath and face it again.</p>
+    <div class="row"><button type="button" id="retry">Try again</button></div>`);
+  ov.querySelector('#retry').onclick = startBoss;
+}
+function bossWin(){
+  prog.boss = true; saveProg(); sfx.play('bell');
+  state = 'done'; hud.hidden = true; bossBar.hidden = true;
+  show(`<h2>Chapter One complete</h2><h3>Sir Patrick Spens</h3>
+    <p>The Kraken sinks back into the dark, and the sea is quiet again.</p>
+    <p class="ln">The sea took Sir Patrick and his lords. But who sent them out at that time of year?</p>
+    <div class="fb"><b>Talk about it.</b> Who is most to blame: the storm, the king, the old knight, or Patrick's own sense of duty? Find a line from the ballad that supports your answer.</div>
+    <div class="row"><button type="button" id="again">Play the chapter again</button></div>`);
+  ov.querySelector('#again').onclick = () => { boss = null; showChapter(); };
+}
+function results(){
+  prog.next = Math.max(prog.next, partI + 1); prog.best[partI] = {tries: score.tries, q: score.q}; saveProg();
+  state = 'done'; const last = partI === PARTS.length - 1;
+  show(`<h2>${PART.title.split(' · ')[0]} complete</h2><h3>${CHAPTER}</h3>
+    <p>Verses put in order with <b>${score.tries}</b> check${score.tries > 1 ? 's' : ''} (${VERSES.length} is perfect).</p>
+    <p>Questions: <b>${cheats.noq ? 'switched off' : `${score.q} / ${QUIZ.length}`}</b></p>
+    <p>Player: <b>${esc(student.name || 'unnamed')}</b>${student.cls ? ` \u00B7 ${esc(student.cls)}` : ''} \u00B7 ${new Date().toLocaleDateString()}</p>
+    <p class="ln">${PART.next}</p>
+    <div class="row"><button type="button" id="copy" class="ghost">Copy results</button><button type="button" id="next">${last ? 'Face the deep' : `Continue to ${PARTS[partI + 1].title.split(' · ')[0]}`}</button>
+      <button type="button" id="again" class="ghost" style="color:#2b2622;border-color:#9c8a68">Replay this part</button></div>`);
+  ov.querySelector('#again').onclick = () => startPart(partI);
+  ov.querySelector('#next').onclick = () => last ? bossIntro() : showPart(partI + 1);
+  ov.querySelector('#copy').onclick = e => {
+    const txt = `The Ballad of Henry Lee: ${CHAPTER}, ${PART.title}\nPlayer: ${student.name || 'unnamed'}${student.cls ? ' (' + student.cls + ')' : ''}\nDate: ${new Date().toLocaleDateString()}\nVerse order: ${score.tries} checks (${VERSES.length} is perfect)\nQuestions: ${cheats.noq ? 'switched off' : score.q + ' / ' + QUIZ.length}`;
+    const b = e.currentTarget;
+    navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Copied'; }).catch(() => toast('Copying is not available here', 'Take a screenshot of this card instead'));
+  };
+}
+}
+</script>
+</body>
+</html>
