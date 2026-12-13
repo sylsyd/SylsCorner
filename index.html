@@ -5,75 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Lesson materials and classroom resources for Syl's middle school classes.">
   <title>The Learning Deck / Mr Magnin's Homepage</title>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/home.css?v=20261110b">
+  <link rel="stylesheet" href="css/home-porcelain.css">
   <script src="tools/dice.js" defer></script>
   <script src="js/home.js?v=20261110" defer></script>
 </head>
-<body class="cover home">
-  <a class="skip-link" href="#showcase">Skip to interactive showcase</a>
-  <header>
-    <a class="wordmark" href="index.html" aria-label="The Learning Deck home">
-      <img class="mark" src="assets/syl-corner-mark.png" alt="" width="44" height="44">
-    </a>
-    <nav aria-label="Main navigation"><a href="classes.html" data-course="classes">Classes</a><a href="practice.html" data-course="practice">Practice</a><a href="tools.html" data-course="tools">Tools</a></nav>
+<body class="porcelain">
+  <a class="skip-link" href="#top">Skip to content</a>
+  <header class="sidebar">
+    <a class="wordmark" href="/">The<br>Learning<br>Deck</a>
+    <p>Mr Magnin’s<br>school website</p>
+    <nav aria-label="Main navigation">
+      <a href="/classes.html" class="primary-section">Classes</a>
+      <a href="/practice.html">Practice</a>
+      <a href="/tools.html">Tools</a>
+    </nav>
   </header>
-
-  <main>
-    <section class="hero" id="top" aria-labelledby="home-title">
-      <h1 class="sr-only" id="home-title">The Learning Deck</h1>
-      <div class="hero-visual" aria-hidden="true">
-        <picture>
-          <source media="(max-width: 1000px)" srcset="assets/learning-deck-hero-mobile-refined.png">
-          <img src="assets/learning-deck-hero-refined.png" alt="" fetchpriority="high">
-        </picture>
+  <main id="top">
+    <div class="masthead">
+      <h1>The Learning Deck</h1>
+      <p>Mr Magnin’s school website</p>
+    </div>
+    <nav class="class-links" aria-label="Class shortcuts">
+      <a href="/classes.html?class=5SI">5SI</a>
+      <a href="/classes.html?class=6SI">6SI</a>
+      <a href="/classes.html?class=6LVA">6LVA</a>
+      <a href="/classes.html?class=ESLC4">ESLC4</a>
+      <a href="/classes.html?class=ESLC5">ESLC5</a>
+    </nav>
+    <section aria-labelledby="units-title">
+      <h2 id="units-title">Current units</h2>
+      <div class="unit-grid">
+        <a class="unit-card" href="/lessons/5si/unit-2/"><img src="/lessons/5si/unit-2/assets/resources/0a6912665f9149b7.webp" alt=""><span class="unit-label">A Monster Calls<span aria-hidden="true">→</span></span></a>
+        <a class="unit-card" href="/lessons/6si/unit-2/"><img src="/lessons/6si/unit-2/assets/camp-green-lake.webp" alt=""><span class="unit-label">Holes<span aria-hidden="true">→</span></span></a>
+        <a class="unit-card" href="/lessons/6lva/unit-2/"><img src="/lessons/6lva/unit-2/assets/week-2.webp" alt=""><span class="unit-label">Irish Legends<span aria-hidden="true">→</span></span></a>
+        <a class="unit-card" href="/lessons/esl-support/unit-1/"><img src="/lessons/esl-support/assets/lesson-1.webp" alt=""><span class="unit-label">Speaking &amp; communication<span aria-hidden="true">→</span></span></a>
       </div>
-      <div class="chart-stars" aria-hidden="true">
-        <svg class="chart-threads" viewBox="0 0 1000 1000" preserveAspectRatio="none">
-          <defs>
-            <path id="star-thread-upper" pathLength="1" vector-effect="non-scaling-stroke" d="M50 340 C85 338 105 272 150 270 S238 327 280 300 S339 188 380 190 S400 274 440 270 S534 195 590 250 S623 158 640 150"/>
-            <path id="star-thread-lower" pathLength="1" vector-effect="non-scaling-stroke" d="M100 740 C144 736 152 883 190 890 S265 780 310 780 S360 692 400 700 S445 883 480 880 S528 745 560 750 S596 569 610 480"/>
-          </defs>
-          <use class="chart-thread-line" href="#star-thread-upper"/>
-          <use class="course-glint ambient-motion" href="#star-thread-upper"/>
-          <g class="chart-thread-lower">
-            <use class="chart-thread-line" href="#star-thread-lower"/>
-            <use class="course-glint ambient-motion" href="#star-thread-lower"/>
-          </g>
-        </svg>
-        <span class="chart-star ambient-motion" style="--x:8%;--y:22%;--size:10px;--delay:-1s"></span>
-        <span class="chart-star ambient-motion" style="--x:21%;--y:12%;--size:7px;--delay:-5s"></span>
-        <span class="chart-star ambient-motion" style="--x:38%;--y:19%;--size:13px;--delay:-3s"></span>
-        <span class="chart-star ambient-motion" style="--x:51%;--y:8%;--size:7px;--delay:-7s"></span>
-        <span class="chart-star ambient-motion" style="--x:64%;--y:15%;--size:10px;--delay:-2s"></span>
-        <span class="chart-star ambient-motion" style="--x:88%;--y:18%;--size:8px;--delay:-6s"></span>
-        <span class="chart-star ambient-motion" style="--x:31%;--y:78%;--size:9px;--delay:-4s"></span>
-        <span class="chart-star ambient-motion" style="--x:48%;--y:88%;--size:12px;--delay:-6.5s"></span>
-        <span class="chart-star ambient-motion" style="--x:5%;--y:34%;--size:7px;--delay:-3.6s"></span>
-        <span class="chart-star ambient-motion" style="--x:15%;--y:27%;--size:11px;--delay:-6.8s"></span>
-        <span class="chart-star ambient-motion" style="--x:28%;--y:30%;--size:8px;--delay:-2.3s"></span>
-        <span class="chart-star ambient-motion" style="--x:44%;--y:27%;--size:9px;--delay:-5.8s"></span>
-        <span class="chart-star ambient-motion" style="--x:59%;--y:25%;--size:12px;--delay:-1.2s"></span>
-        <span class="chart-star ambient-motion" style="--x:61%;--y:48%;--size:8px;--delay:-4.7s"></span>
-        <span class="chart-star ambient-motion" style="--x:40%;--y:70%;--size:8px;--delay:-6.1s"></span>
-        <span class="chart-star ambient-motion" style="--x:56%;--y:75%;--size:11px;--delay:-3.9s"></span>
-        <span class="chart-star ambient-motion" style="--x:10%;--y:74%;--size:11px;--delay:-5.4s"></span>
-        <span class="chart-star ambient-motion" style="--x:19%;--y:89%;--size:8px;--delay:-1.6s"></span>
-      </div>
-      <svg class="chart-course" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true">
-        <defs><path id="home-chart-route" pathLength="1" d="M760 720 C820 720 830 675 865 650 C895 627 850 755 1100 745 S1435 720 1410 300 S1230 160 1150 112"/></defs>
-        <use class="course-shadow" href="#home-chart-route"/>
-        <use class="course-line" href="#home-chart-route"/>
-        <use class="course-glint ambient-motion" href="#home-chart-route"/>
-        <g class="course-point" data-point="classes" transform="translate(865 650)"><circle r="13"/><circle r="4"/><circle class="course-beacon ambient-motion" r="13"/></g>
-        <g class="course-point" data-point="practice" transform="translate(1410 300)"><circle r="13"/><circle r="4"/><circle class="course-beacon ambient-motion" r="13"/></g>
-        <g class="course-point" data-point="tools" transform="translate(1150 112)"><circle r="13"/><path d="M0 -18 4 -4 18 0 4 4 0 18 -4 4 -18 0 -4 -4Z"/><circle class="course-beacon ambient-motion" r="13"/></g>
-      </svg>
-      <nav class="hero-actions" aria-label="Main sections">
-        <a class="hero-btn hero-btn-primary" href="classes.html" data-course="classes">Classes</a>
-        <a class="hero-btn" href="practice.html" data-course="practice">Practice</a>
-        <a class="hero-btn" href="tools.html" data-course="tools">Tools</a>
-      </nav>
+    </section>
 
       <section class="showcase" id="showcase" aria-label="Interactive unit previews" tabindex="-1">
         <div class="field-stack">
@@ -111,14 +78,9 @@
         </div>
         <noscript><p class="no-script">Enable JavaScript to try the cards here, or follow the links to explore.</p></noscript>
       </section>
-      <a class="work-cue" href="#selected-work"><span>Selected work</span><span aria-hidden="true">↓</span></a>
-      <button class="motion-toggle" type="button" hidden>Pause animation</button>
-    </section>
-
     <section class="selected-work" id="selected-work" aria-labelledby="work-title">
       <div class="work-heading"><div><p class="section-eyebrow">Explore the deck</p><h2 id="work-title">Selected work</h2></div><span class="work-count">Three ways in <span aria-hidden="true">↗</span></span></div>
       <div class="work-grid">
-        <svg class="work-route" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 40 Q200 0 400 40 T800 40 T1200 40"/></svg>
         <a class="work-item" href="lessons/6si/unit-2/" data-course="classes">
           <div class="work-art art-inference"><img src="lessons/6si/unit-2/assets/camp-green-lake.webp" alt="" loading="lazy" width="640" height="420"><span class="art-note">Beneath the surface.</span><span class="preview-tag">6SI · Current unit</span></div>
           <div class="work-caption"><span class="work-number">01</span><div><h3>Holes</h3><p>Explore Louis Sachar’s novel through connected lessons, close reading and activities.</p><span class="work-open">Enter Camp Green Lake <span aria-hidden="true">↗</span></span></div></div>
