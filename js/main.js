@@ -4,17 +4,18 @@ const classes = ['6LVA', '6SI', '5SI', 'ESLC5', 'ESLC4'];
 const classUnits = {
   '6LVA': {
     theme: 'legends', title: 'Irish Legends', subtitle: 'Ireland, its stories, and the making of a hero.',
-    image: '/lessons/6lva/unit-2/assets/week-2.webp', previous: 'English foundations',
-    nextUnit: { title: 'Australia', href: '/lessons/6lva/unit-3/australia.html' }
+    image: '/lessons/6lva/unit-2/assets/week-2.webp', previous: 'English foundations', previousImage: '/assets/lesson-covers/6lva-week-1-lesson-1.jpeg',
+    nextUnit: { title: 'Australia', href: '/lessons/6lva/unit-3/australia.html', image: '/assets/lesson-covers/6lva-unit-3.webp' }
   },
   '6SI': {
     theme: 'holes', title: 'Holes', subtitle: 'Secrets, unlikely friendships, and the story beneath the surface.',
-    image: '/lessons/6si/unit-2/assets/camp-green-lake.webp', previous: 'In Search of Adventure',
-    nextUnit: { title: 'Identity', href: '/identity' }
+    image: '/lessons/6si/unit-2/assets/camp-green-lake.webp', previous: 'In Search of Adventure', previousImage: '/lessons/6si/unit-1/Unit1.png',
+    nextUnit: { title: 'Identity', href: '/identity', image: '/assets/lesson-covers/6si-unit-3.webp' }
   },
   '5SI': {
     theme: 'amc', title: 'A Monster Calls', subtitle: 'Three stories, one truth, and a monster at the window.',
-    image: '/lessons/5si/unit-2/assets/resources/0a6912665f9149b7.webp', previous: 'Short Stories'
+    image: '/lessons/5si/unit-2/assets/resources/0a6912665f9149b7.webp', previous: 'Short Stories', previousImage: '/assets/practice/the-story-teller.jpg',
+    nextUnit: { title: 'Ballads', href: '/ballads', image: '/assets/lesson-covers/5si-unit-3.webp' }
   },
   'ESLC5': {
     label: 'ESLC5', theme: 'esl', title: "Let's Talk",
@@ -43,11 +44,13 @@ panels.innerHTML = classes.map((className, index) => {
       <div class="hub-secondary">
         ${unit.nextUnit ? `
         <a class="hub-destination" href="${unit.nextUnit.href}">
+          <img class="hub-thumbnail" src="${unit.nextUnit.image}" alt="" loading="lazy">
           <p class="hub-eyebrow">Unit 3</p><h2>${unit.nextUnit.title}</h2>
           <span class="hub-action">Play the intro <span aria-hidden="true">→</span></span>
         </a>` : ''}
         ${ESL_CLASSES.includes(className) ? `
         <a class="hub-destination" href="${withEslClass(base + 'unit-1/', className)}">
+          <img class="hub-thumbnail" src="/lessons/esl-support/unit-1/assets/park.webp" alt="" loading="lazy">
           <p class="hub-eyebrow">Unit 1</p><h2>Speaking &amp; communication</h2><p>Personal introductions, questions, descriptions and opinions.</p>
           <span class="hub-action">Browse lessons <span aria-hidden="true">→</span></span>
         </a>
@@ -56,6 +59,7 @@ panels.innerHTML = classes.map((className, index) => {
           <span class="hub-action">Open activity <span aria-hidden="true">→</span></span>
         </a>` : `
         <a class="hub-destination" href="${base}unit-1/">
+          <img class="hub-thumbnail" src="${unit.previousImage}" alt="" loading="lazy">
           <p class="hub-eyebrow">Unit 1</p><h2>${unit.previous}</h2><p>Earlier lessons and student materials.</p>
           <span class="hub-action">Browse lessons <span aria-hidden="true">→</span></span>
         </a>

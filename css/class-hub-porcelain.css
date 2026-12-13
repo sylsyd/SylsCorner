@@ -77,3 +77,11 @@ body.porcelain-hub {
   .porcelain-hub .deck-wordmark br { display: none; }
   .porcelain-hub .deck-wordmark br::after { content: " "; }
 }
+.porcelain-hub .hub-thumbnail {
+  display: block;
+  width: 100%;
+  height: clamp(70px, 8vw, 112px);
+  object-fit: cover;
+  border-radius: 7px;
+  margin-bottom: .65rem;
+}
