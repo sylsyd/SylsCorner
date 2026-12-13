@@ -1,7 +1,7 @@
 // Keeps the game on the device so it also runs offline: the page is stored straight away, and every other file
 // the first time it is fetched (the game quietly fetches the rest of the chapters in the background).
 // Change VERSION whenever the game is updated so devices fetch the new files.
-const VERSION = 'henrylee-v50';
+const VERSION = 'henrylee-v62';
 const FILES = ["./", "index.html", "manifest.webmanifest"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('henrylee-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

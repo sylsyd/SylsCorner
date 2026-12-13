@@ -13,11 +13,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Henry Lee">
 <meta name="claude:search" content="The Ballad of Henry Lee: an educational papercraft platformer. A paper sailor runs and jumps around a moonlit Gothic harbour, riding boats and dodging a seagull, collecting messages in bottles that hold the lines of the ballad Sir Patrick Spens. Players then put the verses in order and answer inference questions.">
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#2b2622,#1a1714);--ink:#efe4cf}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.4 'Patrick Hand',Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;overflow-x:clip}
+@font-face{font-family:'Special Elite';src:url(assets/fonts/special-elite.woff2) format('woff2');font-display:swap}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 'Special Elite',Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -37,6 +38,10 @@ button:focus-visible{outline:3px solid #f2b24a;outline-offset:2px}
 /* papercraft button art: label baked into the image, text kept for screen readers */
 button.baked{background-color:transparent !important;background-position:center !important;background-size:100% 100% !important;background-repeat:no-repeat !important;color:transparent !important;text-shadow:none;box-shadow:none !important;border:0 !important;border-radius:0;padding:0 !important;font-size:0 !important;height:clamp(44px,5.6cqw,58px);min-height:44px;aspect-ratio:var(--ar);filter:drop-shadow(0 3px 4px #0007);transition:transform .12s}
 button.baked:hover{transform:translateY(-2px)}
+button.paperbtn{--bh:clamp(44px,5.6cqw,58px);height:var(--bh);min-height:44px;background:none !important;border-style:solid !important;border-color:transparent !important;border-width:0 calc(var(--bh)*.617) !important;border-image:url(assets/ui/blank_main.webp?v=1) 0 74 fill / 0 calc(var(--bh)*.617) stretch !important;border-radius:0 !important;box-shadow:none !important;padding:0 4px !important;color:#f3e6c8 !important;font:clamp(15px,1.95cqw,23px)/1 'IM Fell English',Georgia,serif !important;text-shadow:1px 2px 2px #280c10c8;white-space:nowrap;filter:drop-shadow(0 3px 4px #0007);transition:transform .12s}
+button.paperbtn.ghost{border-width:0 calc(var(--bh)*.54) !important;border-image:url(assets/ui/blank_alt.webp?v=1) 0 65 fill / 0 calc(var(--bh)*.54) stretch !important;color:#6b1f2a !important;text-shadow:1px 1px 1px #fffaebaa}
+button.paperbtn:hover{transform:translateY(-2px)} button.paperbtn:active{transform:translateY(1px)} button.paperbtn:disabled{opacity:.45;transform:none}
+button.paperbtn:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 button.baked:active{transform:translateY(1px)}
 button.baked:disabled{opacity:.45;transform:none}
 button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
@@ -48,7 +53,7 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 .nm:focus-visible{filter:drop-shadow(0 0 4px #f2b24a)}
 #bookov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020cc;padding:1.6%;z-index:7}
 #bookov.on{display:flex}
-.book .vn{font:clamp(11px,1.3cqw,14px) 'Patrick Hand',sans-serif;color:#7d6a4c;margin:6px 0 0}
+.book .vn{font:clamp(11px,1.3cqw,14px) 'Special Elite',sans-serif;color:#7d6a4c;margin:6px 0 0}
 .book .bl{margin:0;font:italic clamp(13px,1.75cqw,20px)/1.3 'IM Fell English',Georgia,serif;color:#2b2622}
 .book .bl.miss{color:#8a7558;letter-spacing:.2em;font-style:normal}
 .book .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 26px}
@@ -102,7 +107,9 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 #bossbar{background:none !important;border:solid transparent;border-width:10px 34px;border-image:url(assets/ui/strip_slate.webp?v=1) 40 90 fill / 1 / 0 stretch;border-radius:0 !important;padding:0 6px !important;filter:drop-shadow(0 4px 8px #0008)}
 #bossbar i{background:url(assets/harbour/ink.webp?v=4) center/contain no-repeat !important;box-shadow:none !important;width:46px !important;height:30px !important}
 #bossbar i.off{opacity:.22;filter:grayscale(1)}
-#cap{white-space:pre-line;position:absolute;z-index:3;left:50%;bottom:1.2%;transform:translateX(-50%);width:88%;text-align:center;color:#efe4cf;font:italic clamp(14px,2.2cqw,27px)/1.3 'IM Fell English',Georgia,serif;text-shadow:0 2px 6px #000;pointer-events:none}
+#cap{white-space:pre-line;position:absolute;z-index:3;left:50%;bottom:1.4%;transform:translateX(-50%);width:max-content;max-width:84%;box-sizing:border-box;text-align:center;color:#3a2a1e;font:italic clamp(14px,2.1cqw,26px)/1.3 'IM Fell English',Georgia,serif;pointer-events:none;border:solid transparent;border-width:clamp(10px,1.6cqw,18px) clamp(46px,7cqw,82px);border-image:url(assets/ui/strip_parch.webp?v=1) 40 92 fill / 1 / 0 stretch;padding:clamp(2px,.5cqw,6px) clamp(6px,1cqw,14px);filter:drop-shadow(0 4px 6px #000a);animation:capIn .5s ease-out}
+#cap:empty{display:none}
+@keyframes capIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%)}}
 #skip{position:absolute;z-index:4;top:10px;right:112px;min-height:44px;background:#0007;box-shadow:none;font-size:17px}
 #bossbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;background:#0008;color:#efe4cf;font:20px 'IM Fell English',Georgia,serif}
 #bossbar[hidden]{display:none}
@@ -114,7 +121,9 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 #hrt i.e{opacity:.22}
 #toast{position:absolute;z-index:3;top:14px;left:50%;transform:translate(-50%,-220%);opacity:0;max-width:min(80%,640px);padding:10px 22px;background:#efe4cf;color:#2b2622;border-radius:4px;box-shadow:0 6px 18px #0008;font:italic 22px/1.3 'IM Fell English',Georgia,serif;text-align:center;transition:transform .35s,opacity .35s;pointer-events:none}
 #toast.on{transform:translate(-50%,0);opacity:1}
-#toast small{display:block;font:15px 'Patrick Hand',sans-serif;color:#7d2a1d;font-style:normal}
+input[type=checkbox]{flex:0 0 auto}
+@media (pointer:coarse), (max-height:520px){#toast{font-size:clamp(11px,1.45cqw,15px) !important;border-width:6px 22px !important;padding:1px 6px !important;max-width:min(58%,420px) !important;top:6px !important;line-height:1.2 !important}#toast small{font-size:10px !important}}
+#toast small{display:block;font:15px 'Special Elite',sans-serif;color:#7d2a1d;font-style:normal}
 #ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020aa;padding:3%;z-index:2}
 #ov.on{display:flex}
 #setov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1020cc;padding:3%;z-index:6}
@@ -126,27 +135,27 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 .ttl{position:absolute;left:5%;top:8%;max-width:78%;text-shadow:0 3px 14px #000c}
 .ttl h1{margin:0;font:400 clamp(30px,6.6cqw,88px)/1 'IM Fell English',Georgia,serif}
 .ttl p{margin:.6em 0 0;font:italic clamp(13px,1.9cqw,24px)/1.3 'IM Fell English',Georgia,serif;color:#e6dac2}
-.start{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font:clamp(17px,2.4cqw,30px) 'Patrick Hand',sans-serif;padding:.35em 1.4em;min-height:44px;animation:pulse 1.8s ease-in-out infinite}
+.start{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font:clamp(17px,2.4cqw,30px) 'Special Elite',sans-serif;padding:.35em 1.4em;min-height:44px;animation:pulse 1.8s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 3px 0 #7d2a1d,0 0 0 8px #c8442f33}}
 .chp{position:absolute;inset:0 0 0 auto;width:min(52%,620px);padding:4% 4% 4% 7%;display:flex;flex-direction:column;justify-content:center;overflow:auto;cursor:default;background:linear-gradient(90deg,#0b102000,#0b1020d0 22%,#0b1020ee)}
-.chp small{font:clamp(14px,1.7cqw,22px) 'Patrick Hand',sans-serif;color:#f2b24a}
+.chp small{font:clamp(14px,1.7cqw,22px) 'Special Elite',sans-serif;color:#f2b24a}
 .chp h2{margin:.05em 0 .35em;font:400 clamp(28px,4.8cqw,62px)/1.02 'IM Fell English',Georgia,serif}
 .chp .ep{margin:0 0 .9em;padding-left:.8em;border-left:2px solid #c8442f;font:italic clamp(14px,1.8cqw,23px)/1.35 'IM Fell English',Georgia,serif;color:#e6dac2}
-.chp p{margin:0 0 .55em;font:clamp(13px,1.55cqw,20px)/1.35 'Patrick Hand',sans-serif;color:#d9cdb4}
+.chp p{margin:0 0 .55em;font:clamp(12px,1.42cqw,18px)/1.45 'Special Elite',sans-serif;color:#d9cdb4}
 .chp b{color:#efe4cf;font-weight:400}
 .chp button{align-self:flex-start;margin-top:.4em;font-size:clamp(16px,2cqw,26px)}
 @container (max-width:640px){.chp .ep,.chp .more{display:none}.chp{width:56%}}
 .chp .short{display:none}@container (max-width:640px){.chp .short{display:block}}
 .card{background:#efe4cf;color:#2b2622;border-radius:6px;box-shadow:0 14px 40px #000a;width:min(100%,720px);max-height:100%;overflow:auto;padding:22px 26px;outline:1px solid #c9b896;outline-offset:-8px}
 .card h2{margin:0 0 4px;font:400 34px/1.1 'IM Fell English',Georgia,serif;color:#5b1f2a}
-.card h3{margin:0 0 12px;font:400 19px 'Patrick Hand',sans-serif;color:#2f5e6e}
+.card h3{margin:0 0 12px;font:400 19px 'Special Elite',sans-serif;color:#2f5e6e}
 .card p{margin:0 0 12px;font-size:18px}
 .card .ln{font:italic 20px/1.3 'IM Fell English',Georgia,serif}
 .card button{margin-top:6px}
 .slots,.pool{display:grid;gap:8px;margin:10px 0}
 .slot,.pl{display:flex;gap:10px;align-items:center;min-height:46px;padding:6px 12px;border-radius:4px;text-align:left;cursor:pointer;font:italic 19px/1.25 'IM Fell English',Georgia,serif;box-shadow:none}
 .slot{background:#e2d5bb;color:#2b2622;border:1px dashed #9c8a68}
-.slot b{font:16px 'Patrick Hand';color:#7d6a4c;min-width:1.2em}
+.slot b{font:16px 'Special Elite';color:#7d6a4c;min-width:1.2em}
 .slot.ok{background:#cfe0cf;border:1px solid #4f8a5a}
 .slot.bad{background:#f0cfc8;border:1px solid #b5452f}
 .pl{background:#2f5e6e;color:#f5ecd8}
@@ -157,7 +166,9 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 .fb{padding:10px 12px;border-left:4px solid #2f5e6e;background:#e7dcc5;margin:8px 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #wrap:fullscreen,#wrap.full{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border:0;border-radius:0;background:#000;z-index:10}
-#wrap:fullscreen canvas,#wrap.full canvas{object-fit:contain}
+#wrap:fullscreen canvas,#wrap.full canvas{position:absolute;left:50%;top:50%;width:var(--cw,100%);height:var(--ch,100%);transform:translate(-50%,-50%)}
+#wrap:fullscreen,#wrap.full{overflow:hidden}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
 #bar{display:none}html,body{overflow:hidden;background:#000}
 .tch{display:none}
 @media (pointer:coarse){.tch{display:inline}.kb{display:none}}
@@ -165,6 +176,7 @@ button.baked:focus-visible{outline:3px solid #f2b24a;outline-offset:3px}
 </style>
 <div id="wrap" class="full">
   <canvas id="c" aria-label="Papercraft platformer game"></canvas>
+  <div id="fade"></div>
   <button id="gear" type="button" aria-label="Settings">⚙</button>
   <div id="hud" hidden><span id="hrt" aria-label="Lives"></span><img src="assets/harbour/bottle.webp?v=4" alt=""><span id="hudn">0 / 12</span></div>
   <div id="toast" aria-live="polite"></div>
@@ -205,6 +217,15 @@ body.drag #wrap{outline:4px dashed #f2b24a;outline-offset:6px}
 {
 const W = 960, H = 540, STEP = 1/60;
 const cv = document.getElementById('c'), mainCtx = cv.getContext('2d'); let ctx = mainCtx;
+function fillScreen(){   // cover the screen (no bars), but never trim more than about a tenth off any side
+  const w = innerWidth, h = innerHeight, c = Math.min(w/960, h/540), k = Math.min(Math.max(w/960, h/540), c*1.2);
+  cv.style.setProperty('--cw', 960*k + 'px'); cv.style.setProperty('--ch', 540*k + 'px');
+}
+fillScreen(); addEventListener('resize', fillScreen); document.addEventListener('fullscreenchange', fillScreen);
+const fadeEl = document.getElementById('fade');
+function fadeTo(op, ms = 700, delay = 0){ fadeEl.style.transition = `opacity ${ms}ms ease-in-out ${delay}ms`; fadeEl.style.opacity = op; }
+function fadeIn(ms = 700){ fadeEl.style.transition = 'none'; fadeEl.style.opacity = 1; void fadeEl.offsetWidth; fadeTo(0, ms, 120); }
+function fadeClear(){ fadeEl.style.transition = 'none'; fadeEl.style.opacity = 0; }
 let dpr = Math.min(2, devicePixelRatio || 1), lowFx = false;
 cv.width = W*dpr; cv.height = H*dpr; ctx.scale(dpr, dpr);
 function setResolution(d){ dpr = d; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); WSTRIP.clear(); }
@@ -217,7 +238,7 @@ const blank = () => ({fr:{}, frames:{idle:[],run:[],jump:[],fall:[],crouch:[]}, 
 let A = blank(), charMode = 'puppet';
 const SCENERY = ['bg_sky','bg_far','bg_mid','ground','platform'];
 const THEMES = {   // on-screen height per state: each frame is normalised to it
-  harbour:   {files: ['idle_1','idle_2','idle_3','idle_4','run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','jump_0','jump','jump_2','fall','fall_2','land','crouch_2','crouch_3','swim_1','swim_2','swim_3','swing_1','swing_2', ...SCENERY, 'waves_back','waves_front','boat','crate','gull_1','gull_2','gull_3','bottle','crouch','bell','bellpost','heart','sand','sky3','sea3','deck','spar','sky4','quay4','uw4','seabed','jelly_1','jelly_2','kraken_open','kraken_closed','tentacle','ink','harpoon','note','henry_beach','mast_top','mast_mid','timber','rope','halo','hold/barrel','river/water','river/dawn','river/bank','river/cabin','river/hull','river/railing','river/wheel','river/funnel','river/monkey_1','river/monkey_2','river/mango','river/bosun_1','river/bosun_2','pagoda/sky','pagoda/far','pagoda/mid','pagoda/ground','pagoda/ledge','pagoda/tiger_walk_1','pagoda/tiger_walk_2','pagoda/tiger_crouch','pagoda/tiger_leap','pagoda/tiger_flat','creek/sky','creek/far','creek/mid','creek/ground','creek/plat','creek/log','creek/mud','creek/elephant_1','creek/elephant_2','london/sky','london/far','london/mid','london/ground','london/plat','london/rain','london/bus','london/awning','london/sweep_1','london/sweep_2','london/soot','london/bobby_1','london/bobby_2','nassau/sky','nassau/far','nassau/mid','nassau/ground','nassau/plank','nassau/awning','nassau/barrel','nassau/ring','nassau/post','nassau/sky2','nassau/mid2','nassau/wharf','nassau/yard','nassau/rigging','nassau/mast','nassau/rope_mid','nassau/crab_1','nassau/crab_2','nassau/fish','nassau/splash','nassau/sky3','nassau/deck','nassau/crate','nassau/trunk','nassau/constable_1','nassau/constable_2','nassau/mate_1','nassau/mate_2','nassau/sky4n','nassau/mid4','nassau/pot','nassau/pig_1','nassau/pig_2','nassau/cook_1','nassau/cook_2','nassau/bluehole','nassau/lusca_open','nassau/lusca_closed','nassau/lusca_tent','nassau/lusca_dash','nassau/vortex','climb_1','climb_2','climb_3','mantle_1','mantle_2','throw_1','throw_2','front_idle','back_idle','front_hop_1','front_hop_2','back_hop_1','back_hop_2'], h: {idle:134, run:122, jump:146, fall:132, crouch:86}},
+  harbour:   {files: ['fx_beam','fx_burst','fx_puff','fx_scrap_1','fx_scrap_2','fx_scrap_3','fx_scrap_4','fx_scrap_5','fx_scrap_6','idle_1','idle_2','idle_3','idle_4','run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','jump_0','jump','jump_2','fall','fall_2','land','crouch_2','crouch_3','swim_1','swim_2','swim_3','swing_1','swing_2', ...SCENERY, 'waves_back','waves_front','boat','crate','gull_1','gull_2','gull_3','bottle','crouch','bell','bellpost','heart','sand','sky3','sea3','deck','spar','sky4','quay4','uw4','seabed','jelly_1','jelly_2','kraken_open','kraken_closed','tentacle','ink','harpoon','note','henry_beach','mast_top','mast_mid','timber','rope','halo','hold/barrel','river/water','river/dawn','river/bank','river/cabin','river/hull','river/railing','river/wheel','river/funnel','river/monkey_1','river/monkey_2','river/mango','river/bosun_1','river/bosun_2','pagoda/sky','pagoda/far','pagoda/mid','pagoda/ground','pagoda/ledge','pagoda/tiger_walk_1','pagoda/tiger_walk_2','pagoda/tiger_crouch','pagoda/tiger_leap','pagoda/tiger_flat','creek/sky','creek/far','creek/mid','creek/ground','creek/plat','creek/log','creek/mud','creek/elephant_1','creek/elephant_2','london/sky','london/far','london/mid','london/ground','london/plat','london/rain','london/bus','london/awning','london/sweep_1','london/sweep_2','london/soot','london/bobby_1','london/bobby_2','nassau/sky','nassau/far','nassau/mid','nassau/ground','nassau/plank','nassau/awning','nassau/barrel','nassau/ring','nassau/post','nassau/sky2','nassau/mid2','nassau/wharf','nassau/yard','nassau/rigging','nassau/mast','nassau/rope_mid','nassau/crab_1','nassau/crab_2','nassau/fish','nassau/splash','nassau/sky3','nassau/deck','nassau/crate','nassau/trunk','nassau/constable_1','nassau/constable_2','nassau/mate_1','nassau/mate_2','nassau/sky4n','nassau/mid4','nassau/pot','nassau/pig_1','nassau/pig_2','nassau/cook_1','nassau/cook_2','nassau/bluehole','nassau/lusca_open','nassau/lusca_closed','nassau/lusca_tent','nassau/lusca_dash','nassau/vortex','climb_1','climb_2','climb_3','mantle_1','mantle_2','throw_1','throw_2','front_idle','back_idle','front_hop_1','front_hop_2','back_hop_1','back_hop_2'], h: {idle:134, run:122, jump:146, fall:132, crouch:86}},
 };
 let STATE_H = THEMES.harbour.h;
 
@@ -279,13 +300,24 @@ function loadImg(src){ return new Promise(res => { const i = new Image(); i.onlo
 /* Assets load in groups: the core set (Henry, Chapter One, the menus) before the title, then each chapter's own art
    when that chapter is chosen. Images are decoded off the main thread (createImageBitmap), so nothing stalls the
    first time it is drawn, and art from chapters not being played is let go to keep memory low on school laptops. */
-const ENG3D_FILES = {hold: 'assets/hold3d.js?v=8', kraken: 'assets/kraken3d.js?v=6'};
+const ENG3D_FILES = {hold: 'assets/hold3d.js?v=15', kraken: 'assets/kraken3d.js?v=13'};
+const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Continue · The Lusca": ["continue-the-lusca", 5.183], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "On to Chapter Two": ["on-to-chapter-two", 4.875], "Chapter Two": ["chapter-two", 3.85], "Chapter One": ["chapter-one", 3.6], "Copied": ["copied", 2.733], "Unlock": ["unlock", 2.958], "Stage select": ["stage-select", 3.608], "Teacher mode": ["teacher-mode", 3.75], "Leave teacher mode": ["leave-teacher-mode", 4.642], "Chapter Three": ["chapter-three", 4.125], "On to Chapter Three": ["on-to-chapter-three", 5.15], "Into the hold": ["into-the-hold", 3.858], "Drop the net": ["drop-the-net", 3.817], "Back to the hold": ["back-to-the-hold", 4.367]};
+const UI_KEEP = [];
+const ANCHOR = {};   // per frame: where the torso sits across the picture (0..1), so frames line up instead of sliding
+function measureAnchors(){
+  const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
+  for(const n in A.fr){ const f = A.fr[n]; if(!f || !f.width || n.startsWith('sw')) continue;
+    const w = c.width = Math.min(120, f.width), h = c.height = Math.round(f.height*w/f.width); g.clearRect(0, 0, w, h); g.drawImage(f, 0, 0, w, h);
+    const y0 = Math.round(h*.25), y1 = Math.round(h*.45), d = g.getImageData(0, y0, w, y1 - y0).data, xs = [];
+    for(let i = 3; i < d.length; i += 4) if(d[i] > 128) xs.push(((i - 3)/4) % w);
+    if(xs.length > 20){ xs.sort((a, b) => a - b); ANCHOR[n] = xs[xs.length >> 1]/w; } }
+}   // decoded button pictures, kept so the browser does not drop them
 const NASSAU_SHARED = ['plank', 'deck', 'wharf', 'fish', 'splash', 'ring', 'rope_mid', 'barrel', 'crab_1', 'crab_2'];   // Chapter Two art that Chapter Three borrows
 const groupOf = n => !n.includes('/') ? 'core' : n.startsWith('nassau/') ? (NASSAU_SHARED.includes(n.slice(7)) ? 'nshared' : 'nassau') : /^(river|pagoda|creek|london|hold)\//.test(n) ? 'ch3' : 'core';
 const CH_GROUPS = [['core'], ['core', 'nshared', 'nassau'], ['core', 'nshared', 'ch3']];
 const GSTATE = {};
 let THEME = 'harbour';
-const assetURL = n => `assets/${n.includes('/') ? n : THEME + '/' + n}.webp${location.protocol === 'file:' ? '' : '?v=5'}`;
+const assetURL = n => `assets/${n.includes('/') ? n : THEME + '/' + n}.webp${location.protocol === 'file:' ? '' : '?v=12'}`;
 async function loadBitmap(src, id){
   if(self.createImageBitmap && location.protocol !== 'file:') try{ const r = await fetch(src); if(r.ok){ const bm = await createImageBitmap(await r.blob()); bm.__id = id; return bm; } }catch(_){}
   const i = await loadImg(src); if(i){ try{ await i.decode(); }catch(_){} i.__id = id; } return i;
@@ -324,10 +356,12 @@ function prefetchRest(){   // quietly download (not decode) the other chapters, 
 function loadTheme(t){
   THEME = t; const th = THEMES[t]; STATE_H = th.h; A = blank(); report(); for(const g in GSTATE) delete GSTATE[g];
   document.querySelectorAll('#tm button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  loadGroup('core').then(() => {
+  const uiArt = Object.values(UI).map(u => `assets/ui/${u[0]}.webp?v=1`).concat(['blank_main', 'blank_alt', 'strip_parch'].map(n => `assets/ui/${n}.webp?v=1`));
+  const uiLoads = uiArt.map(src => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => { (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(res); }; i.src = src; UI_KEEP.push(i); }));
+  Promise.all([loadGroup('core'), ...uiLoads]).then(() => {
     for(const k in A.frames) A.frames[k] = A.frames[k].filter(Boolean);
     setMode(A.frames.idle.length ? 'frames' : 'puppet');
-    report(); ready = true; applyGfx();
+    report(); ready = true; applyGfx(); measureAnchors();
     let seen = false; try{ seen = localStorage.getItem('hl_prologue') === '1'; }catch(_){}
     seen ? showTitle() : startCine();
     setTimeout(prefetchRest, 2500);
@@ -951,7 +985,7 @@ const PARTS3 = [
     {k:'log', w:150, h:16, x0:16340, y0:462, ph:0}, {k:'log', w:150, h:16, x0:16600, y0:462, ph:1.5}, {k:'log', w:150, h:16, x0:16860, y0:462, ph:.9}
   ],
   hearts: [{x:3495, y:380, v:1}, {x:7875, y:380, v:1}, {x:10720, y:280, v:1}, {x:16675, y:380, v:1}, {x:20720, y:280, v:1}],
-  cooks: [2300, 6000, 10200, 18800, 21500],
+  cooks: [2300, 6000, 10200, 18800, 20250],
   tigers: [{x0:12800, x1:13700}],
   barrels: [{x0:7250, x1:5500, gy:470, per:3.2}, {x0:16050, x1:14100, gy:470, per:3}, {x0:21300, x1:19100, gy:470, per:2.8}],
   verses: [CH3TEXT[2].lines],
@@ -999,7 +1033,7 @@ const CHS = [
 ];
 let chap = 0;
 function setChapter(c){ kill3D(); boss = null; bossBar.hidden = true; chap = c; releaseOthers(c); loadChapter(c); sfx.setTune(c === 2 ? 'mandalay' : c === 1 ? 'johnb' : 'spens'); PARTS = CHS[c].parts; CHAPTER = CHS[c].name + ' · ' + CHS[c].song; loadProg(); loadPart(0); }
-let partI = 0, PART, plats, movers, hearts, VERSES, LINES, bottles, QUIZ, GOAL, jellies = [], strokeT = 0, awns = [], nets = [], crabs = [], fishes = [], cops = [], mates = [], pigs = [], cooks = [], pots = [], tigers = [], tigerTold = 0, roll = 0, swRings = [], barrelSp = [], barrels = [];
+let partI = 0, PART, plats, movers, hearts, VERSES, LINES, bottles, QUIZ, GOAL, jellies = [], strokeT = 0, awns = [], nets = [], crabs = [], fishes = [], cops = [], mates = [], pigs = [], cooks = [], pots = [], tigers = [], tigerTold = 0, copTold = 0, roll = 0, swRings = [], barrelSp = [], barrels = [];
 const CH = () => PART.cookH || 146;
 const PIG = {w: 96, h: 66}, COOK = {h: 146, w: 60}, COP = {h: 142, beam: 330}, MATE = {h: 152, w: 70}, CRATE = {w: 112}, CRAB = {w: 62, h: 40}, AWN = {w: 230, top: 64}, BARREL_R = 30, SWING_L = 150;
 let MAXH = 6;   // hearts counted in halves: 3 hearts, or 5 in easy mode
@@ -1017,11 +1051,11 @@ function loadPart(i){ DUST.length = 0; JU.sh = JU.stop = JU.sq = JU.sqv = 0;
   jellies = (PART.jellies || []).map(j => ({...j, cy: j.y}));
   cops = (PART.cops || []).map((c, i) => ({...c, x: c.x0 + (c.x1 - c.x0)*.5, dir: i % 2 ? 1 : -1, pause: 0, turnT: 3 + i})); mates = (PART.mates || []).map(m => ({...m, x: m.x0 + 200, dir: 1, mode: 'walk', t: 0}));
   pigs = (PART.pigs || []).map((g, i) => ({...g, x: g.x0 + (g.x1 - g.x0)*(i % 2 ? .7 : .3), dir: i % 2 ? -1 : 1, pause: 0, dizzy: 0})); cooks = (PART.cooks || []).map((x, i) => ({x, t: 1 + i*.4, threw: 0, dizzy: 0, face: -1})); pots = [];
-  tigers = (PART.tigers || []).map((t, i) => ({...t, x: t.x0 + (t.x1 - t.x0)*.5, dir: i % 2 ? 1 : -1, mode: 'walk', t: 0, u: 0, y: 0, lx0: 0, lx1: 0, cool: 0})); tigerTold = 0;
+  tigers = (PART.tigers || []).map((t, i) => ({...t, x: t.x0 + (t.x1 - t.x0)*.5, dir: i % 2 ? 1 : -1, mode: 'walk', t: 0, u: 0, y: 0, lx0: 0, lx1: 0, cool: 0})); tigerTold = 0; copTold = 0;
   nets = PART.nets || []; fishes = (PART.fish || []).map(f => ({...f, t: f.ph, dir: 1})); crabs = (PART.crabs || []).map(c => ({...c, x: c.x0 + Math.random()*(c.x1 - c.x0), dir: Math.random() < .5 ? -1 : 1, dead: 0}));
   awns = (PART.awnings || []).map(a => ({...a, sq: 0})); swRings = PART.rings || []; barrelSp = (PART.barrels || []).map(b => ({...b, t: 0})); barrels = [];
 }
-let compassOn = false, intro = {t: 0}, state = 'title', warnT = 0, toastT = 0, life = MAXH, ringT = 0, gust = false, flash = 0;
+let outro = null, compassOn = false, intro = {t: 0}, state = 'title', warnT = 0, toastT = 0, life = MAXH, ringT = 0, gust = false, flash = 0;
 loadPart(0);
 const clouds = Array.from({length:14},(_,i)=>({x:i*380+hr(i)*120, y:60+hr(i+9)*90, r:30+hr(i+3)*16, s:i*13}));
 const tufts = Array.from({length:40},(_,i)=>({x:i*95+hr(i*3)*60, s:i*17}));
@@ -1071,12 +1105,24 @@ function dust(x, y, n, spread, up){
     DUST.push({x: x + a*spread*.5, y: y - Math.random()*4, vx: a*spread*3 + (Math.random() - .5)*40, vy: -(up || 120)*(.4 + Math.random()*.8), r: 2.5 + Math.random()*3.5, rot: Math.random()*6, vr: (Math.random() - .5)*14, life: 0, max: .45 + Math.random()*.4, c: DUSTC[i % 4]}); }
 }
 const wob = q => q && q.tr > 0 ? Math.sin((1 - q.tr)*34)*q.tr*q.tr*3.5 + q.tr*q.tr*1.5 : 0;   // a quick dip and a few small judders
-function juiceStep(dt){
+function juiceStep(dt){ fxStep(dt);
   JU.sh = Math.max(0, JU.sh - dt*2.6);
   JU.sqv += (-JU.sq*520 - JU.sqv*18)*dt; JU.sq += JU.sqv*dt;
   for(const d of DUST){ d.life += dt; d.vy += 520*dt; d.vx *= 1 - 3*dt; d.x += d.vx*dt; d.y += d.vy*dt; d.rot += d.vr*dt; }
   for(let i = DUST.length - 1; i >= 0; i--) if(DUST[i].life > DUST[i].max) DUST.splice(i, 1);
 }
+const FXP = [];
+function fxBurst(x, y, big = 1){   // a hit: a torn-paper star, scraps flung out, a little puff
+  FXP.push({k: 'burst', x, y, t: 0, life: .3, s: .5*big, r: Math.random()*6});
+  FXP.push({k: 'puff', x, y: y + 4, t: 0, life: .45, s: .45*big, r: 0});
+  for(let i = 0; i < 5 + 3*big; i++){ const a = -Math.PI*Math.random(), v = (220 + Math.random()*260)*big;
+    FXP.push({k: 'scrap', n: 1 + (i % 6), x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 120, rot: Math.random()*6, vr: (Math.random() - .5)*14, t: 0, life: .7 + Math.random()*.4, s: .35 + Math.random()*.25}); }
+}
+function fxStep(dt){ for(let i = FXP.length - 1; i >= 0; i--){ const f = FXP[i]; f.t += dt; if(f.k === 'scrap'){ f.vy += 900*dt; f.x += f.vx*dt; f.y += f.vy*dt; f.rot += f.vr*dt; f.vx *= 1 - 1.5*dt; } if(f.t >= f.life) FXP.splice(i, 1); } }
+function drawFxp(){ for(const f of FXP){ const u = f.t/f.life;
+  const im = f.k === 'scrap' ? A['fx_scrap_' + f.n] : A['fx_' + f.k]; if(!im) continue;
+  const sc = f.k === 'burst' ? f.s*(.6 + u*.8) : f.k === 'puff' ? f.s*(.7 + u*.6) : f.s, w = im.width*sc, h = im.height*sc;
+  ctx.save(); ctx.globalAlpha = f.k === 'scrap' ? Math.min(1, (1 - u)*2.5) : 1 - u*u; ctx.translate(f.x, f.y); ctx.rotate(f.k === 'puff' ? 0 : f.k === 'burst' ? f.r + u*.4 : f.rot); ctx.drawImage(im, -w/2, f.k === 'puff' ? -h : -h/2, w, h); ctx.restore(); } }
 function drawDust(){
   for(const d of DUST){ const k = 1 - d.life/d.max; ctx.save(); ctx.globalAlpha = Math.min(1, k*1.6); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.fillStyle = d.c;
     ctx.beginPath(); ctx.moveTo(-d.r, -d.r*.5); ctx.lineTo(d.r*.8, -d.r*.7); ctx.lineTo(d.r, d.r*.5); ctx.lineTo(-d.r*.6, d.r*.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(60,40,25,.45)'; ctx.lineWidth = .8; ctx.stroke(); ctx.restore(); }
@@ -1084,6 +1130,7 @@ function drawDust(){
 function respawn(){ Object.assign(P, {x:P.check.x, y:P.check.y - 4, vx:0, vy:0, on:null, hurt:1.4}); }
 function hurt(n, knock){
   sfx.play('hurt'); hitStop(.09); kick(.6); rumble(.8, .5, 220);
+  fxBurst(P.x + P.w/2, P.y + P.h*.45, .7);
   if(!cheats.inf) life = Math.max(0, life - n); drawHearts();
   if(!life){ state = 'over'; setTimeout(gameOver, 600); return; }
   if(knock){ P.hurt = 1.4; P.vy = -420; P.vx = -P.face*260; } else respawn();
@@ -1096,7 +1143,7 @@ function introZoom(t){   // hold close, then ease out to the full view
 const oneWay = p => !p.g && !p.low && !p.hang;
 // climbing the rigging: up and down with jump and down, a little sideways; off the side means letting go
 function climbStep(dt, dir){
-  const n = P.cl, vy = keys.j ? -200 : keys.d ? 200 : 0;
+  const n = P.cl, vy = keys.j ? -300 : keys.d ? 280 : 0;
   P.x += dir*120*dt; P.y += vy*dt; P.clPh = (P.clPh || 0) + Math.abs(vy)*dt/22 + Math.abs(dir)*dt*4;
   if(dir) P.face = dir;
   const cx = P.x + P.w/2;
@@ -1127,7 +1174,7 @@ function swingStep(dt, dir){
     const v = SWING_L*s.om, drop = keys.d && !(P.bufS > 0);
     P.vx = Math.max(-520, Math.min(520, v*Math.cos(s.th)));
     P.vy = drop ? 0 : Math.min(-250, -v*Math.sin(s.th) - 420);
-    P.sw = null; P.buf = 0; P.regrab = .35; P.airT = .2; P.boing = true; sfx.play('jump');
+    P.sw = null; P.buf = 0; P.regrab = .35; P.airT = .2; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); sfx.play('jump');
   }
 }
 // is Henry inside this constable's lantern beam (and not crouched behind a crate)?
@@ -1173,7 +1220,7 @@ function update(dt){
   const gust0 = gust; gust = PART.storm && state === 'play' && (time % 7) > 4.2 && (time % 7) < 6.4; if(gust && !gust0) sfx.play('wind');
   if(PART.storm){ flash = Math.max(0, flash - dt*5); if(Math.random() < dt/5){ flash = 1; sfx.play('thunder'); } }
   let wasG = P.g, vyIn = 0;
-  if(P.mt){ P.mt.t += dt; const u = Math.min(1, P.mt.t/.42), e = u*u*(3 - 2*u); P.y = P.mt.y0 + (P.mt.top - P.h - P.mt.y0)*e; P.g = false;
+  if(P.mt){ P.mt.t += dt; const u = Math.min(1, P.mt.t/.28), e = u*u*(3 - 2*u); P.y = P.mt.y0 + (P.mt.top - P.h - P.mt.y0)*e; P.g = false;
     if(u >= 1){ P.y = P.mt.top - P.h; P.mt = null; P.g = true; P.regrab = .3; } }
   else if(P.sw) swingStep(dt, dir); else if(P.cl) climbStep(dt, dir); else {
   roll = PART.squall ? Math.sin(time*.8)*.055 + Math.sin(time*1.9 + 1)*.015 : 0;
@@ -1209,8 +1256,12 @@ function update(dt){
     if(m.k === 'boat'){ m.x = m.ax + (m.bx - m.ax)*u; m.y = m.y0 + Math.sin(time*1.7 + 1)*4; }
     else if(m.k === 'float'){ m.x = m.x0; m.y = m.y0 + Math.sin(time*1.6 + m.ph)*10; }
     else if(m.k === 'bus'){
-      if(m.gone > 0){ m.gone -= dt; m.y = 900; if(m.gone <= 0){ m.x = m.bx; m.y = m.y0; } }
-      else { m.x -= m.spd*(settings.easy ? .8 : 1)*dt; m.y = m.y0 + Math.abs(Math.sin(time*5))*-2; if(m.x < m.ax){ m.gone = 2; m.y = 900; } } }
+      if(m.gone > 0){ m.gone -= dt; m.y = 900; if(m.gone <= 0){ if(m.bx > S.cam + W + 160 || m.bx + m.w < S.cam - 160){ m.x = m.bx; m.y = m.y0; } else m.gone = .5; } }   // comes back only where nobody sees it appear
+      else { const aboard = P.on === m;
+        if(m.x <= m.ax && aboard){ m.x = m.ax; m.wait = (m.wait || 0) + dt; if(m.wait > 1.2 && !m.told){ m.told = 1; toast('End of the line', 'Hop off: the omnibus turns round here'); } }   // pulls up and waits for its passenger
+        else { m.wait = 0; m.x -= m.spd*(settings.easy ? .8 : 1)*dt; }
+        m.y = m.y0 + Math.abs(Math.sin(time*5))*-2;
+        if(m.x < m.ax && !aboard && m.x + m.w + 420 < S.cam){ m.gone = 2; m.y = 900; } } }
     else if(m.k === 'log'){   // a floating teak log: sinks slowly while Henry stands on it, goes under, then bobs back up
       m.x = m.x0; const on = P.on === m;
       if(m.gone > 0){ m.gone -= dt; m.y = 900; if(m.gone <= 0){ m.sink = .6; m.y = m.y0 + 24; } }
@@ -1243,7 +1294,7 @@ function update(dt){
   // market awnings: land on one and it throws you high
   if(P.vy >= 0) for(const a of awns){
     const top = a.gy - AWN.top;
-    if(P.x + P.w > a.x + 24 && P.x < a.x + AWN.w - 24 && feet0 <= top + 4 && P.y + P.h >= top){ P.y = top - P.h; P.vy = keys.j ? -1300 : -1120; P.boing = true; P.g = false; P.on = null; a.sq = 1; sfx.play('bounce'); }
+    if(P.x + P.w > a.x + 24 && P.x < a.x + AWN.w - 24 && feet0 <= top + 4 && P.y + P.h >= top){ P.y = top - P.h; P.vy = keys.j ? -1300 : -1120; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); P.g = false; P.on = null; a.sq = 1; sfx.play('bounce'); }
   }
   // iron rings: touch one in the air and Henry grabs it
   P.regrab = Math.max(0, (P.regrab || 0) - dt);
@@ -1259,7 +1310,7 @@ function update(dt){
   // rum barrels roll down the street towards you
   for(const sp of barrelSp){
     sp.t -= dt;
-    if(sp.t <= 0 && Math.abs((P.x + W*.3) - sp.x0) < 1300 && state === 'play'){ sp.t = sp.per; barrels.push({x: sp.x0, y: sp.gy - BARREL_R, x1: sp.x1, rot: 0, vx: settings.easy ? -170 : -230}); }
+    if(sp.t <= 0 && Math.abs((P.x + W*.3) - sp.x0) < 1300 && state === 'play' && (PART.elephants || sp.x0 > S.cam + W + BARREL_R*2)){ sp.t = sp.per; barrels.push({x: sp.x0, y: sp.gy - BARREL_R, x1: sp.x1, rot: 0, vx: settings.easy ? -170 : -230}); }
   }
   for(const b of barrels){
     b.x += b.vx*dt; b.rot += b.vx/BARREL_R*dt;
@@ -1284,6 +1335,7 @@ function update(dt){
       c.x += c.dir*(settings.easy ? 42 : 55)*dt; c.turnT -= dt;
       if((c.dir > 0 && c.x >= c.x1) || (c.dir < 0 && c.x <= c.x0) || c.turnT <= 0){ c.pause = .8; c.flip = true; c.turnT = 3.5 + Math.random()*3; }
     }
+    if(state === 'play' && !copTold && Math.abs(c.x - (P.x + P.w/2)) < 520){ copTold = 1; toast(PART.copImg ? 'A bobby with a lantern' : 'A constable with a lantern', 'Keep out of his light, or he sends you back'); }
     if(state === 'play' && !P.hurt && !P.sw && copSees(c)){
       toast('Caught in the lantern light!', 'The constable sends you back'); sfx.play('wrong'); respawn(); P.cl = null; P.mt = null;
     }
@@ -1302,7 +1354,7 @@ function update(dt){
     } else if(m.mode === 'dizzy' && m.t <= 0){ m.mode = 'walk'; if(Math.random() < .5) m.dir *= -1; }
     const top = 470 - MATE.h;
     if(state === 'play' && !P.sw && !P.cl && !P.mt && P.x < m.x + MATE.w/2 && P.x + P.w > m.x - MATE.w/2 && P.y + P.h > top + 6){
-      if(P.vy > 120 && P.y + P.h - top < 30){ m.mode = 'dizzy'; m.t = 2.6; P.vy = keys.j ? -950 : -760; P.boing = true; P.g = false; sfx.play('bounce'); }
+      if(P.vy > 120 && P.y + P.h - top < 30){ m.mode = 'dizzy'; m.t = 2.6; P.vy = keys.j ? -950 : -760; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); P.g = false; sfx.play('bounce'); }
       else if(m.mode !== 'dizzy' && !P.hurt) hurt(1, true);
     }
   }
@@ -1325,7 +1377,7 @@ function update(dt){
     else if(g.mode === 'flat' && g.t <= 0){ g.mode = 'walk'; g.cool = 2.5; }
     const bw = g.mode === 'leap' ? 150 : 140, bh = g.mode === 'flat' ? 30 : g.mode === 'crouch' ? 58 : 76, bot = 470 + g.y, top = bot - bh;
     if(state === 'play' && g.mode !== 'flat' && !P.sw && !P.cl && !P.mt && P.x < g.x + bw/2 && P.x + P.w > g.x - bw/2 && feet > top + 6 && P.y < bot){
-      if(g.mode !== 'leap' && P.vy > 60 && feet - top < 44){ g.mode = 'flat'; g.t = settings.easy ? 6 : 5; P.vy = keys.j ? -950 : -760; P.boing = true; P.g = false; sfx.play('bounce');
+      if(g.mode !== 'leap' && P.vy > 60 && feet - top < 44){ g.mode = 'flat'; g.t = settings.easy ? 6 : 5; P.vy = keys.j ? -950 : -760; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); P.g = false; sfx.play('bounce');
         if(tigerTold < 2){ tigerTold = 2; toast('Just a paper tiger!', 'Something that looks fierce but is really harmless is called “a paper tiger”'); } }
       else if(g.mode !== 'land' && !P.hurt){ hurt(1, true); g.cool = 2; if(g.mode === 'walk') g.dir = -g.dir; }
     }
@@ -1338,7 +1390,7 @@ function update(dt){
     if((g.dir > 0 && g.x >= g.x1) || (g.dir < 0 && g.x <= g.x0)) g.pause = .5;
     const top = 470 - PIG.h;
     if(state === 'play' && !P.sw && !P.cl && !P.mt && P.x < g.x + PIG.w/2 - 8 && P.x + P.w > g.x - PIG.w/2 + 8 && P.y + P.h > top + 4){
-      if(P.vy > 120 && P.y + P.h - top < 26){ g.dizzy = 1.8; P.vy = keys.j ? -900 : -720; P.boing = true; P.g = false; sfx.play('bounce'); }
+      if(P.vy > 120 && P.y + P.h - top < 26){ g.dizzy = 1.8; P.vy = keys.j ? -900 : -720; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); P.g = false; sfx.play('bounce'); }
       else if(!P.hurt) hurt(1, true);
     }
   }
@@ -1354,7 +1406,7 @@ function update(dt){
     }
     const top = 470 - CH();
     if(state === 'play' && !P.sw && !P.cl && P.vy > 120 && P.x < c.x + COOK.w/2 && P.x + P.w > c.x - COOK.w/2 && P.y + P.h > top && P.y + P.h - top < 30){
-      c.dizzy = 3; c.t = 1.5; P.vy = keys.j ? -900 : -720; P.boing = true; P.g = false; sfx.play('bounce');
+      c.dizzy = 3; c.t = 1.5; P.vy = keys.j ? -900 : -720; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); P.g = false; sfx.play('bounce');
     }
   }
   for(const o of pots){
@@ -1370,7 +1422,7 @@ function update(dt){
     c.x += c.dir*(settings.easy ? 55 : 80)*dt; if(c.x > c.x1){ c.x = c.x1; c.dir = -1; } if(c.x < c.x0){ c.x = c.x0; c.dir = 1; }
     const top = c.gy - CRAB.h;
     if(state === 'play' && !P.sw && !P.cl && !P.mt && P.x < c.x + CRAB.w/2 - 6 && P.x + P.w > c.x - CRAB.w/2 + 6 && P.y + P.h > top + 4 && P.y < c.gy){
-      if(P.vy > 120 && P.y + P.h - top < 26){ c.dead = 5; P.vy = keys.j ? -900 : -700; P.boing = true; P.g = false; sfx.play('bounce'); hitStop(.07); kick(.25); rumble(.5, .3, 120); JU.sq = .18; JU.sqv = 0; dust(c.x, c.gy - 8, 10, 60, 160); }
+      if(P.vy > 120 && P.y + P.h - top < 26){ c.dead = 5; P.vy = keys.j ? -900 : -700; P.boing = true; fxBurst(P.x + P.w/2, P.y + P.h, .8); P.g = false; sfx.play('bounce'); hitStop(.07); kick(.25); rumble(.5, .3, 120); JU.sq = .18; JU.sqv = 0; dust(c.x, c.gy - 8, 10, 60, 160); }
       else if(!P.hurt) hurt(1, true);
     }
   }
@@ -1403,10 +1455,10 @@ function update(dt){
     if(!b.got && Math.abs(b.x - (P.x + P.w/2)) < 34 && b.y > P.y - 20 && b.y < P.y + P.h + 10){ b.got = true; collected(b); }
   }
   if(boss) bossUpdate(dt);
-  warnT -= dt; ringT = Math.max(0, ringT - dt);
+  warnT -= dt; ringT = Math.max(0, ringT - dt); if(outro) outro.t += dt;
   if(state === 'play' && P.x > GOAL - 40 && P.g){
     const left = bottles.filter(b => !b.got).length;
-    if(!left){ state = 'order'; P.vx = 0; ringT = 1.6; sfx.play('bell'); setTimeout(() => { if(teacher && cheats.skip) teacherSkip(); else startOrder(); }, 1600); }
+    if(!left){ state = 'order'; P.vx = 0; ringT = 1.6; sfx.play('bell'); outro = {t: 0}; fadeTo(1, 800, 700); setTimeout(() => { if(teacher && cheats.skip) teacherSkip(); else startOrder(); }, 1600); }
     else if(warnT <= 0){ warnT = 4; compassOn = true; toast(`${left} bottle${left > 1 ? 's' : ''} still lost`, 'Follow the bottle at the edge of the screen'); }
   }
 }
@@ -1430,7 +1482,7 @@ const FX = {cur:null, prev:null, u:1, dur:0};
 function frameName(){
   if(P.sw) return P.sw.r.ay != null && (keys.u || keys.d) && P.sw.gy > P.sw.r.ay + 61 && P.sw.gy < P.sw.r.y ? ['climb_1','climb_3','climb_2','climb_3'][Math.floor(P.clPh || 0) % 4] : P.sw.om*P.face > 0 ? 'swing_1' : 'swing_2';
   if(boss && boss.harp && boss.harp.t < .45) return boss.harp.t < 0 ? 'throw_1' : 'throw_2';   // winding up, then the throw
-  if(P.mt) return P.mt.t < .2 ? 'mantle_1' : 'mantle_2';
+  if(P.mt) return P.mt.t < .13 ? 'mantle_1' : 'mantle_2';
   if(P.cl) return ['climb_1','climb_3','climb_2','climb_3'][Math.floor(P.clPh || 0) % 4];
   const uw = PART.dive && P.x + P.w/2 > PART.dive;
   if(uw && !P.g) return strokeT > .19 ? 'swim_2' : strokeT > .09 ? 'swim_3' : 'swim_1';
@@ -1443,12 +1495,13 @@ function frameName(){
   }
   if(P.land > 0) return 'land';
   if(Math.abs(P.vx) > 20) return 'run_' + (1 + Math.floor(P.phase*1.33) % 8);
-  if(P.still > 4 && (P.still - 4) % 9 < 1.3) return 'idle_4';
-  const b = time % 3.4; return b < 1.2 ? 'idle_1' : b < 1.9 ? 'idle_2' : b < 2.7 ? 'idle_1' : 'idle_3';
+  return 'idle_3';   // one standing frame; the breathing in drawPlayer keeps it alive
 }
-function snap(){
+function snap(fdt = STEP){
+  const al = Math.min(1, acc/STEP), jump = P.ox === undefined || Math.abs(P.x - P.ox) > 80 || Math.abs(P.y - P.oy) > 80;
+  const ix = jump ? P.x : P.ox + (P.x - P.ox)*al, iy = jump ? P.y : P.oy + (P.y - P.oy)*al;
   if(PART.lockCam) cam = 0;
-  else { cam += ((P.x - W*.38) - cam)*.12; cam = Math.max(-150, Math.min(GOAL - W*.6, cam)); }
+  else { cam += ((ix - W*.38) - cam)*(1 - Math.pow(.88, fdt*60)); cam = Math.max(-150, Math.min(GOAL - W*.6, cam)); }
   { const a = settings.shake === false ? 0 : Math.min(1.6, (boss && boss.shake > 0 ? boss.shake : 0) + JU.sh); shake = a > 0 ? [(Math.random() - .5)*14*a, (Math.random() - .5)*10*a] : [0, 0]; }
   let pose, st;
   if(P.crouch){ st = 'crouch'; pose = IDLE[0]; }
@@ -1457,8 +1510,8 @@ function snap(){
   else { st = 'idle'; pose = IDLE[Math.floor(time*2) % 2]; }
   FX.cur = frameName();
   const wb = P.g && P.floor && !P.floor.g ? wob(P.floor) : 0;
-  S = {fr:FX.cur, mt: P.mt ? {top: P.mt.top} : null, sw: P.sw ? {x: P.sw.r.x, y: P.sw.gy, th: P.sw.th} : null, x:P.x + P.w/2, y:P.y + P.h + wb, face:P.face, pose, st, idx: st==='run' ? Math.floor(P.phase) : st==='idle' ? (time % 3.2 < .3 ? 1 : 0) : 0,
-       z: state === 'intro' ? introZoom(intro.t) : 1, ph: P.phase, sq: P.crouch ? 1 : Math.max(.74, Math.min(1.22, 1 + JU.sq)), lean: P.vx/310*.13, cam, t:time, won:P.won, hurt:P.hurt > 0 && Math.floor(time*10) % 2,
+  S = {fr:FX.cur, mt: P.mt ? {top: P.mt.top} : null, sw: P.sw ? {x: P.sw.r.x, y: P.sw.gy, th: P.sw.th} : null, x:ix + P.w/2, y:iy + P.h + wb, face:P.face, pose, st, idx: st==='run' ? Math.floor(P.phase) : st==='idle' ? (time % 3.2 < .3 ? 1 : 0) : 0,
+       z: state === 'intro' ? introZoom(intro.t) : outro ? 1 + .7*(u => u*u*(3 - 2*u))(Math.min(1, outro.t/1.5)) : 1, za: outro ? [ix + P.w/2 - cam, iy + P.h*.55] : [0, H], ph: P.phase, sq: P.crouch ? 1 : Math.max(.74, Math.min(1.22, 1 + JU.sq)), lean: P.vx/310*.13, cam, t:time, won:P.won, hurt:P.hurt > 0 && Math.floor(time*10) % 2,
        mv: movers.map(m => ({k:m.k, x:m.x, y:m.y, w:m.w})), bt: bottles.filter(b => !b.got).map(b => [b.x, b.y]), ht: hearts.filter(h => !h.got).map(h => [h.x, h.y, h.v]), ring: ringT, gust, flash, uw: PART.dive ? Math.max(0, Math.min(1, (cam + W*.5 - PART.dive)/260)) : 0, jl: jellies.map(j => [j.x, j.cy]), gull: G.on ? {x:G.x, y:G.y, f:[0,1,2,1][Math.floor(time*10) % 4]} : null};
 }
 
@@ -1611,10 +1664,14 @@ function drawMasts(){ const im = A.nassau_mast; if(!im) return;
 function drawCovers(){ const im = A.nassau_crate; if(!im) return; for(const x of PART.crates || []){ const w = CRATE.w, h = im.height*w/im.width; ctx.save(); sh(3, 6, 8); ctx.drawImage(im, x - w/2, 474 - h, w, h); ctx.restore(); } }
 // night: dim the whole scene, then the lantern beams glow on top
 function drawNight(){
-  if(!PART.night) return;
-  ctx.save(); ctx.fillStyle = 'rgba(10,14,40,.34)'; ctx.fillRect(-40, -40, W + 80, H + 80); ctx.restore();
+  if(!PART.night && !cops.length) return;
+  if(PART.night){ ctx.save(); ctx.fillStyle = 'rgba(10,14,40,.34)'; ctx.fillRect(-40, -40, W + 80, H + 80); ctx.restore(); }
   layer(1, () => { ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for(const c of cops){ const poly = copBeam(c), [lx, ly] = poly[0], g = ctx.createLinearGradient(lx, 0, lx + c.dir*COP.beam, 0);
+    const bm = A.fx_beam;
+    if(bm) for(const c of cops){ const [lx, ly] = copBeam(c)[0], bh = 200;
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.beginPath(); ctx.rect(lx - COP.beam - 60, ly - 140, COP.beam*2 + 120, 472 - ly + 140); ctx.clip();
+      ctx.translate(lx, ly + 10); ctx.scale(c.dir, 1); ctx.rotate(.12); ctx.globalAlpha = .92; ctx.drawImage(bm, -10, -bh/2, COP.beam + 50, bh); ctx.restore(); }
+    else for(const c of cops){ const poly = copBeam(c), [lx, ly] = poly[0], g = ctx.createLinearGradient(lx, 0, lx + c.dir*COP.beam, 0);
       g.addColorStop(0, 'rgba(255,205,120,.62)'); g.addColorStop(.75, 'rgba(255,200,110,.26)'); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.fillStyle = g; ctx.beginPath(); poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fill();
       const r = ctx.createRadialGradient(lx, ly, 0, lx, ly, 46); r.addColorStop(0, 'rgba(255,220,150,.6)'); r.addColorStop(1, 'rgba(255,220,150,0)'); ctx.fillStyle = r; ctx.fillRect(lx - 46, ly - 46, 92, 92); }
     ctx.restore(); });
@@ -1757,8 +1814,9 @@ function drawPlayer(){
   const f0 = charMode === 'frames' && A.fr[s.fr];
   if(f0){
     const one = (n, a) => { const f = A.fr[n]; if(!f) return; const h = fh(n), w = f.width*h/f.height, sw = /^sw(im|ing)/.test(n);
-      ctx.globalAlpha = (s.hurt ? .3 : 1)*a; ctx.drawImage(f, -w/2, sw && n[2] === 'i' ? -64 - h/2 : -h, w, h); };
+      ctx.globalAlpha = (s.hurt ? .3 : 1)*a; ctx.drawImage(f, sw ? -w/2 : -(ANCHOR[n] ?? .5)*w, sw && n[2] === 'i' ? -64 - h/2 : -h, w, h); };
     if(/^run/.test(s.fr)) ctx.rotate(s.lean*.35);
+    if(/^idle/.test(s.fr)){ const br = Math.sin(time*2.1); ctx.scale(1 - br*.006, 1 + br*.014); ctx.rotate(Math.sin(time*.9)*.012); }
     if(/^crouch/.test(s.fr) && Math.abs(P.vx) > 20) ctx.translate(0, Math.abs(Math.sin(s.ph*Math.PI*.85))*-2);
     sh(3, 5, 6);
     one(s.fr, 1);
@@ -1941,9 +1999,9 @@ function render(){   // the squall rolls the whole scene: draw it straight into 
 function renderScene(buffered){
   ctx.save(); ctx.clearRect(0,0,W,H); ctx.translate(shake[0], shake[1]);
   if(boss && boss.raft){ drawRaftScene(); drawBossFx(); ctx.restore(); return; }
-  if(S.z > 1){ ctx.translate(0, H); ctx.scale(S.z, S.z); ctx.translate(0, -H); }   // zoom anchored on the bottom-left corner
+  if(S.z > 1){ const [ax, ay] = S.za; ctx.translate(ax, ay); ctx.scale(S.z, S.z); ctx.translate(-ax, -ay); }   // intro: anchored bottom-left; finish: on Henry
   if(roll && !buffered){ ctx.translate(W/2, H*.62); ctx.rotate(roll); ctx.scale(1.09, 1.09); ctx.translate(-W/2, -H*.62); }   // the squall: the whole ship rolls
-  const b = boil; boil = 0; drawWorld(); boil = b; layer(1, drawPlayer); layer(1, drawDust); if(PART.crates) layer(1, drawCovers); drawNight(); boil = 0; layer(1, drawGull); if(boss) drawBossFx(); drawFront(); drawCompass(); boil = b;
+  const b = boil; boil = 0; drawWorld(); boil = b; layer(1, drawPlayer); layer(1, drawDust); layer(1, drawFxp); if(PART.crates) layer(1, drawCovers); drawNight(); boil = 0; layer(1, drawGull); if(boss) drawBossFx(); drawFront(); drawCompass(); boil = b;
   if(boss && boss.raftIn > 0 && boss.raftIn < .7){ ctx.fillStyle = `rgba(8,10,16,${1 - boss.raftIn/.7})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   ctx.restore();
 }
@@ -2001,7 +2059,7 @@ function pollPad(){
 /* --- loop --- */
 let ready = false, last = performance.now(), acc = 0;
 // while the art loads: the title picture straight away, with a quiet "Loading…" underneath
-const preTitle = new Image(); preTitle.src = 'assets/screens/title.webp';
+const preTitle = new Image(); preTitle.src = 'assets/screens/loading.webp?v=2';
 function loadingFrame(t){
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
   if(preTitle.complete && preTitle.naturalWidth){ const k = Math.max(W/preTitle.width, H/preTitle.height), w = preTitle.width*k, h = preTitle.height*k; ctx.drawImage(preTitle, (W - w)/2, (H - h)/2, w, h); }
@@ -2028,8 +2086,8 @@ function loop(t){
   if(state === 'play' && settings.gfx !== 'high') perfWatch(raw);
   if(H3 || H3loading){ acc = 0; sfx.tick(dt); requestAnimationFrame(loop); return; }
   if(state === 'paused') acc = 0;
-  while(acc >= STEP){ if(JU.stop > 0 && state === 'play') JU.stop -= STEP; else { JU.stop = 0; update(STEP); juiceStep(STEP); } acc -= STEP; }
-  boil = 0; snap(); render(); sfx.tick(dt);
+  while(acc >= STEP){ P.ox = P.x; P.oy = P.y; if(JU.stop > 0 && state === 'play') JU.stop -= STEP; else { JU.stop = 0; update(STEP); juiceStep(STEP); } acc -= STEP; }
+  boil = 0; snap(dt); render(); sfx.tick(dt);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -2077,7 +2135,32 @@ ov.addEventListener('pointerup', e => {
   swiped = true; setTimeout(() => swiped = false, 50);
   if(Math.abs(dy) > Math.abs(dx)) cheatInput(dy < 0 ? 'up' : 'down'); else if(dx > 0) cheatInput('right');
 });
-function showSelect(isTeacher){
+let SHUF = null;   // teacher mode: every part and boss of every chapter, in a random order
+function startShuffle(){
+  const q = [];
+  [PARTS1, PARTS2, PARTS3].forEach((ps, c) => { ps.forEach((_, i) => q.push({c, p: i})); if(CHS[c].boss) q.push({c, p: 'boss'}); });
+  for(let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+  SHUF = {q, i: -1}; shufNext();
+}
+function shufNext(){
+  boss = null; bossBar.hidden = true; kill3D();
+  if(++SHUF.i >= SHUF.q.length){ const n = SHUF.q.length; SHUF = null; state = 'done'; hud.hidden = true; toastEl.classList.remove('on');
+    show(`<h2>Shuffle complete</h2><h3>Teacher mode</h3><p>All <b>${n}</b> stages played.</p>
+      <div class="row"><button type="button" id="shAgain">Shuffle again</button><button type="button" id="shMenu" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button></div>`);
+    ov.querySelector('#shAgain').onclick = startShuffle; ov.querySelector('#shMenu').onclick = () => { hide(); showTitle(); }; return; }
+  const st = SHUF.q[SHUF.i]; hide(); setChapter(st.c);
+  st.p === 'boss' ? startBoss() : startPart(st.p);
+  toast(`Shuffle \u00B7 stage ${SHUF.i + 1} of ${SHUF.q.length}`, `${CHAPTER} \u00B7 ${st.p === 'boss' ? 'Boss' : PARTS[st.p].title.split(' \u00B7 ')[0]}`);
+}
+function shufCard(title){   // a finished stage in shuffle mode: straight on to the next random one
+  state = 'done'; hud.hidden = true; bossBar.hidden = true;
+  const last = SHUF.i + 1 >= SHUF.q.length;
+  show(`<h2>${title} complete</h2><h3>${CHAPTER}</h3><p>Shuffle: stage <b>${SHUF.i + 1}</b> of ${SHUF.q.length}.</p>
+    <div class="row"><button type="button" id="shNext">${last ? 'Finish the shuffle' : 'Next stage'}</button><button type="button" id="shStop" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Stop shuffling</button></div>`);
+  ov.querySelector('#shNext').onclick = shufNext;
+  ov.querySelector('#shStop').onclick = () => { SHUF = null; boss = null; hide(); showSelect(true); };
+}
+function showSelect(isTeacher){ fadeClear();
   state = 'chapter'; hud.hidden = true; cine = null; capEl.hidden = true; skipEl.hidden = true;
   const later = ['Four','Five','Six','Seven'];
   show(`<h2>${isTeacher ? 'Stage select' : 'Chapter select'}</h2><h3>${isTeacher ? 'Teacher mode' : 'Cheat code'}</h3>
@@ -2089,8 +2172,9 @@ function showSelect(isTeacher){
     <button type="button" class="opt" data-c="1" data-p="boss">The Lusca</button></div><p><b>Chapter Three · Mandalay</b></p><div class="selgrid">
     ${PARTS3.map((p, i) => `<button type="button" class="opt" data-c="2" data-p="${i}">${esc(p.title)}</button>`).join('')}<button type="button" class="opt" data-c="2" data-p="boss">The Quartermaster</button></div><div class="selgrid">
     ${later.map(n => `<button type="button" class="opt" disabled>Chapter ${n} · coming soon</button>`).join('')}</div>
-    <div class="row"><button type="button" id="selBack" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button></div>`);
+    <div class="row">${isTeacher ? '<button type="button" id="selShuf">Shuffle every stage</button>' : ''}<button type="button" id="selBack" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button></div>`);
   ov.querySelector('#selBack').onclick = () => { hide(); showTitle(); };
+  ov.querySelector('#selShuf')?.addEventListener('click', startShuffle);
   ov.querySelectorAll('.opt[data-p]').forEach(b => b.onclick = () => { setChapter(+b.dataset.c); b.dataset.p === 'boss' ? startBoss() : startPart(+b.dataset.p); });
 }
 function drawHearts(){
@@ -2114,7 +2198,7 @@ function show(html){ ov.innerHTML = `<div class="card">${html}</div>`; ov.classL
 function hide(){ ov.classList.remove('on', 'scr'); ov.innerHTML = ''; }
 // opening screen, then the chapter card, then play
 function showScreen(html){ ov.innerHTML = html; ov.classList.add('on', 'scr'); }
-function showTitle(){
+function showTitle(){ SHUF = null; fadeClear();
   state = 'start'; hud.hidden = true;
   showScreen(`<div class="scrn" id="scrn" style="background-image:url(assets/screens/title.webp?v=4)"><video class="bgv" src="assets/screens/title.mp4" poster="assets/screens/title.webp" autoplay muted loop playsinline></video>
     <div class="ttl"><h1>The Ballad of<br>Henry Lee</h1><p>Created by Mr Magnin of The International French School of Singapore</p></div>
@@ -2124,7 +2208,7 @@ function showTitle(){
   const go = () => { setChapter(readLS('hl_progress_c2', {}).boss ? 2 : readLS('hl_progress', {}).boss ? 1 : 0); showChapter(); };
   ov.querySelector('#scrn').onclick = () => { if(swiped){ swiped = false; return; } go(); };
 }
-function showChapter(){
+function showChapter(){ fadeClear();
   state = 'chapter'; hud.hidden = true; const C = CHS[chap], done1 = chap === 0 && readLS('hl_progress', {}).boss, built = prog.next >= PARTS.length;
   showScreen(`<div class="scrn" style="background-image:url(assets/screens/${C.card}.webp?v=5);cursor:default">
     <div class="chp"><small>${C.name}</small><h2>${C.song}</h2>
@@ -2225,7 +2309,7 @@ function start3D(){
     isActive: () => state === 'play3d',
     say: (t, s2) => toast(t, s2 || ''), sfx: n => sfx.play(n), onHurt: hurt3D,
     onBottle: k => { const b = bottles[k]; if(b && !b.got){ b.got = true; collected(b); } },
-    onExit: () => { state = 'order'; sfx.play('bell'); if(H3) H3.freeze(); setTimeout(() => { if(teacher && cheats.skip) teacherSkip(); else startOrder(); }, 1400); }
+    onExit: () => { state = 'order'; sfx.play('bell'); fadeTo(1, 900, 300); if(H3) H3.freeze(); setTimeout(() => { if(teacher && cheats.skip) teacherSkip(); else startOrder(); }, 1400); }
   })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d') H3 = c; else c.stop(); })
      .catch(err => { H3loading = false; toast('The 3D hold could not start', String(err.message || err)); showChapter(); });
 }
@@ -2248,7 +2332,7 @@ function startPart(i){
   MAXH = settings.easy ? 10 : 6;
   boss = null; bossBar.hidden = true; loadPart(i); P.sw = null; P.cl = null; P.mt = null; P.crouch = false; P.h = 128; life = MAXH; drawHearts(); hudn.textContent = `0 / ${bottles.length}`; score = {tries: 0, q: 0};
   Object.assign(P, {x:-210, y:420, vx:0, vy:0, g:true, on:null, hurt:0, face:1, check:{x:80, y:300}}); cam = -150;
-  compassOn = false; hide(); state = 'intro'; intro = {t: 0}; hud.hidden = true;
+  compassOn = false; hide(); state = 'intro'; intro = {t: 0}; outro = null; hud.hidden = true; fadeIn(800);
   if(PART.engine) start3D(); else warmPart();
 }
 // short card between parts (the title screen and chapter card only show once)
@@ -2300,12 +2384,13 @@ new MutationObserver(() => bookov.querySelectorAll('button').forEach(bakeButton)
 addEventListener('keydown', e => { if(e.code === 'Escape' && bookov.classList.contains('on')){ e.stopImmediatePropagation(); closeBook(); } }, true);
 
 /* ================= Papercraft buttons ================= */
-const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Continue · The Lusca": ["continue-the-lusca", 5.183], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "On to Chapter Two": ["on-to-chapter-two", 4.875], "Chapter Two": ["chapter-two", 3.85], "Chapter One": ["chapter-one", 3.6], "Copied": ["copied", 2.733], "Unlock": ["unlock", 2.958], "Stage select": ["stage-select", 3.608], "Teacher mode": ["teacher-mode", 3.75], "Leave teacher mode": ["leave-teacher-mode", 4.642], "Chapter Three": ["chapter-three", 4.125], "On to Chapter Three": ["on-to-chapter-three", 5.15], "Into the hold": ["into-the-hold", 3.858], "Drop the net": ["drop-the-net", 3.817], "Back to the hold": ["back-to-the-hold", 4.367]};
 function bakeButton(b){
   if(!b || b.id === 'fs' || b.id === 'gear') return;
   const u = UI[b.textContent.trim()];
-  if(u){ b.classList.add('baked'); b.style.backgroundImage = `url(assets/ui/${u[0]}.webp?v=1)`; b.style.setProperty('--ar', u[1]); }
-  else if(b.classList.contains('baked')){ b.classList.remove('baked'); b.style.backgroundImage = ''; }
+  if(u){ b.classList.add('baked'); b.classList.remove('paperbtn'); b.style.backgroundImage = `url(assets/ui/${u[0]}.webp?v=1)`; b.style.setProperty('--ar', u[1]); return; }
+  if(b.classList.contains('baked')){ b.classList.remove('baked'); b.style.backgroundImage = ''; }
+  // no baked art for this label (dynamic text, names): the paper blank with live text, so nothing looks like a plain web button
+  if(!b.classList.contains('opt') && !b.closest('#tm, .dev') && b.textContent.trim().length > 1) b.classList.add('paperbtn'); else b.classList.remove('paperbtn');
 }
 new MutationObserver(ms => { for(const m of ms){
   const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
@@ -2464,8 +2549,6 @@ function showSettings(){
     <p class="ctl"><b>Controls.</b> Keyboard: \u2190 \u2192 move, Space jump, \u2193 crouch, \u2191 \u2193 climb rigging and ropes, Space lets go of a rope, P pause, Esc settings. Touch: hold a side to walk, swipe up to jump or let go, swipe down to crouch, swipe up and hold to climb. Controller: stick or D-pad to move and climb, A to jump or let go, Start for settings; in menus, D-pad to choose, A to press, B to go back.</p>
     <div class="row"><button type="button" id="sClose">Back to the game</button>
       ${pausedFrom !== 'start' ? '<button type="button" id="sMenu" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button>' : ''}
-      <button type="button" id="sBook" class="ghost">Henry's songbook</button>
-      <button type="button" id="sPro" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Watch the prologue</button>
       <button type="button" id="sReset" class="ghost" style="color:#7d2a1d;border:1px solid #b5452f">Reset progress</button></div>
     <div class="row" id="tRow">${teacher ? '<button type="button" id="tSel">Stage select</button><button type="button" id="tOff" class="ghost">Leave teacher mode</button>' : '<button type="button" id="tOn" class="ghost">Teacher mode</button>'}</div></div>`;
   setov.classList.add('on');
@@ -2476,7 +2559,6 @@ function showSettings(){
   q('#sShake').onchange = e => { settings.shake = e.target.checked; writeLS('hl_settings', settings); };
   q('#sGfx').onchange = e => { settings.gfx = e.target.checked ? 'low' : 'auto'; PERF.step = 0; writeLS('hl_settings', settings); applyGfx(); };
   q('#sClose').onclick = closeSettings;
-  q('#sBook').onclick = () => showBook(Math.min(partI, PARTS.length - 1));
   q('#cInf')?.addEventListener('change', e => { cheats.inf = e.target.checked; writeLS('hl_cheats', cheats); drawHearts(); });
   q('#cClassic')?.addEventListener('change', e => { cheats.classic = e.target.checked; writeLS('hl_cheats', cheats); });
   q('#cNoq')?.addEventListener('change', e => { cheats.noq = e.target.checked; writeLS('hl_cheats', cheats); });
@@ -2485,7 +2567,6 @@ function showSettings(){
     pausedFrom = null; setov.classList.remove('on'); setov.innerHTML = '';
     boss = null; bossBar.hidden = true; toastEl.classList.remove('on'); hide(); showTitle();
   });
-  q('#sPro').onclick = () => { closeSettings(); hide(); startCine(); };
   q('#sReset').onclick = e => {
     if(e.target.dataset.sure){ prog.next = 0; prog.boss = false; prog.best = {}; saveProg(); e.target.textContent = 'Progress erased'; e.target.disabled = true; return; }
     e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase all progress';
@@ -2503,7 +2584,7 @@ function showSettings(){
   q('#tOff')?.addEventListener('click', () => { teacher = false; writeLS('hl_teacher', false); const was = pausedFrom; pausedFrom = null; showSettingsAgain(was); });
   q('#tSel')?.addEventListener('click', () => {
     pausedFrom = null; setov.classList.remove('on'); setov.innerHTML = '';
-    boss = null; bossBar.hidden = true; toastEl.classList.remove('on'); showSelect(true);
+    SHUF = null; boss = null; bossBar.hidden = true; toastEl.classList.remove('on'); showSelect(true);
   });
 }
 const TEACHER_CODE = '041016';
@@ -2611,7 +2692,7 @@ function cineFrame(now){
   const fade = Math.max(0, 1 - Math.min(t, shot.d - t)/.45);
   if(fade > 0){ ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 36); ctx.fillRect(0, H - 70, W, 70);   // letterbox (room for two-line captions)
-  if(capEl.dataset.i !== String(c.i)){ capEl.dataset.i = c.i; capEl.textContent = shot.cap; }
+  if(capEl.dataset.i !== String(c.i)){ capEl.dataset.i = c.i; capEl.textContent = shot.cap; capEl.style.animation = 'none'; void capEl.offsetWidth; capEl.style.animation = ''; }
 }
 
 /* ================= Boss: the Kraken, fifty fathoms down =================
@@ -2687,7 +2768,7 @@ function startBoss3D(){
 }
 function ask3D(){
   const hit = () => { hide(); state = 'play3d'; if(!H3) return; boss.hp--; drawBossBar(); H3.bossHit(); sfx.play('whoosh');
-    if(boss.hp <= 0){ boss.won = true; setTimeout(() => { H3 && H3.bossDefeat(); toast(BC().sink, ''); }, 900); setTimeout(() => { kill3D(); bossWin(); }, 3600); } };
+    if(boss.hp <= 0){ boss.won = true; setTimeout(() => { H3 && H3.bossDefeat(); toast(BC().sink, ''); }, 900); fadeTo(1, 900, 2600); setTimeout(() => { kill3D(); bossWin(); }, 3600); } };
   if(noQ()){ hit(); return; }
   state = 'q'; const Q = boss.qs.shift() || bossQuestions()[0], order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
   show(`<h3>${BC().ask3d}</h3><p><b>${esc(Q.q)}</b></p>
@@ -2702,7 +2783,7 @@ function ask3D(){
     ov.querySelector('#nq').onclick = () => { if(ok) hit(); else { hide(); state = 'play3d'; H3 && H3.bossMiss(); } };
   });
 }
-function startBoss(){
+function startBoss(){ fadeIn(800);
   if(!chapterReady(chap)){ whenChapterReady(startBoss); return; }
   if(bossEngine()){ startBoss3D(); return; }
   cine = null; capEl.hidden = true; skipEl.hidden = true;
@@ -2957,7 +3038,7 @@ function drawRaftHenry(tq){
   const [sx, gy, s] = rProj(xx, yb, zz), [, hy] = rProj(xx, yb + Math.sin(u*Math.PI)*.95, zz), k = s/92;
   const v = R.view || 'back', throwing = boss.harp && boss.harp.t < .45;
   const name = throwing ? (boss.harp.t < 0 ? 'throw_1' : 'throw_2')
-    : v === 'side' ? (R.hop ? (u < .15 ? 'jump_0' : u < .55 ? 'jump' : 'jump_2') : (JU.sq < -.05 ? 'land' : (tq % 3.4 < 2.7 ? 'idle_1' : 'idle_3')))
+    : v === 'side' ? (R.hop ? (u < .15 ? 'jump_0' : u < .55 ? 'jump' : 'jump_2') : (JU.sq < -.05 ? 'land' : 'idle_3'))
     : R.hop ? `${v}_hop_${u < .22 || u > .85 ? 1 : 2}` : (JU.sq < -.08 ? `${v}_hop_1` : `${v}_idle`);
   const flip = throwing || v === 'side' ? P.face : 1;
   const f = A.fr[name] || A.fr.idle_1; if(!f) return;
@@ -2990,8 +3071,8 @@ function bossAsk(){
 function krakenBox(){ const C = BC(), im = A[C.closed], R = boss.raft, tq = boss.t, kw = R ? 1000 : 470, kh = im ? kw*im.height/im.width : kw*686/720, eyeF = R ? (C.reye || C.eye) : C.eye, kx = R ? W*.5 + 1000*(.5 - eyeF[0]) + Math.sin(tq*.7)*12 : W*.62 + Math.sin(boss.t*.7)*14, ky = R ? -300 + Math.sin(tq*.9)*8 : 70 + Math.sin(boss.t*.9)*10; return {kw, kh, kx, ky, ex: kx - kw/2 + kw*eyeF[0], ey: ky + kh*eyeF[1]}; }
 function harpoonHit(){
   sfx.play('roar');
-  boss.hp--; drawBossBar(); boss.ink = 1.4; boss.shake = 1.2; hitStop(.14); rumble(1, 1, 400);
-  if(boss.hp <= 0){ boss.won = true; boss.atk = []; toast(BC().sink, ''); setTimeout(bossWin, 2200); }
+  boss.hp--; drawBossBar(); boss.ink = 1.4; boss.shake = 1.2; { const kb = krakenBox(); fxBurst(kb.ex + cam, kb.ey, 1.5); } hitStop(.14); rumble(1, 1, 400);
+  if(boss.hp <= 0){ boss.won = true; boss.atk = []; toast(BC().sink, ''); fadeTo(1, 900, 1200); setTimeout(bossWin, 2200); }
   else if(boss.hp === 1 && BC().rafts && !boss.raft){ boss.raftIn = 2.6; boss.next = 99; boss.eyeIn = 0; boss.eye = 0; boss.bottle = null; heal(1, 'A hit! 1 to go'); boss.atk = []; setTimeout(() => toast(...BC().hit3), 1800); return; }
   else { heal(1, `A hit! ${boss.hp} to go`); boss.slams = 0; boss.atkN = 0; boss.atk = [];
     setTimeout(() => toast(...(boss.hp === 2 ? BC().hit2 : BC().hit3)), 1800); }
@@ -3076,6 +3157,7 @@ function bossLose(){
 }
 function bossWin(){
   prog.boss = true; saveProg(); sfx.play('bell');
+  if(SHUF){ kill3D(); shufCard('Boss'); return; }
   state = 'done'; hud.hidden = true; bossBar.hidden = true;
   kill3D();
   if(chap === 2){
@@ -3106,6 +3188,7 @@ function bossWin(){
   ov.querySelector('#ch2').onclick = () => { boss = null; setChapter(1); showChapter(); };
 }
 function results(){
+  if(SHUF){ shufCard(PART.title.split(' \u00B7 ')[0]); return; }
   prog.next = Math.max(prog.next, partI + 1); prog.best[partI] = {tries: score.tries, q: score.q}; saveProg();
   state = 'done'; const last = partI === PARTS.length - 1, soon = last && !CHS[chap].boss;
   show(`<h2>${PART.title.split(' · ')[0]} complete</h2><h3>${CHAPTER}</h3>

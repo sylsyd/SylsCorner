@@ -30,7 +30,7 @@ export async function startKraken(o){
 
   /* ---- textures: all art from Chapter One ---- */
   const loader = new THREE.TextureLoader();
-  const load = (p, rep) => new Promise(res => loader.load(base + p, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.aspect = t.image.width/t.image.height; res(t); }, undefined, () => res(null)));
+  const load = (p, rep) => new Promise(res => loader.load(base + p + '?v=11', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.aspect = t.image.width/t.image.height; res(t); }, undefined, () => res(null)));
   const HN = ['run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','idle_1','idle_2','idle_3','jump','jump_2','fall','land','front_idle','back_idle','front_hop_1','front_hop_2','back_hop_1','back_hop_2','front_walk_1','front_walk_2','front_walk_3','front_walk_4','back_walk_1','back_walk_2','back_walk_3','back_walk_4'];
   const HT = {};
   const [ta, tb, skyT, wbT, wfT, floorT, hullT, krO, krC, tentT, harpT, crateT, bottleT, mastT, sparT] = await Promise.all([
@@ -227,16 +227,16 @@ export async function startKraken(o){
   let lightning = 4, bolt = 0, boilF = 1;
   function frameName(){
     const side = H.view === 'side';
-    if(!H.g) return side ? (H.vy > 3 ? 'jump' : H.vy > -2 ? 'jump_2' : 'fall') : `${H.view}_hop_2`;
-    if(H.land > 0) return side ? 'land' : `${H.view}_hop_1`;
+    if(!H.g) return side ? (H.vy > 3 ? 'jump' : H.vy > -2 ? 'jump_2' : 'fall') : `${H.view}_idle`;
+    if(H.land > 0) return side ? 'land' : `${H.view}_idle`;
     const moving = Math.hypot(H.vx, H.vz) > .5;
     if(!side) return moving ? `${H.view}_walk_${1 + Math.floor(H.phase*1.5) % 4}` : `${H.view}_idle`;
     if(moving) return 'run_' + (1 + Math.floor(H.phase*1.6) % 8);
-    const b = clock.elapsedTime % 3.4; return b < 2.5 ? 'idle_1' : b < 2.9 ? 'idle_2' : 'idle_3';
+    return 'idle_3';
   }
   function draw(dt){
     const t = clock.elapsedTime, n = frameName(), tx = HT[n];
-    if(tx){ henryMat.map = tx; henry.customDepthMaterial.map = tx; const h = fh(n)*SCALE, w = h*tx.aspect; henry.scale.set(w*(H.view === 'side' ? H.face : 1), h, 1); }
+    if(tx){ henryMat.map = tx; henry.customDepthMaterial.map = tx; const h = fh(n)*SCALE, w = h*tx.aspect; henry.scale.set(w*(H.view === 'side' ? H.face : 1), h, 1); if(H.view !== 'side'){ if(!H.g){ const k = Math.max(-1, Math.min(1, H.vy/9)); henry.scale.y *= 1 + k*.06; henry.scale.x *= 1 - k*.04; } else if(H.land > 0){ henry.scale.y *= .9; henry.scale.x *= 1.07; } } if(n === 'idle_3'){ const br = Math.sin(clock.elapsedTime*2.1); henry.scale.y *= 1 + br*.014; henry.scale.x *= 1 - br*.006; } }
     henry.position.set(H.x, H.y + henry.scale.y/2, H.z); henry.rotation.y = Math.atan2(camPos.x - H.x, camPos.z - H.z);
     henry.visible = H.down <= 0 && !(H.safe > 0 && Math.floor(t*12) % 2);
     const [gt] = groundAt(H.x, H.z, H.y + .01); blob.visible = gt > -9 && H.down <= 0; blob.position.set(H.x, gt + .02, H.z); blob.scale.setScalar(Math.max(.3, 1 - (H.y - gt)*.25));
