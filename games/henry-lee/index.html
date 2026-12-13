@@ -204,9 +204,10 @@ body.drag #wrap{outline:4px dashed #f2b24a;outline-offset:6px}
 <script>
 {
 const W = 960, H = 540, STEP = 1/60;
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const dpr = Math.min(2, devicePixelRatio || 1);
+const cv = document.getElementById('c'), mainCtx = cv.getContext('2d'); let ctx = mainCtx;
+let dpr = Math.min(2, devicePixelRatio || 1), lowFx = false;
 cv.width = W*dpr; cv.height = H*dpr; ctx.scale(dpr, dpr);
+function setResolution(d){ dpr = d; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); WSTRIP.clear(); }
 
 const hr = n => { n = Math.sin(n*127.1 + 311.7)*43758.5453; return n - Math.floor(n); };
 const D = Math.PI/180;
@@ -216,7 +217,7 @@ const blank = () => ({fr:{}, frames:{idle:[],run:[],jump:[],fall:[],crouch:[]}, 
 let A = blank(), charMode = 'puppet';
 const SCENERY = ['bg_sky','bg_far','bg_mid','ground','platform'];
 const THEMES = {   // on-screen height per state: each frame is normalised to it
-  harbour:   {files: ['idle_1','idle_2','idle_3','idle_4','run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','jump_0','jump','jump_2','fall','fall_2','land','crouch_2','crouch_3','swim_1','swim_2','swim_3','swing_1','swing_2', ...SCENERY, 'waves_back','waves_front','boat','crate','gull_1','gull_2','gull_3','bottle','crouch','bell','bellpost','heart','sand','sky3','sea3','deck','spar','sky4','quay4','uw4','seabed','jelly_1','jelly_2','kraken_open','kraken_closed','tentacle','ink','harpoon','note','henry_beach','mast_top','mast_mid','timber','rope','halo','nassau/sky','nassau/far','nassau/mid','nassau/ground','nassau/plank','nassau/awning','nassau/barrel','nassau/ring','nassau/post','nassau/sky2','nassau/mid2','nassau/wharf','nassau/yard','nassau/rigging','nassau/mast','nassau/rope_mid','nassau/crab_1','nassau/crab_2','nassau/fish','nassau/splash','nassau/sky3','nassau/deck','nassau/crate','nassau/trunk','nassau/constable_1','nassau/constable_2','nassau/mate_1','nassau/mate_2','nassau/sky4n','nassau/mid4','nassau/pot','nassau/pig_1','nassau/pig_2','nassau/cook_1','nassau/cook_2','nassau/bluehole','nassau/lusca_open','nassau/lusca_closed','nassau/lusca_tent','nassau/lusca_dash','nassau/vortex','climb_1','climb_2','climb_3','mantle_1','mantle_2','throw_1','throw_2'], h: {idle:134, run:122, jump:146, fall:132, crouch:86}},
+  harbour:   {files: ['idle_1','idle_2','idle_3','idle_4','run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','jump_0','jump','jump_2','fall','fall_2','land','crouch_2','crouch_3','swim_1','swim_2','swim_3','swing_1','swing_2', ...SCENERY, 'waves_back','waves_front','boat','crate','gull_1','gull_2','gull_3','bottle','crouch','bell','bellpost','heart','sand','sky3','sea3','deck','spar','sky4','quay4','uw4','seabed','jelly_1','jelly_2','kraken_open','kraken_closed','tentacle','ink','harpoon','note','henry_beach','mast_top','mast_mid','timber','rope','halo','hold/barrel','river/water','river/dawn','river/bank','river/cabin','river/hull','river/railing','river/wheel','river/funnel','river/monkey_1','river/monkey_2','river/mango','river/bosun_1','river/bosun_2','pagoda/sky','pagoda/far','pagoda/mid','pagoda/ground','pagoda/ledge','pagoda/tiger_walk_1','pagoda/tiger_walk_2','pagoda/tiger_crouch','pagoda/tiger_leap','pagoda/tiger_flat','creek/sky','creek/far','creek/mid','creek/ground','creek/plat','creek/log','creek/mud','creek/elephant_1','creek/elephant_2','london/sky','london/far','london/mid','london/ground','london/plat','london/rain','london/bus','london/awning','london/sweep_1','london/sweep_2','london/soot','london/bobby_1','london/bobby_2','nassau/sky','nassau/far','nassau/mid','nassau/ground','nassau/plank','nassau/awning','nassau/barrel','nassau/ring','nassau/post','nassau/sky2','nassau/mid2','nassau/wharf','nassau/yard','nassau/rigging','nassau/mast','nassau/rope_mid','nassau/crab_1','nassau/crab_2','nassau/fish','nassau/splash','nassau/sky3','nassau/deck','nassau/crate','nassau/trunk','nassau/constable_1','nassau/constable_2','nassau/mate_1','nassau/mate_2','nassau/sky4n','nassau/mid4','nassau/pot','nassau/pig_1','nassau/pig_2','nassau/cook_1','nassau/cook_2','nassau/bluehole','nassau/lusca_open','nassau/lusca_closed','nassau/lusca_tent','nassau/lusca_dash','nassau/vortex','climb_1','climb_2','climb_3','mantle_1','mantle_2','throw_1','throw_2','front_idle','back_idle','front_hop_1','front_hop_2','back_hop_1','back_hop_2'], h: {idle:134, run:122, jump:146, fall:132, crouch:86}},
 };
 let STATE_H = THEMES.harbour.h;
 
@@ -275,29 +276,67 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 // built-in Seedream sets (already keyed)
 // <img> loading works online and when index.html is opened straight from a downloaded folder (fetch is blocked there)
 function loadImg(src){ return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+/* Assets load in groups: the core set (Henry, Chapter One, the menus) before the title, then each chapter's own art
+   when that chapter is chosen. Images are decoded off the main thread (createImageBitmap), so nothing stalls the
+   first time it is drawn, and art from chapters not being played is let go to keep memory low on school laptops. */
+const ENG3D_FILES = {hold: 'assets/hold3d.js?v=8', kraken: 'assets/kraken3d.js?v=6'};
+const NASSAU_SHARED = ['plank', 'deck', 'wharf', 'fish', 'splash', 'ring', 'rope_mid', 'barrel', 'crab_1', 'crab_2'];   // Chapter Two art that Chapter Three borrows
+const groupOf = n => !n.includes('/') ? 'core' : n.startsWith('nassau/') ? (NASSAU_SHARED.includes(n.slice(7)) ? 'nshared' : 'nassau') : /^(river|pagoda|creek|london|hold)\//.test(n) ? 'ch3' : 'core';
+const CH_GROUPS = [['core'], ['core', 'nshared', 'nassau'], ['core', 'nshared', 'ch3']];
+const GSTATE = {};
+let THEME = 'harbour';
+const assetURL = n => `assets/${n.includes('/') ? n : THEME + '/' + n}.webp${location.protocol === 'file:' ? '' : '?v=5'}`;
+async function loadBitmap(src, id){
+  if(self.createImageBitmap && location.protocol !== 'file:') try{ const r = await fetch(src); if(r.ok){ const bm = await createImageBitmap(await r.blob()); bm.__id = id; return bm; } }catch(_){}
+  const i = await loadImg(src); if(i){ try{ await i.decode(); }catch(_){} i.__id = id; } return i;
+}
+function storeAsset(n, b){ let m; A.fr[n] = b;
+  if(m = n.match(/^(idle|run|crouch)_?([1-9]\d*)?$/)) A.frames[m[1]][(+m[2] || 1) - 1] = b;
+  else if(m = n.match(/^(jump|fall)$/)) A.frames[m[1]][0] = b;
+  else if(m = n.match(/^bg_(\w+)$/)) A.bg[m[1]] = b; else A[n] = b; }
+function loadGroup(g){
+  if(GSTATE[g]) return GSTATE[g] === true ? Promise.resolve() : GSTATE[g];
+  const names = THEMES[THEME].files.filter(n => groupOf(n) === g), out = [];
+  let i = 0; const worker = async () => { while(i < names.length){ const n = names[i++]; const b = await loadBitmap(assetURL(n), n); if(b) out.push([n.replace('/', '_'), b]); } };
+  return GSTATE[g] = Promise.all(Array.from({length: 6}, worker)).then(() => { if(GSTATE[g] === undefined) return; out.forEach(([n, b]) => storeAsset(n, b)); GSTATE[g] = true; });
+}
+const chapterReady = c => CH_GROUPS[c].every(g => GSTATE[g] === true);
+const loadChapter = c => Promise.all(CH_GROUPS[c].map(loadGroup));
+function releaseOthers(c){   // let go of art no longer needed (the browser frees it), plus anything baked from it
+  const keep = new Set(CH_GROUPS[c]);
+  for(const g of ['nshared', 'nassau', 'ch3']){ if(keep.has(g) || GSTATE[g] !== true) continue; GSTATE[g] = undefined;
+    const gone = new Set();
+    THEMES[THEME].files.filter(n => groupOf(n) === g).forEach(n => { const k = n.replace('/', '_'); if(A[k]) gone.add(A[k]); delete A[k]; delete A.fr[k]; });
+    for(const [k, v] of FCACHE) if(gone.has(v.__src)) FCACHE.delete(k);
+    for(const [k, v] of WSTRIP) if(gone.has(v.__src)) WSTRIP.delete(k); }
+}
+function whenChapterReady(fn){   // a short loading card if this chapter's art is not in yet
+  if(chapterReady(chap)) return fn();
+  const c = chap; state = 'loading'; hud.hidden = true;
+  show(`<h2>Unfolding the paper…</h2><h3>${CHS[c].name} · ${CHS[c].song}</h3><p class="ln">Loading the chapter’s scenery</p>`);
+  loadChapter(c).then(() => { if(chap === c && state === 'loading'){ hide(); fn(); } });
+}
+function prefetchRest(){   // quietly download (not decode) the other chapters, so choosing one later is quick and works offline
+  const rest = THEMES[THEME].files.filter(n => groupOf(n) !== 'core').map(assetURL).concat(["assets/three.module.min.js", "assets/hold/barrel.webp", "assets/hold/crate.webp", "assets/hold/door.webp", "assets/hold/floor.webp", "assets/hold/giant_1.webp", "assets/hold/giant_2.webp", "assets/hold/lantern.webp", "assets/hold/rib.webp", "assets/hold/wall.webp", "assets/kraken/sea_1.webp", "assets/kraken/sea_2.webp", "assets/kraken/sea_3.webp"], [ENG3D_FILES.hold, ENG3D_FILES.kraken, 'assets/river3d.js?v=7']);
+  let i = 0; const next = () => { if(i >= rest.length) return; fetch(rest[i++], {priority: 'low'}).catch(() => {}).finally(() => setTimeout(next, 30)); };
+  next(); next();
+}
 function loadTheme(t){
-  const th = THEMES[t]; STATE_H = th.h; A = blank(); report();
+  THEME = t; const th = THEMES[t]; STATE_H = th.h; A = blank(); report(); for(const g in GSTATE) delete GSTATE[g];
   document.querySelectorAll('#tm button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  Promise.all(th.files.map(n => loadImg(`assets/${n.includes('/') ? n : t + '/' + n}.webp${location.protocol === 'file:' ? '' : '?v=5'}`).then(b => b ? [n.replace('/', '_'), b] : null)))
-    .then(list => {
-      list.filter(Boolean).forEach(([n, b]) => {
-        let m;
-        A.fr[n] = b;
-        if(m = n.match(/^(idle|run|crouch)_?([1-9]\d*)?$/)) A.frames[m[1]][(+m[2] || 1) - 1] = b;
-        else if(m = n.match(/^(jump|fall)$/)) A.frames[m[1]][0] = b;
-        else if(m = n.match(/^bg_(\w+)$/)) A.bg[m[1]] = b; else A[n] = b;
-      });
-      for(const k in A.frames) A.frames[k] = A.frames[k].filter(Boolean);
-      setMode(A.frames.idle.length ? 'frames' : 'puppet');
-      report(); ready = true;
-      let seen = false; try{ seen = localStorage.getItem('hl_prologue') === '1'; }catch(_){}
-      seen ? showTitle() : startCine();
-    });
+  loadGroup('core').then(() => {
+    for(const k in A.frames) A.frames[k] = A.frames[k].filter(Boolean);
+    setMode(A.frames.idle.length ? 'frames' : 'puppet');
+    report(); ready = true; applyGfx();
+    let seen = false; try{ seen = localStorage.getItem('hl_prologue') === '1'; }catch(_){}
+    seen ? showTitle() : startCine();
+    setTimeout(prefetchRest, 2500);
+  });
 }
 document.querySelectorAll('#tm button').forEach(b => b.addEventListener('click', () => { loadTheme(b.dataset.t); b.blur(); }));
 loadTheme('harbour');
 
-function sh(ox, oy, b, a = .35){ ctx.shadowColor = `rgba(35,22,10,${a})`; ctx.shadowBlur = b*dpr; ctx.shadowOffsetX = ox*dpr; ctx.shadowOffsetY = oy*dpr; }
+function sh(ox, oy, b, a = .35){ if(lowFx) return; ctx.shadowColor = `rgba(35,22,10,${a})`; ctx.shadowBlur = b*dpr; ctx.shadowOffsetX = ox*dpr; ctx.shadowOffsetY = oy*dpr; }
 
 /* --- paper texture --- */
 const tex = document.createElement('canvas'); tex.width = tex.height = 160;
@@ -760,15 +799,208 @@ const PARTS2 = [{title: CH2TEXT[0].title,
   shuf: [4,2,0,3,1],
   quiz: CH2TEXT[3].quiz
 }];
+/* ===== Chapter Three · Mandalay (Rudyard Kipling, 1890; modern English version). Part One is in 2.5D. ===== */
+const CH3TEXT = [
+ {title: 'Part One · The Old Moulmein Pagoda',
+  lines: ["By the old Moulmein Pagoda, looking lazy at the sea,", "There’s a Burmese girl sitting, and I know she thinks of me;", "For the wind is in the palm trees, and the temple bells all say:", "“Come back, you British soldier; come back to Mandalay!”"],
+  quiz: [
+   {q: "“There’s a Burmese girl sitting, and I know she thinks of me.” Where is the speaker?", o: ["Sitting next to her at the pagoda.", "Far away from her, remembering.", "On a ship arriving in Burma.", "Inside the temple."], a: 1,
+    e: "He talks about her thinking of him, so he must be somewhere else. Later in the song we learn he is back in London, cold and homesick."},
+   {q: "“I know she thinks of me.” How sure can he really be?", o: ["Completely sure: she writes to him every week.", "He hopes so, but he cannot really know.", "She told him so before he left.", "The temple bells told him."], a: 1,
+    e: "He is far away and has no news of her. “I know” shows how much he wants it to be true."},
+   {q: "“The temple bells all say: ‘Come back…’” Bells cannot speak. What is the writer doing?", o: ["Reporting what a priest said.", "Describing a fire alarm.", "Using personification: the speaker hears his own longing in the bells.", "Making a joke about noisy temples."], a: 2,
+    e: "Giving the bells a voice is personification. The call to come back is really what he wishes."},
+   {q: "“The old Moulmein Pagoda, looking lazy at the sea.” What mood does “lazy” create?", o: ["Calm, warm and slow.", "Busy and noisy.", "Frightening and dark.", "Cold and lonely."], a: 0,
+    e: "A building that looks “lazy” suggests a slow, peaceful, sunny place: everything his grey life at home is not."},
+   {q: "Whose voice do we hear in this verse?", o: ["The girl’s: she tells her own story.", "Only the soldier’s: the girl never speaks for herself.", "The temple priest’s.", "A narrator who knows everyone’s thoughts."], a: 1,
+    e: "Everything about the girl comes through the soldier: what she does and what she thinks. How might she tell it?"}
+  ]},
+ {title: 'Part Two · The Road to Mandalay',
+  lines: ["On the road to Mandalay,", "Where the old steamboat fleet lay:", "Can’t you hear their paddles churning from Rangoon to Mandalay?", "On the road to Mandalay,", "Where the flying fishes play,", "And the dawn comes up like thunder out of China across the Bay!"],
+  quiz: [
+   {q: "“Where the old steamboat fleet lay.” Kipling calls it “the old Flotilla”. What is a flotilla?", o: ["A floating market.", "A group of boats or ships.", "A kind of river fish.", "A lighthouse."], a: 1,
+    e: "A flotilla is a fleet of boats. The Irrawaddy Flotilla was a real company of paddle steamers that carried people and goods up the river."},
+   {q: "“Can’t you hear their paddles churning…?” He is in London. Why does he ask this?", o: ["The boats have followed him to London.", "He remembers the sound so clearly he can almost hear it.", "He is asking a sailor for directions.", "He is complaining about the noise."], a: 1,
+    e: "He is thousands of miles away. The memory is so strong that he imagines the sound, and he wants us to hear it too."},
+   {q: "“Where the flying fishes play.” What does the word “play” suggest about this place?", o: ["It is dangerous.", "It is joyful and carefree.", "It is noisy and crowded.", "It is cold and empty."], a: 1,
+    e: "Even the fish are playing. He remembers Burma as a happy, carefree place, unlike his life now."},
+   {q: "“The dawn comes up like thunder.” What does this simile tell us?", o: ["It rains every morning.", "The sunrise is sudden and powerful.", "The mornings are dark and gloomy.", "Thunderstorms wake him up."], a: 1,
+    e: "Near the equator the sun rises very fast. Comparing it to thunder makes the dawn sound sudden, loud and dramatic."},
+   {q: "China is not really across the bay from Burma. What might this mistake suggest?", o: ["Kipling was a geography teacher.", "The soldier remembers a dreamy, romantic East more than real places.", "The map has changed since then.", "China is very close to London."], a: 1,
+    e: "The details are not quite real: the song paints a romantic picture of “the East”, not an accurate one. Whose picture is it?"}
+  ]},
+ {title: 'Part Three · The Teak Creek',
+  lines: ["When the mist was on the rice fields and the sun was setting slow,", "She’d pick up her little banjo and she’d sing “Kulla-lo-lo!”", "With her arm upon my shoulder and her cheek against my cheek,", "We used to watch the steamers and the elephants piling teak.", "Elephants piling teak", "In the sludgy, squdgy creek,", "Where the silence hung so heavy you were half afraid to speak!"],
+  quiz: [
+   {q: "“When the mist was on the rice fields and the sun was setting slow.” When does this memory take place?", o: ["Early in the morning.", "In the evening, as the sun goes down.", "At midday, in the heat.", "In the middle of the night."], a: 1,
+    e: "A setting sun means evening. The slow sunset and the mist make the moment feel calm and dreamy."},
+   {q: "“With her arm upon my shoulder and her cheek against my cheek.” What does this tell us about them?", o: ["They had just met.", "They were close and affectionate.", "They were arguing.", "They were strangers watching the river."], a: 1,
+    e: "Arms on shoulders and cheek to cheek show a warm, close relationship, at least as he remembers it."},
+   {q: "“In the sludgy, squdgy creek.” Why might Kipling use words like “sludgy” and “squdgy”?", o: ["They are the scientific names for mud.", "Their sound helps you almost feel and hear the thick mud.", "To show the soldier cannot spell.", "Because the creek was dangerous."], a: 1,
+    e: "These are sound words: say them aloud and you can almost hear boots squelching in the mud. That makes the memory feel real."},
+   {q: "“The silence hung so heavy you were half afraid to speak.” What mood does this create?", o: ["Loud and exciting.", "Still and heavy, almost magical or a little eerie.", "Angry and tense.", "Silly and funny."], a: 1,
+    e: "Silence that “hangs” like something heavy is a striking image. The place feels so still that speaking might break the spell."},
+   {q: "“We used to watch the steamers.” What do the words “used to” tell us?", o: ["He still watches them every day.", "This happened often in the past, but it does not happen any more.", "He will watch them tomorrow.", "He has never seen a steamer."], a: 1,
+    e: "“Used to” describes a past habit that has stopped. The whole verse is a memory of something he has lost."}
+  ]},
+ {title: 'Part Four · Gritty Paving-Stones',
+  lines: ["I am sick of wasting leather on these gritty paving stones,", "And the awful English drizzle wakes the fever in my bones;", "Though I walk with fifty housemaids out of Chelsea to the Strand,", "And they talk a lot of loving, but what do they understand?", "Beefy face and grubby hand,", "Law! What do they understand?", "I’ve a neater, sweeter maiden in a cleaner, greener land!"],
+  quiz: [
+   {q: "“I am sick of wasting leather on these gritty paving stones.” What is he doing, and how does he feel?", o: ["Running to work, excited.", "Walking the streets with nowhere to go, wearing out his boots: bored and restless.", "Buying new shoes in a shop.", "Mending the pavement as his job."], a: 1,
+    e: "“Wasting leather” means wearing out his boot soles. He wanders London with nothing to do, and he is fed up."},
+   {q: "“The awful English drizzle wakes the fever in my bones.” What might the “fever” be?", o: ["A cold he caught at a football match.", "An illness he picked up in Burma that comes back in the cold and wet.", "He is excited about a party.", "A song he cannot stop singing."], a: 1,
+    e: "Many soldiers brought fevers such as malaria home from the East. The grey weather makes it flare up and reminds him of where he caught it."},
+   {q: "London is “gritty” and full of “drizzle”; Burma is “cleaner, greener”. What is Kipling doing?", o: ["Contrasting the two places to show how unhappy he is at home.", "Proving London is cleaner.", "Describing the same place twice.", "Giving directions."], a: 0,
+    e: "Putting the dull, dirty city next to a bright, green memory is contrast. It makes his homesickness for the East stronger."},
+   {q: "“They talk a lot of loving, but what do they understand?” What does he think of the London women?", o: ["He thinks they understand him perfectly.", "He feels they cannot understand what he has seen, and he looks down on them.", "He wants to marry one of them.", "He thinks they are better than the Burmese girl."], a: 1,
+    e: "He feels nobody at home could understand his experiences, and he is rude about them. Is that fair, or is he just unhappy?"},
+   {q: "“A cleaner, greener land.” Is Burma really “cleaner”, or is something else going on?", o: ["It is a scientific fact.", "His memory has made Burma perfect: he idealises the place he has lost.", "He has never been to Burma.", "He means the laundry there."], a: 1,
+    e: "Memory often polishes the past. He compares the worst of London with the best of his memories: that is why it all seems so perfect."}
+  ]}
+];
+const PARTS3 = [
+ {title: CH3TEXT[0].title,
+  // Part One · The Old Moulmein Pagoda: dusk on temple terraces above the sea; monkeys, crabs, hanging vines, and a paper tiger in the second half
+  first:1, sky:'pagoda_sky', skyF:'saturate(.95)', far:'pagoda_far', farF:'saturate(.7) brightness(.92) contrast(.8) blur(.8px)', farB:470, farH:450,
+  midImg:'pagoda_mid', midF:'saturate(.85) brightness(.85)', midB:560, midH:300,
+  ground:'pagoda_ground', gH:200, gOff:-4, plat:'pagoda_ledge', platTop:.19, flatWater:515, waterBack:true, nogull:true, goal:20000,
+  cookImg:['river_monkey_1','river_monkey_2'], cookH:96, potImg:'river_mango', potW:34,
+  intro:'Dusk at Moulmein. Old temple terraces climb from the shore towards the great golden pagoda, and the jungle has crept over the walls. The first verse is hidden among the ruins, and something striped is moving in the long grass…',
+  tips:'Dodge the monkeys’ mangoes, hop over the crabs, swing on the hanging vines over the water, and back away when the tiger crouches, then jump on it while it sits dazed. It looks fierce, but it is only a paper tiger.',
+  goalText:'then ring the great temple bell at the top of the terraces.',
+  next:'Next: Part Two · The Road to Mandalay.',
+  plats: [
+    {x:-400,y:470,w:3000,h:200,g:1},{x:2860,y:470,w:3340,h:200,g:1},{x:6460,y:470,w:3340,h:200,g:1},{x:10060,y:470,w:3340,h:200,g:1},{x:14000,y:470,w:2900,h:200,g:1},{x:17160,y:470,w:3540,h:200,g:1},
+    {x:1350,y:340,w:260,h:28},
+    {x:3400,y:350,w:240,h:28},{x:3750,y:250,w:240,h:28},
+    {x:4950,y:340,w:240,h:28},{x:5250,y:220,w:260,h:28},
+    {x:7300,y:340,w:260,h:28},{x:7700,y:240,w:240,h:28},
+    {x:8800,y:340,w:240,h:28},
+    {x:11500,y:340,w:240,h:28},{x:11800,y:230,w:260,h:28},
+    {x:15000,y:350,w:240,h:28},{x:15330,y:260,w:240,h:28},{x:15700,y:170,w:260,h:28},
+    {x:18200,y:340,w:260,h:28}
+  ],
+  movers: [],
+  rings: [{x:13600, y:215, ay:-30}, {x:13840, y:215, ay:-30}],
+  hearts: [{x:3870, y:210, v:1}, {x:7820, y:200, v:1}, {x:13720, y:150, v:1}, {x:15450, y:220, v:1}, {x:18330, y:300, v:1}],
+  cooks: [2200, 4500, 6000, 8300, 16400, 19500],
+  crabs: [{x0:600, x1:1300, gy:470}, {x0:3000, x1:3700, gy:470}, {x0:6600, x1:7300, gy:470}, {x0:8900, x1:9600, gy:470}],
+  tigers: [{x0:10500, x1:11300}, {x0:12300, x1:13200}, {x0:14300, x1:15300}, {x0:17600, x1:18800}],
+  verses: [CH3TEXT[0].lines],
+  spots: [[1480,290],[5380,170],[11930,180],[15830,120]],
+  shuf: [2,0,3,1],
+  quiz: CH3TEXT[0].quiz},
+ {title: CH3TEXT[1].title,
+  // Part Two · The Road to Mandalay: dawn on the Irrawaddy, three moored paddle steamers; bosuns, mango-throwing monkeys, flying fish, a paddle wheel to ride
+  first:2, sky:'river_dawn', skyCut:.3, skyCutR:.24, skyF:'saturate(.9) brightness(1.02)', far:'river_bank', farF:'saturate(.5) brightness(.95) contrast(.75) blur(1.2px)', farB:500, farH:230,
+  midImg:'river_bank', midF:'saturate(.85) brightness(.92)', midB:555, midH:330,
+  ground:'river_hull', gH:150, gOff:-6, plat:'nassau_plank', roofImg:'nassau_deck', flatWater:455, nogull:true, goal:20000,
+  cookImg:['river_monkey_1','river_monkey_2'], cookH:96, potImg:'river_mango', potW:34, mateImg:['river_bosun_1','river_bosun_2'],
+  intro:'Dawn on the Irrawaddy. The old paddle steamers lie moored in a line from the Rangoon jetty, smoke curling from their funnels. The chorus is scattered across their decks, and the river is full of flying fish.',
+  tips:'Stomp the bosuns, dodge the monkeys\u2019 mangoes and the leaping fish, bounce on the awnings, hop across the floating barrels, and ride the paddle wheel over the water.',
+  goalText:'then ring the bell on the bow of the last steamer.',
+  next:'Next: Part Three · The Teak Creek.',
+  plats: [
+    {x:-400,y:470,w:1800,h:200,g:1,gk:'nassau_wharf'},{x:1650,y:470,w:2750,h:200,g:1},{x:5100,y:470,w:2300,h:200,g:1},{x:7900,y:470,w:2700,h:200,g:1},{x:11200,y:470,w:2800,h:200,g:1},{x:14700,y:470,w:2900,h:200,g:1},{x:18300,y:470,w:2400,h:200,g:1},
+    {x:780,y:330,w:240,h:28},
+    {x:1730,y:360,w:150,h:28},{x:1900,y:250,w:2000,h:28},
+    {x:5180,y:360,w:150,h:28},{x:5350,y:250,w:1550,h:28},
+    {x:7960,y:250,w:1050,h:28},
+    {x:11280,y:360,w:150,h:28},{x:11400,y:250,w:1900,h:28},
+    {x:14780,y:360,w:150,h:28},{x:14900,y:250,w:2000,h:28},
+    {x:18380,y:360,w:150,h:28},{x:18500,y:250,w:1000,h:28}
+  ],
+  cabins: [{x0:1900, x1:3900, top:250}, {x0:5350, x1:6900, top:250}, {x0:7960, x1:9010, top:250}, {x0:11400, x1:13300, top:250}, {x0:14900, x1:16900, top:250}, {x0:18500, x1:19500, top:250}],
+  wheels: [{x:7650, y:360, r:190, spd:.5}, {x:14250, y:360, r:190, spd:.65}],
+  movers: [{k:'float', w:70, h:16, x0:4600, y0:418, ph:0}, {k:'float', w:70, h:16, x0:4870, y0:418, ph:1.7}, {k:'float', w:70, h:16, x0:10780, y0:418, ph:0.4}, {k:'float', w:70, h:16, x0:11020, y0:418, ph:2.1}, {k:'float', w:70, h:16, x0:14600, y0:418, ph:1.2}, {k:'float', w:70, h:16, x0:17800, y0:418, ph:0.8}, {k:'float', w:70, h:16, x0:18080, y0:418, ph:2.6}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:0*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:1*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:2*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:3*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:4*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:5*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:6*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:14250, cy:360, r:190, a0:7*Math.PI/4+.4, spd:.65}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:0*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:1*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:2*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:3*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:4*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:5*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:6*Math.PI/4, spd:.5}, {k:'paddle', w:110, h:16, cx:7650, cy:360, r:190, a0:7*Math.PI/4, spd:.5}],
+  hearts: [{x:4635, y:300, v:1}, {x:8400, y:210, v:1}, {x:11055, y:300, v:1}, {x:15900, y:210, v:1}, {x:18115, y:300, v:1}],
+  mates: [{x0:2100, x1:3600}, {x0:5300, x1:6000}, {x0:9050, x1:9950}, {x0:11500, x1:12600}, {x0:15000, x1:15800}, {x0:16100, x1:17000}, {x0:19100, x1:19800}],
+  cooks: [3350, 6550, 8650, 13000, 16500, 18900],
+  awnings: [{x:3990, gy:470}, {x:9300, gy:470}, {x:13600, gy:470}, {x:17200, gy:470}],
+  fish: [{x:1525, per:3.3, ph:0}, {x:4735, per:2.9, ph:1.1}, {x:5020, per:3.1, ph:2}, {x:7650, per:3.2, ph:.6}, {x:10900, per:2.9, ph:1.4}, {x:14550, per:2.8, ph:.3}, {x:17950, per:2.7, ph:1.9}],
+  barrels: [{x0:9900, x1:9200, gy:470, per:2.6}, {x0:13200, x1:12000, gy:470, per:2.4}, {x0:19800, x1:19000, gy:470, per:2.3}],
+  verses: [CH3TEXT[1].lines],
+  spots: [[900,290],[4100,130],[7650,120],[12300,210],[14250,110],[17300,130]],
+  shuf: [3,0,5,1,4,2],
+  quiz: CH3TEXT[1].quiz},
+ {title: CH3TEXT[2].title,
+  // Part Three · The Teak Creek: misty rice fields at sunset; floating teak logs that sink under Henry, elephants tossing logs that roll at him
+  first:3, sky:'creek_sky', skyF:'saturate(.9)', far:'creek_far', farF:'saturate(.7) brightness(.95) contrast(.8) blur(.6px)', farB:480, farH:380,
+  midImg:'creek_mid', midF:'saturate(.8) brightness(.82)', midB:560, midH:250,
+  ground:'creek_ground', gH:200, gOff:-20, plat:'creek_plat', platTop:.5, flatWater:478, waterBack:true, waterImg:'creek_mud', goal:22000,
+  cookImg:['river_monkey_1','river_monkey_2'], cookH:96, potImg:'river_mango', potW:34, barrelImg:'creek_log', elephants:true,
+  intro:'Evening mist lies on the rice fields. Down in the sludgy creek the working elephants are piling teak, and the silence hangs so heavy you are half afraid to speak. The third verse is scattered along the banks.',
+  tips:'Hop across the floating teak logs, but keep moving: they sink if you stand still. Jump the logs the elephants send rolling, dodge the monkeys’ mangoes and back away when the tiger crouches.',
+  goalText:'then ring the bell at the far end of the creek.',
+  next:'Next: Part Four · Gritty Paving-Stones.',
+  plats: [
+    {x:-400,y:470,w:3400,h:200,g:1},{x:3700,y:470,w:3700,h:200,g:1},{x:8300,y:470,w:3500,h:200,g:1},{x:12500,y:470,w:3700,h:200,g:1},{x:17200,y:470,w:5500,h:200,g:1},
+    {x:1380,y:340,w:260,h:28},
+    {x:4700,y:340,w:240,h:28},{x:5050,y:220,w:280,h:28},
+    {x:9100,y:350,w:240,h:28},{x:9450,y:230,w:260,h:28},
+    {x:10600,y:330,w:240,h:28},
+    {x:14300,y:340,w:240,h:28},{x:14650,y:220,w:280,h:28},
+    {x:18200,y:340,w:260,h:28},
+    {x:19300,y:350,w:240,h:28},{x:19650,y:230,w:280,h:28},
+    {x:20600,y:330,w:240,h:28}
+  ],
+  movers: [
+    {k:'log', w:150, h:16, x0:3150, y0:462, ph:0}, {k:'log', w:150, h:16, x0:3420, y0:462, ph:1.3},
+    {k:'log', w:150, h:16, x0:7540, y0:462, ph:.4}, {k:'log', w:150, h:16, x0:7800, y0:462, ph:2}, {k:'log', w:150, h:16, x0:8060, y0:462, ph:1},
+    {k:'log', w:150, h:16, x0:11950, y0:462, ph:.7}, {k:'log', w:150, h:16, x0:12220, y0:462, ph:2.4},
+    {k:'log', w:150, h:16, x0:16340, y0:462, ph:0}, {k:'log', w:150, h:16, x0:16600, y0:462, ph:1.5}, {k:'log', w:150, h:16, x0:16860, y0:462, ph:.9}
+  ],
+  hearts: [{x:3495, y:380, v:1}, {x:7875, y:380, v:1}, {x:10720, y:280, v:1}, {x:16675, y:380, v:1}, {x:20720, y:280, v:1}],
+  cooks: [2300, 6000, 10200, 18800, 21500],
+  tigers: [{x0:12800, x1:13700}],
+  barrels: [{x0:7250, x1:5500, gy:470, per:3.2}, {x0:16050, x1:14100, gy:470, per:3}, {x0:21300, x1:19100, gy:470, per:2.8}],
+  verses: [CH3TEXT[2].lines],
+  spots: [[1510,290],[3495,405],[5190,170],[9580,180],[12295,405],[14790,170],[19790,180]],
+  shuf: [4,1,6,0,3,5,2],
+  quiz: CH3TEXT[2].quiz},
+ {title: CH3TEXT[3].title,
+  // Part Four · Gritty Paving-Stones: a wet London street at night; bobbies with lanterns, chimney sweeps throwing soot, omnibuses to ride, awnings to bounce on
+  first:5, sky:'london_sky', skyF:'saturate(.8) brightness(.9)', far:'london_far', farF:'saturate(.6) brightness(.8) contrast(.8) blur(.8px)', farB:440, farH:380,
+  midImg:'london_mid', midF:'saturate(.9) brightness(.85)', midB:520, midH:300,
+  ground:'london_ground', gH:200, gOff:-6, plat:'london_plat', platTop:.52, nogull:true, noWaves:true, rain:true, goal:22000,
+  cookImg:['london_sweep_1','london_sweep_2'], cookH:116, potImg:'london_soot', potW:44, copImg:['london_bobby_1','london_bobby_2'], awnImg:'london_awning',
+  intro:'London, years later. The soldier is home, and he hates it: grey streets, gaslight, and a drizzle that never stops. The fifth verse is scattered across the wet city.',
+  tips:'Keep out of the bobbies’ lantern light, dodge the chimney sweeps’ soot, bounce on the shop awnings and ride the omnibus roofs up to the window ledges.',
+  goalText:'then ring the bell at the end of the street.',
+  next:'Next: East of Suez.',
+  plats: [
+    {x:-400,y:470,w:23200,h:200,g:1},
+    {x:1300,y:330,w:260,h:28},
+    {x:3600,y:340,w:240,h:28},{x:3950,y:220,w:280,h:28},
+    {x:6800,y:330,w:240,h:28},
+    {x:8600,y:200,w:280,h:28},
+    {x:10400,y:340,w:240,h:28},{x:10750,y:220,w:280,h:28},
+    {x:13300,y:190,w:280,h:28},
+    {x:15600,y:330,w:260,h:28},
+    {x:17600,y:200,w:280,h:28},
+    {x:19800,y:340,w:240,h:28},{x:20150,y:220,w:280,h:28}
+  ],
+  movers: [{k:'bus', w:275, h:16, ax:4900, bx:6700, y0:306, spd:110}, {k:'bus', w:275, h:16, ax:12300, bx:14300, y0:306, spd:120}],
+  hearts: [{x:2615, y:250, v:1}, {x:6930, y:280, v:1}, {x:12115, y:250, v:1}, {x:15730, y:280, v:1}, {x:21000, y:330, v:1}],
+  cooks: [3300, 7600, 11900, 16300, 19400],
+  cops: [{x0:2800, x1:3500}, {x0:5500, x1:6300}, {x0:9200, x1:10100}, {x0:11000, x1:11700}, {x0:14700, x1:15400}, {x0:18200, x1:19100}, {x0:20800, x1:21600}],
+  awnings: [{x:2500, gy:470}, {x:8300, gy:470}, {x:12000, gy:470}, {x:17300, gy:470}],
+  verses: [CH3TEXT[3].lines],
+  spots: [[1430,280],[4090,170],[8740,150],[10890,170],[13440,140],[17740,150],[20290,170]],
+  shuf: [3,6,0,5,2,4,1],
+  quiz: CH3TEXT[3].quiz}];
 const CHS = [
   {name:'Chapter One', song:'Sir Patrick Spens', parts:PARTS1, card:'chapter1', boss:true,
    quote:'The king sits in Dunfermline town,<br>Drinking the blood-red wine:<br>“Oh, where will I find a good sailor<br>To sail this ship of mine?”'},
   {name:'Chapter Two', song:'The John B. Sails', parts:PARTS2, card:'chapter2', boss:true,
-   quote:'We sailed on the sloop John B,<br>My grandfather and me.<br>All round Nassau town we did roam.'}
+   quote:'We sailed on the sloop John B,<br>My grandfather and me.<br>All round Nassau town we did roam.'},
+  {name:'Chapter Three', song:'Mandalay', parts:PARTS3, card:'chapter3', boss:true,
+   quote:'For the wind is in the palm-trees,<br>and the temple-bells they say:<br>\u201CCome you back, you British soldier;<br>come you back to Mandalay!\u201D'}
 ];
 let chap = 0;
-function setChapter(c){ chap = c; sfx.setTune(c === 1 ? 'johnb' : 'spens'); PARTS = CHS[c].parts; CHAPTER = CHS[c].name + ' · ' + CHS[c].song; loadProg(); loadPart(0); }
-let partI = 0, PART, plats, movers, hearts, VERSES, LINES, bottles, QUIZ, GOAL, jellies = [], strokeT = 0, awns = [], nets = [], crabs = [], fishes = [], cops = [], mates = [], pigs = [], cooks = [], pots = [], roll = 0, swRings = [], barrelSp = [], barrels = [];
+function setChapter(c){ kill3D(); boss = null; bossBar.hidden = true; chap = c; releaseOthers(c); loadChapter(c); sfx.setTune(c === 2 ? 'mandalay' : c === 1 ? 'johnb' : 'spens'); PARTS = CHS[c].parts; CHAPTER = CHS[c].name + ' · ' + CHS[c].song; loadProg(); loadPart(0); }
+let partI = 0, PART, plats, movers, hearts, VERSES, LINES, bottles, QUIZ, GOAL, jellies = [], strokeT = 0, awns = [], nets = [], crabs = [], fishes = [], cops = [], mates = [], pigs = [], cooks = [], pots = [], tigers = [], tigerTold = 0, roll = 0, swRings = [], barrelSp = [], barrels = [];
+const CH = () => PART.cookH || 146;
 const PIG = {w: 96, h: 66}, COOK = {h: 146, w: 60}, COP = {h: 142, beam: 330}, MATE = {h: 152, w: 70}, CRATE = {w: 112}, CRAB = {w: 62, h: 40}, AWN = {w: 230, top: 64}, BARREL_R = 30, SWING_L = 150;
 let MAXH = 6;   // hearts counted in halves: 3 hearts, or 5 in easy mode
 const G = {on:false, t:3, x:0, y:0, x0:0};   // the seagull
@@ -777,7 +1009,7 @@ const DUST = [], DUSTC = ['#f4ead2', '#c9ab7a', '#8f6b45', '#e2cfa6'];
 function loadPart(i){ DUST.length = 0; JU.sh = JU.stop = JU.sq = JU.sqv = 0;
   partI = i; PART = PARTS[i];
   plats = PART.plats; GOAL = PART.goal; VERSES = PART.verses; QUIZ = PART.quiz;
-  movers = PART.movers; movers.forEach(m => { m.x = m.x0 ?? m.ax; m.y = m.y0 ?? m.ay; m.dx = m.dy = 0; });
+  movers = PART.movers; movers.forEach(m => { m.x = m.k === 'bus' ? m.bx : m.x0 ?? m.ax; m.y = m.y0 ?? m.ay; m.dx = m.dy = 0; m.gone = 0; m.sink = 0; });
   hearts = PART.hearts.map(h => ({...h, got:false}));
   LINES = VERSES.flatMap((v, vi) => v.map((t, li) => ({t, vi, li})));
   bottles = PART.spots.map(([x, y], k) => ({x, y, line: PART.shuf[k], got: false}));
@@ -785,6 +1017,7 @@ function loadPart(i){ DUST.length = 0; JU.sh = JU.stop = JU.sq = JU.sqv = 0;
   jellies = (PART.jellies || []).map(j => ({...j, cy: j.y}));
   cops = (PART.cops || []).map((c, i) => ({...c, x: c.x0 + (c.x1 - c.x0)*.5, dir: i % 2 ? 1 : -1, pause: 0, turnT: 3 + i})); mates = (PART.mates || []).map(m => ({...m, x: m.x0 + 200, dir: 1, mode: 'walk', t: 0}));
   pigs = (PART.pigs || []).map((g, i) => ({...g, x: g.x0 + (g.x1 - g.x0)*(i % 2 ? .7 : .3), dir: i % 2 ? -1 : 1, pause: 0, dizzy: 0})); cooks = (PART.cooks || []).map((x, i) => ({x, t: 1 + i*.4, threw: 0, dizzy: 0, face: -1})); pots = [];
+  tigers = (PART.tigers || []).map((t, i) => ({...t, x: t.x0 + (t.x1 - t.x0)*.5, dir: i % 2 ? 1 : -1, mode: 'walk', t: 0, u: 0, y: 0, lx0: 0, lx1: 0, cool: 0})); tigerTold = 0;
   nets = PART.nets || []; fishes = (PART.fish || []).map(f => ({...f, t: f.ph, dir: 1})); crabs = (PART.crabs || []).map(c => ({...c, x: c.x0 + Math.random()*(c.x1 - c.x0), dir: Math.random() < .5 ? -1 : 1, dead: 0}));
   awns = (PART.awnings || []).map(a => ({...a, sq: 0})); swRings = PART.rings || []; barrelSp = (PART.barrels || []).map(b => ({...b, t: 0})); barrels = [];
 }
@@ -913,6 +1146,7 @@ let time = 0;
 function update(dt){
   time += dt;
   if(state !== 'play'){ for(const k in keys) keys[k] = 0; }
+  if(boss && boss.raft){ raftStep(dt); return; }
   if(state === 'intro'){
     intro.t += dt;
     if(intro.t > .6 && P.x < 80) keys.r = 1;               // walks in from off-screen
@@ -973,8 +1207,18 @@ function update(dt){
   for(const m of movers){
     const ox = m.x, oy = m.y, u = (1 - Math.cos(time*2*Math.PI/m.per + m.ph))/2;
     if(m.k === 'boat'){ m.x = m.ax + (m.bx - m.ax)*u; m.y = m.y0 + Math.sin(time*1.7 + 1)*4; }
+    else if(m.k === 'float'){ m.x = m.x0; m.y = m.y0 + Math.sin(time*1.6 + m.ph)*10; }
+    else if(m.k === 'bus'){
+      if(m.gone > 0){ m.gone -= dt; m.y = 900; if(m.gone <= 0){ m.x = m.bx; m.y = m.y0; } }
+      else { m.x -= m.spd*(settings.easy ? .8 : 1)*dt; m.y = m.y0 + Math.abs(Math.sin(time*5))*-2; if(m.x < m.ax){ m.gone = 2; m.y = 900; } } }
+    else if(m.k === 'log'){   // a floating teak log: sinks slowly while Henry stands on it, goes under, then bobs back up
+      m.x = m.x0; const on = P.on === m;
+      if(m.gone > 0){ m.gone -= dt; m.y = 900; if(m.gone <= 0){ m.sink = .6; m.y = m.y0 + 24; } }
+      else { m.sink = Math.max(0, Math.min(1, (m.sink || 0) + (on ? dt/(settings.easy ? 2.8 : 1.9) : -dt/1.4)));
+        m.y = m.y0 + Math.sin(time*1.4 + m.ph)*3 + m.sink*m.sink*34; if(m.sink >= 1){ m.gone = 1.6; m.y = 900; sfx.play('swim'); } } }
+    else if(m.k === 'paddle'){ const a = m.a0 + time*m.spd*(settings.easy ? .75 : 1); m.x = m.cx + Math.cos(a)*m.r - m.w/2; m.y = m.cy + Math.sin(a)*m.r; }
     else m.y = m.ay + (m.by - m.ay)*u;
-    m.dx = m.x - ox; m.dy = m.y - oy;
+    m.dx = m.x - ox; m.dy = m.y - oy; if(m.y > 800 || oy > 800) m.dy = 0;
   }
   if(P.on){ P.x += P.on.dx; P.y += P.on.dy; }
 
@@ -991,7 +1235,8 @@ function update(dt){
     P.vy = 0;
   }
   if(P.vy >= 0) for(const m of movers){
-    if(P.x < m.x + m.w && P.x + P.w > m.x && feet0 <= m.y + Math.max(0, m.dy) + .5 && P.y + P.h >= m.y){
+    if(m.y > 800) continue;
+    if(P.x < m.x + m.w && P.x + P.w > m.x && feet0 <= Math.max(m.y, m.y - m.dy) + .5 && P.y + P.h >= m.y){
       P.y = m.y - P.h; P.vy = 0; P.g = true; P.on = m;
     }
   }
@@ -1061,6 +1306,30 @@ function update(dt){
       else if(m.mode !== 'dizzy' && !P.hurt) hurt(1, true);
     }
   }
+  // the paper tiger: prowls; when it spots Henry it crouches and marks where it will land (a shadow), pounces there,
+  // then sits dazed and harmless for a moment: that is the time to stomp it, and it folds flat
+  for(const g of tigers){
+    g.t -= dt; g.cool -= dt;
+    const px = P.x + P.w/2, dx = px - g.x, feet = P.y + P.h, level = feet > 380 && !P.sw && !P.cl;
+    if(g.mode === 'walk'){
+      g.x += g.dir*(settings.easy ? 55 : 75)*dt; if(g.x > g.x1){ g.x = g.x1; g.dir = -1; } if(g.x < g.x0){ g.x = g.x0; g.dir = 1; }
+      if(state === 'play' && g.cool <= 0 && level && Math.abs(dx) < 420 && Math.sign(dx) === g.dir){
+        g.mode = 'crouch'; g.t = settings.easy ? 1.5 : 1.1; sfx.play('roar');
+        g.lx0 = g.x; g.lx1 = Math.max(g.x0 - 80, Math.min(g.x1 + 80, g.x + Math.max(-300, Math.min(300, dx))));   // the landing spot is fixed now: step away from the shadow
+        if(!tigerTold){ tigerTold = 1; toast('A tiger!', 'When it crouches, back away; then jump on it while it sits dazed'); } }
+    } else if(g.mode === 'crouch'){ if(g.t <= 0){ g.mode = 'leap'; g.u = 0; sfx.play('whoosh'); } }
+    else if(g.mode === 'leap'){
+      g.u += dt/.75; const u = Math.min(1, g.u); g.x = g.lx0 + (g.lx1 - g.lx0)*u; g.y = -170*Math.sin(Math.PI*u);
+      if(u >= 1){ g.mode = 'land'; g.t = settings.easy ? 2 : 1.4; g.y = 0; sfx.play('land'); }
+    } else if(g.mode === 'land' && g.t <= 0){ g.mode = 'walk'; g.cool = 1.5; }
+    else if(g.mode === 'flat' && g.t <= 0){ g.mode = 'walk'; g.cool = 2.5; }
+    const bw = g.mode === 'leap' ? 150 : 140, bh = g.mode === 'flat' ? 30 : g.mode === 'crouch' ? 58 : 76, bot = 470 + g.y, top = bot - bh;
+    if(state === 'play' && g.mode !== 'flat' && !P.sw && !P.cl && !P.mt && P.x < g.x + bw/2 && P.x + P.w > g.x - bw/2 && feet > top + 6 && P.y < bot){
+      if(g.mode !== 'leap' && P.vy > 60 && feet - top < 44){ g.mode = 'flat'; g.t = settings.easy ? 6 : 5; P.vy = keys.j ? -950 : -760; P.boing = true; P.g = false; sfx.play('bounce');
+        if(tigerTold < 2){ tigerTold = 2; toast('Just a paper tiger!', 'Something that looks fierce but is really harmless is called “a paper tiger”'); } }
+      else if(g.mode !== 'land' && !P.hurt){ hurt(1, true); g.cool = 2; if(g.mode === 'walk') g.dir = -g.dir; }
+    }
+  }
   // the runaway pig: gallops up and down the deck, turns at the ends; land on it to stun it
   for(const g of pigs){
     if(g.dizzy > 0){ g.dizzy -= dt; continue; }
@@ -1080,10 +1349,10 @@ function update(dt){
     const nearRope = P.sw || P.cl || swRings.some(r => Math.abs(r.x - (P.x + P.w/2)) < 450);
     if(state === 'play' && c.t <= 0 && !nearRope && Math.abs(dx) < 620 && Math.abs(dx) > 50){
       c.t = settings.easy ? 3.3 : 2.4; c.threw = .35;
-      const sx = c.x + c.face*28, sy = 470 - COOK.h*.62, tx = P.x + P.w/2 + P.vx*.35, ty = P.y + P.h*.4, T = Math.max(.75, Math.min(1.3, Math.abs(tx - sx)/430)), g = 1300;
+      const sx = c.x + c.face*28, sy = 470 - CH()*.62, tx = P.x + P.w/2 + P.vx*.35, ty = P.y + P.h*.4, T = Math.max(.75, Math.min(1.3, Math.abs(tx - sx)/430)), g = 1300;
       pots.push({x: sx, y: sy, vx: (tx - sx)/T, vy: (ty - sy - .5*g*T*T)/T, rot: 0}); sfx.play('whoosh');
     }
-    const top = 470 - COOK.h;
+    const top = 470 - CH();
     if(state === 'play' && !P.sw && !P.cl && P.vy > 120 && P.x < c.x + COOK.w/2 && P.x + P.w > c.x - COOK.w/2 && P.y + P.h > top && P.y + P.h - top < 30){
       c.dizzy = 3; c.t = 1.5; P.vy = keys.j ? -900 : -720; P.boing = true; P.g = false; sfx.play('bounce');
     }
@@ -1155,7 +1424,7 @@ const FALL = {lt:15,ls:-25,rt:-20,rs:-15,la:115,ra:75,b:0};
 
 let S = null, shake = [0,0], cam = 0;
 // Henry's frame-by-frame animation: which drawing to show, and at what height (px on screen)
-const FH = {throw_1:142, throw_2:132, climb:132, climb_3:138, mantle_1:142, mantle_2:136, idle:134, run:122, jump_0:129, jump:146, jump_2:143, fall:132, fall_2:150, land:117, crouch:86, swim_1:105, swim_2:78, swim_3:78, swing_1:150, swing_2:160};
+const FH = {front_idle:134, back_idle:134, front_hop_1:112, front_hop_2:124, back_hop_1:116, back_hop_2:120, throw_1:142, throw_2:132, climb:132, climb_3:138, mantle_1:142, mantle_2:136, idle:134, run:122, jump_0:129, jump:146, jump_2:143, fall:132, fall_2:150, land:117, crouch:86, swim_1:105, swim_2:78, swim_3:78, swing_1:150, swing_2:160};
 const fh = n => FH[n] || FH[n.replace(/_\d+$/, '')] || 130;
 const FX = {cur:null, prev:null, u:1, dur:0};
 function frameName(){
@@ -1215,8 +1484,8 @@ function hills(par, base, amp, col, seed, trees){
 
 function drawWorld(){
   const skyIm = (PART.sky && A[PART.sky]) || A.bg.sky;
-  if(skyIm){ const im = skyIm, s = Math.max((W+20)/im.width, (H+20)/im.height);
-    ctx.drawImage(baked(im, PART.skyF), -10 - (S.cam*.02) % 10, -10, im.width*s, im.height*s); }
+  if(skyIm){ const im = skyIm, cut = PART.skyCut || 0, iw = im.width*(1 - cut - (PART.skyCutR || 0)), s = Math.max((W+20)/iw, (H+20)/im.height);
+    ctx.drawImage(baked(im, PART.skyF), im.width*cut, 0, iw, im.height, -10 - (S.cam*.02) % 10, -10, iw*s, im.height*s); }
   else { const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#a9d3dd'); g.addColorStop(1,'#efe1c2');
     paper(rect(-10,-10,W+20,H+20), g, 1, {jag:0, sh:0, tex:.6}); }
 
@@ -1252,7 +1521,8 @@ function drawWorld(){
   }
   if(boss) drawKraken();
   ctx.save(); ctx.globalAlpha = 1 - S.uw;
-  if(A.waves_back) waves(A.waves_back, 1, H+14, 100*(PART.storm ? 1.3 : 1), 1);
+  if(PART.flatWater && A.river_water) flatWater(PART.flatWater, 0);
+  else if(A.waves_back && !PART.noWaves) waves(A.waves_back, 1, H+14, 100*(PART.storm ? 1.3 : 1), 1);
   ctx.restore();
   if(PART.currents && S.uw > 0) layer(1, off => {   // currents: faint streaks drifting the way they push
     ctx.strokeStyle = 'rgba(220,235,240,.28)'; ctx.lineWidth = 2; ctx.beginPath();
@@ -1273,6 +1543,7 @@ function drawWorld(){
       ctx.drawImage(mt, cx - tw*.481, top, tw, th); ctx.restore();
     } else paper(rect(cx - 7, p.y - 60, 14, base.y - p.y + 70), '#4a3a30', 300 + n, {jag:1, blur:6, oy:4});
   }));
+  if(PART.cabins || PART.wheels) layer(1, drawCabins);
   if(PART.masts) layer(1, drawMasts);
   layer(1, off => {
     plats.forEach((p, n) => {
@@ -1295,7 +1566,8 @@ function drawWorld(){
           paper(rect(p.x, p.y+th-30, p.w, p.h-th+30), '#3a3236', n*50, {jag:2, sh:0});
           ctx.beginPath(); ctx.rect(p.x-1, p.y-40, p.w+2, th+50); ctx.clip();
           tileX(im, p.x, p.x, p.x+p.w, p.y + (p.go ?? PART.gOff), w, th);
-        } else { const w = p.w+16, d = wob(p); if(d){ ctx.translate(p.x + p.w/2, p.y + d); ctx.rotate(d*.004); ctx.translate(-p.x - p.w/2, -p.y); } ctx.drawImage(im, p.x-8, p.y-8, w, w*im.height/im.width); }
+        } else if(p.roof || PART.roofImg){ const im2 = A[PART.roofImg] || im, th = 42, w = im2.width*th/im2.height; ctx.beginPath(); ctx.rect(p.x - 6, p.y - 20, p.w + 12, th + 30); ctx.clip(); tileX(im2, p.x - 6, p.x - 6, p.x + p.w + 6, p.y - 8, w, th); }
+        else { const w = p.w+16, h = w*im.height/im.width, d = wob(p); if(d){ ctx.translate(p.x + p.w/2, p.y + d); ctx.rotate(d*.004); ctx.translate(-p.x - p.w/2, -p.y); } ctx.drawImage(im, p.x-8, PART.platTop != null ? p.y + 2 - PART.platTop*h : p.y-8, w, h); }
         ctx.restore(); return;
       }
       paper(rect(p.x, p.y+6, p.w, p.h-6), p.g ? '#9a6644' : '#b07a4f', n*50, {jag:2.5, blur:8, oy:6});
@@ -1319,6 +1591,19 @@ function drawWorld(){
 function tileY(im, x, y0, y1, w){ const h = im.height*w/im.width; ctx.save(); for(let y = y0, n = 0; y < y1; y += h - 1, n++){
   const hh = Math.min(h, y1 - y + 1); if(n % 2){ ctx.save(); ctx.translate(x, y + hh); ctx.scale(1, -1); ctx.drawImage(im, 0, 0, im.width, im.height*hh/h, 0, 0, w, hh); ctx.restore(); } else ctx.drawImage(im, 0, 0, im.width, im.height*hh/h, x, y, w, hh); } ctx.restore(); }
 // Part Two: a mast under every yard, down into the water
+function drawCabins(){
+  const cab = A.river_cabin, rail = A.river_railing, fun = A.river_funnel, wh = A.river_wheel;
+  for(const c of PART.cabins || []){
+    if(c.x1 < S.cam - 60 || c.x0 > S.cam + W + 60) continue;
+    if(fun){ const fh2 = 230, fw = fun.width*fh2/fun.height; ctx.save(); sh(3, 6, 8); ctx.drawImage(fun, c.x0 + (c.x1 - c.x0)*.35 - fw/2, c.top - fh2 + 6, fw, fh2); ctx.restore(); }
+    if(cab){ const h = 470 - c.top, w = cab.width*h/cab.height; ctx.save(); ctx.beginPath(); ctx.rect(c.x0, c.top, c.x1 - c.x0, h); ctx.clip(); for(let x = c.x0; x < c.x1; x += w - 1) ctx.drawImage(cab, x, c.top, w, h); ctx.restore(); }
+    if(rail){ const h = 58, w = rail.width*h/rail.height; ctx.save(); sh(2, 4, 5); ctx.beginPath(); ctx.rect(c.x0, c.top - h - 4, c.x1 - c.x0, h + 8); ctx.clip(); for(let x = c.x0; x < c.x1; x += w - 1) ctx.drawImage(rail, x, c.top - h + 2, w, h); ctx.restore(); }
+  }
+  for(const w of PART.wheels || []){
+    if(!wh || w.x + w.r < S.cam - 60 || w.x - w.r > S.cam + W + 60) continue;
+    const d = w.r*2.3; ctx.save(); sh(3, 6, 8); ctx.translate(w.x, w.y); ctx.rotate(S.t*w.spd*(settings.easy ? .75 : 1)); ctx.drawImage(wh, -d/2, -d/2, d, d); ctx.restore();
+  }
+}
 function drawMasts(){ const im = A.nassau_mast; if(!im) return;
   ctx.save(); for(const p of plats){ if(p.g || p.x > S.cam + W + 60 || p.x + p.w < S.cam - 60) continue; tileY(im, p.x + p.w/2 - 13, p.y - 30, 560, 26); } ctx.restore(); }
 // Chapter Two street furniture: posts for the rings, the awnings, rolling barrels
@@ -1349,21 +1634,29 @@ function drawNassau(){
     if(im){ ctx.save(); sh(3, 6, 8); ctx.drawImage(im, ix, iy, w, h); ctx.restore(); }
   }
   for(const a of awns){
-    const im = A.nassau_awning; if(!im) continue;
+    const im = A[PART.awnImg || 'nassau_awning']; if(!im) continue;
     const w = AWN.w, h = im.height*w/im.width, k = 1 - .12*Math.sin(a.sq*Math.PI);
+    if(PART.awnImg){ ctx.save(); ctx.beginPath(); ctx.rect(a.x - 30, 0, w + 60, a.gy); ctx.clip(); sh(3, 6, 8); ctx.translate(a.x, a.gy - AWN.top); ctx.scale(1, k); ctx.drawImage(im, 0, -.15*h, w, h); ctx.restore(); continue; }   // a wall-bracket awning: canvas level with the bounce
     ctx.save(); sh(3, 6, 8); ctx.translate(a.x, a.gy); ctx.scale(1, k); ctx.drawImage(im, 0, -h, w, h); ctx.restore();
   }
   for(const x of PART.trunks || []){ const im = A.nassau_trunk; if(!im) continue; const w = 96, h = im.height*w/im.width; ctx.save(); sh(3, 6, 8); ctx.drawImage(im, x - w/2, 474 - h, w, h); ctx.restore(); }
   for(const c of cops){
-    const walking = !(c.pause > 0), im = A[walking && Math.floor(S.t*4 + c.x0) % 2 ? 'nassau_constable_2' : 'nassau_constable_1']; if(!im) continue;
+    const walking = !(c.pause > 0), ci = PART.copImg || ['nassau_constable_1', 'nassau_constable_2'], im = A[walking && Math.floor(S.t*4 + c.x0) % 2 ? ci[1] : ci[0]]; if(!im) continue;
     const h = COP.h, w = im.width*h/im.height, bob = walking ? Math.abs(Math.sin(S.t*8 + c.x0))*-3 : 0;
     ctx.save(); sh(3, 6, 8); ctx.translate(c.x, 472 + bob); ctx.scale(c.dir, 1); ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
   }
   for(const m of mates){
-    const fast = m.mode === 'charge', im = A[Math.floor(S.t*(fast ? 11 : 4) + m.x0) % 2 ? 'nassau_mate_2' : 'nassau_mate_1']; if(!im) continue;
+    const fast = m.mode === 'charge', mi = PART.mateImg || ['nassau_mate_1', 'nassau_mate_2'], im = A[Math.floor(S.t*(fast ? 11 : 4) + m.x0) % 2 ? mi[1] : mi[0]]; if(!im) continue;
     const h = MATE.h, w = im.width*h/im.height;
     ctx.save(); sh(3, 6, 8); ctx.translate(m.x, 472); ctx.scale(m.dir, 1);
     if(m.mode === 'dizzy') ctx.rotate(Math.sin(S.t*9)*.07); if(m.mode === 'snort') ctx.translate(-4 + Math.sin(S.t*40)*2, 0);
+    ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
+  }
+  for(const g of tigers){
+    const fr = g.mode === 'flat' ? 'flat' : g.mode === 'leap' ? 'leap' : g.mode === 'walk' ? (Math.floor(S.t*5 + g.x0) % 2 ? 'walk_2' : 'walk_1') : 'crouch', im = A['pagoda_tiger_' + fr]; if(!im) continue;
+    const w = 225*im.width/520, h = im.height*w/im.width;
+    ctx.save(); sh(3, 6, 8); ctx.translate(g.x, 476 + g.y); ctx.scale(g.dir, 1);
+    if(g.mode === 'crouch') ctx.translate(Math.sin(S.t*34)*2.5, 0); if(g.mode === 'leap') ctx.rotate((g.u - .5)*.5); if(g.mode === 'flat') ctx.scale(1, .8 + .04*Math.sin(S.t*6));
     ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
   }
   for(const g of pigs){
@@ -1372,11 +1665,11 @@ function drawNassau(){
     ctx.save(); sh(3, 6, 8); ctx.translate(g.x, 474 + bob); ctx.scale(g.dir, 1); if(g.dizzy > 0) ctx.rotate(Math.sin(S.t*12)*.12); ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
   }
   for(const c of cooks){
-    const im = A[c.threw > 0 ? 'nassau_cook_2' : 'nassau_cook_1']; if(!im) continue;
-    const h = COOK.h, w = im.width*h/im.height;
+    const ci = PART.cookImg || ['nassau_cook_1', 'nassau_cook_2'], im = A[c.threw > 0 ? ci[1] : ci[0]]; if(!im) continue;
+    const h = CH(), w = im.width*h/im.height;
     ctx.save(); sh(3, 6, 8); ctx.translate(c.x, 474); ctx.scale(c.face, 1); if(c.dizzy > 0){ ctx.rotate(Math.sin(S.t*9)*.08); ctx.globalAlpha = .85; } ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
   }
-  for(const o of pots){ const im = A.nassau_pot; if(!im) continue; const w = 46, h = im.height*w/im.width; ctx.save(); sh(3, 6, 8); ctx.translate(o.x, o.y); ctx.rotate(o.rot); ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore(); }
+  for(const o of pots){ const im = A[PART.potImg || 'nassau_pot']; if(!im) continue; const w = PART.potW || 46, h = im.height*w/im.width; ctx.save(); sh(3, 6, 8); ctx.translate(o.x, o.y); ctx.rotate(o.rot); ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore(); }
   for(const f of fishes){
     const sp = A.nassau_splash, fi = A.nassau_fish;
     if(sp && (f.warn || (f.leap >= 0 && (f.leap < .15 || f.leap > .85)))){
@@ -1395,8 +1688,13 @@ function drawNassau(){
     const w = CRAB.w*1.5, h = im.height*w/im.width;
     ctx.save(); sh(2, 4, 5); ctx.translate(c.x, c.gy); ctx.scale(c.dir, 1); ctx.drawImage(im, -w/2, -h + 4, w, h); ctx.restore();
   }
+  if(PART.elephants) for(const sp of barrelSp){   // the elephant beside each stack tosses the next log
+    const toss = sp.t > (sp.per*(settings.easy ? 1.35 : 1)) - .5 || sp.t < .35, im = A[toss ? 'creek_elephant_2' : 'creek_elephant_1']; if(!im) continue;
+    const w = 250*im.width/520, h = im.height*w/im.width;
+    ctx.save(); sh(3, 6, 8); ctx.translate(sp.x0 + 110, 476); ctx.scale(-1, 1); ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
+  }
   for(const b of barrels){
-    const im = A.nassau_barrel, d = BARREL_R*2;
+    const im = A[PART.barrelImg || 'nassau_barrel'], d = BARREL_R*2;
     ctx.save(); sh(3, 6, 8); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
     if(im) ctx.drawImage(im, -d/2, -d/2, d, d); else { ctx.fillStyle = '#8a5a34'; ctx.beginPath(); ctx.arc(0, 0, BARREL_R, 0, 7); ctx.fill(); }
     ctx.restore();
@@ -1407,8 +1705,8 @@ function drawNassau(){
 const FCACHE = new Map();
 function baked(im, filter){
   if(!im || !filter || filter === 'none') return im;
-  const key = (im.src || im.__id || (im.__id = Math.random())) + '|' + filter; let c = FCACHE.get(key);
-  if(!c){ c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = filter; g.drawImage(im, 0, 0); FCACHE.set(key, c); }
+  const key = (im.__id || im.src || (im.__id = Math.random())) + '|' + filter; let c = FCACHE.get(key);
+  if(!c){ c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = filter; g.drawImage(im, 0, 0); c.__src = im; FCACHE.set(key, c); }
   return c;
 }
 function tileX(im, ox, x0, x1, y, w, h){
@@ -1502,7 +1800,22 @@ function waves(im, par, bottom, h, dir){
   const sw = PART.swell || 1, w = im.width*h/im.height, dx = Math.sin(S.t*1.1*sw)*26*dir*sw, dy = Math.sin(S.t*1.7*sw + dir)*3*sw*2;
   layer(par, off => { ctx.translate(dx, dy); tileX(im, 0, off - dx - 60, off + W - dx + 60, bottom - h, w, h); });
 }
+function flatWater(top, front){   // a calm river: a flat band of torn-paper water drifting slowly downstream
+  const im = A[PART.waterImg] || A.river_water, y = front ? H - 26 : top, h = front ? 40 : H - top + 10, tw = 420, th = tw*im.height/im.width;
+  layer(front ? 1.15 : 1, off => { ctx.save(); ctx.beginPath(); ctx.rect(off - 20, y, W + 40, h); ctx.clip();
+    if(front) sh(0, -3, 8, .35);
+    const im2 = baked(im, front ? 'brightness(.85) saturate(.9)' : 'saturate(.85) brightness(.95)'), dx = (S.t*14) % tw;
+    for(let yy = y - (front ? th*.4 : th*.15); yy < y + h; yy += th - 2) tileX(im2, off - dx, off - dx - tw, off + W + tw, yy, tw, th);
+    ctx.restore(); });
+}
 function drawMover(m){
+  if(m.k === 'bus'){ if(m.y > 800) return; const im = A.london_bus; if(!im) return; const bh = 210, bw = im.width*bh/im.height;
+    ctx.save(); sh(3, 6, 8); ctx.drawImage(im, m.x - .47*bw, m.y - .2*bh, bw, bh); ctx.restore(); return; }
+  if(m.k === 'log'){ if(m.y > 800) return; const im = A.creek_plat; if(!im) return; const w = m.w + 34, h = im.height*w/im.width, wl = (PART.flatWater || 478) + 12;
+    ctx.save(); ctx.beginPath(); ctx.rect(m.x - 40, -200, m.w + 80, wl + 200); ctx.clip(); if(m.sink > .5) ctx.translate(Math.sin(S.t*30)*m.sink*2, 0);
+    ctx.translate(m.x + m.w/2, m.y); ctx.rotate(Math.sin(S.t*1.1 + m.ph)*.03); ctx.drawImage(im, -w/2, 2 - (PART.platTop ?? .44)*h, w, h); ctx.restore(); return; }
+  if(m.k === 'float'){ const im = A.hold_barrel || A.nassau_barrel; if(!im) return; const w = 76, h = im.height*w/im.width; ctx.save(); sh(3, 6, 8); ctx.translate(m.x + m.w/2, m.y - 8); ctx.rotate(Math.sin(S.t*1.3 + m.x)*.06); ctx.drawImage(im, -w/2, 0, w, h); ctx.restore(); return; }
+  if(m.k === 'paddle'){ const im = A[PART.roofImg] || A[PART.plat] || A.platform; ctx.save(); sh(3, 6, 8); if(im){ ctx.beginPath(); ctx.rect(m.x - 6, m.y - 8, m.w + 12, 34); ctx.clip(); const th = 34, w = im.width*th/im.height; tileX(im, m.x - 6, m.x - 6, m.x + m.w + 6, m.y - 8, w, th); } ctx.restore(); return; }
   const im = A[m.k];
   ctx.save(); sh(3, 6, 8);
   if(m.k === 'crate'){
@@ -1605,6 +1918,10 @@ function drawBubbles(){
 }
 function drawFront(){
   if(S.uw > 0){ drawBubbles(); if(S.uw >= 1) return; }
+  if(PART.rain && A.london_rain){ const im = A.london_rain, t = 340; ctx.save(); ctx.globalAlpha = .28;
+    for(let pass = 0; pass < 1; pass++){ const tt = pass ? t*1.6 : t, ox = -((S.t*(pass ? 110 : 70)) % tt), oy = (S.t*(pass ? 760 : 520)) % tt; for(let x = ox - tt; x < W + tt; x += tt) for(let y = oy - tt; y < H; y += tt) ctx.drawImage(im, x, y, tt, tt); } ctx.restore(); }
+  if(PART.noWaves) return;
+  if(PART.flatWater && A.river_water){ if(!PART.waterBack) flatWater(PART.flatWater, 1); return; }
   if(A.waves_front && S.uw < 1){ ctx.save(); ctx.globalAlpha = 1 - S.uw; sh(0, -4, 10, .4); waves(A.waves_front, 1.2, H+24, PART.storm || PART.squall ? 80 : 62, -1); ctx.restore(); if(PART.storm || PART.squall) drawStorm(); return; }
   layer(1.35, off => tufts.forEach(t => {
     const x = t.x % 4600; if(x < off-60 || x > off+W+60) return;
@@ -1612,11 +1929,22 @@ function drawFront(){
   }));
 }
 
-function render(){
+let rbuf = null;
+function render(){   // the squall rolls the whole scene: draw it straight into a buffer, then turn the finished picture once (far cheaper than turning every image)
+  const rolling = roll && !(boss && boss.raft);
+  if(!rolling){ renderScene(false); return; }
+  if(!rbuf || rbuf.width !== cv.width || rbuf.height !== cv.height){ rbuf = document.createElement('canvas'); rbuf.width = cv.width; rbuf.height = cv.height; }
+  ctx = rbuf.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  try{ renderScene(true); } finally { ctx = mainCtx; }
+  ctx.save(); ctx.clearRect(0, 0, W, H); ctx.translate(W/2, H*.62); ctx.rotate(roll); ctx.scale(1.09, 1.09); ctx.translate(-W/2, -H*.62); ctx.drawImage(rbuf, 0, 0, W, H); ctx.restore();
+}
+function renderScene(buffered){
   ctx.save(); ctx.clearRect(0,0,W,H); ctx.translate(shake[0], shake[1]);
+  if(boss && boss.raft){ drawRaftScene(); drawBossFx(); ctx.restore(); return; }
   if(S.z > 1){ ctx.translate(0, H); ctx.scale(S.z, S.z); ctx.translate(0, -H); }   // zoom anchored on the bottom-left corner
-  if(roll){ ctx.translate(W/2, H*.62); ctx.rotate(roll); ctx.scale(1.09, 1.09); ctx.translate(-W/2, -H*.62); }   // the squall: the whole ship rolls
+  if(roll && !buffered){ ctx.translate(W/2, H*.62); ctx.rotate(roll); ctx.scale(1.09, 1.09); ctx.translate(-W/2, -H*.62); }   // the squall: the whole ship rolls
   const b = boil; boil = 0; drawWorld(); boil = b; layer(1, drawPlayer); layer(1, drawDust); if(PART.crates) layer(1, drawCovers); drawNight(); boil = 0; layer(1, drawGull); if(boss) drawBossFx(); drawFront(); drawCompass(); boil = b;
+  if(boss && boss.raftIn > 0 && boss.raftIn < .7){ ctx.fillStyle = `rgba(8,10,16,${1 - boss.raftIn/.7})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   ctx.restore();
 }
 
@@ -1681,11 +2009,24 @@ function loadingFrame(t){
   ctx.shadowColor = '#000c'; ctx.shadowBlur = 8; ctx.fillText('Loading\u2026', W/2, H - 34); ctx.restore();
 }
 
+const PERF = {f: [], step: 0};
+function applyGfx(){   // 'low' from the settings, or a step chosen automatically
+  const st = settings.gfx === 'low' ? 2 : settings.gfx === 'high' ? 0 : PERF.step;
+  const want = st >= 1 ? 1 : Math.min(2, devicePixelRatio || 1); if(want !== dpr) setResolution(want);
+  lowFx = st >= 2;
+}
+function perfWatch(ms){   // a few seconds of slow frames lowers the quality one step (at most twice per visit)
+  if(document.hidden || ms > 250) return; PERF.f.push(ms); if(PERF.f.length < 150) return;
+  const s2 = PERF.f.slice().sort((a, b) => a - b), med = s2[75]; PERF.f.length = 0;
+  if(med > 21 && PERF.step < 2 && settings.gfx !== 'low'){ PERF.step++; applyGfx(); }
+}
 function loop(t){
   pollPad();
   if(state === 'cine'){ cineFrame(t); sfx.tick(0); requestAnimationFrame(loop); return; }
   if(!ready){ loadingFrame(t); last = t; requestAnimationFrame(loop); return; }
-  const dt = Math.min(.05, (t - last)/1000); last = t; acc += dt;
+  const raw = t - last, dt = Math.min(.05, raw/1000); last = t; acc += dt;
+  if(state === 'play' && settings.gfx !== 'high') perfWatch(raw);
+  if(H3 || H3loading){ acc = 0; sfx.tick(dt); requestAnimationFrame(loop); return; }
   if(state === 'paused') acc = 0;
   while(acc >= STEP){ if(JU.stop > 0 && state === 'play') JU.stop -= STEP; else { JU.stop = 0; update(STEP); juiceStep(STEP); } acc -= STEP; }
   boil = 0; snap(); render(); sfx.tick(dt);
@@ -1707,13 +2048,13 @@ function collected(b){
   sfx.play('bottle');
   (prog.found[partI] = prog.found[partI] || []).includes(b.line) || prog.found[partI].push(b.line); saveProg();   // for the songbook
   const n = bottles.filter(x => x.got).length; hudn.textContent = `${n} / ${bottles.length}`;
-  const vi = LINES[b.line].vi, verseDone = bottles.filter(x => x.got && LINES[x.line].vi === vi).length === 4;
+  const vi = LINES[b.line].vi, verseDone = bottles.filter(x => x.got && LINES[x.line].vi === vi).length === VERSES[vi].length;
   toast(LINES[b.line].t, `Bottle ${n} of ${bottles.length}`);
   if(verseDone) setTimeout(() => { heal(1, `Verse ${PART.first + vi} complete`); if(life === MAXH) toast(`Verse ${PART.first + vi} complete`, 'Hearts already full'); }, 3300);
 }
 /* ---------- old-fashioned cheat codes, entered on the title screen ----------
    Up x5: infinite lives · Right x5: chapter and part select · Down x5: questions off. Enter again to switch off. */
-const cheats = Object.assign({inf:false, noq:false, skip:false}, readLS('hl_cheats', {})), cseq = {d:'', n:0, t:0};   // remembered between visits
+const cheats = Object.assign({inf:false, noq:false, skip:false, classic:false}, readLS('hl_cheats', {})), cseq = {d:'', n:0, t:0};   // remembered between visits
 let swiped = false;
 function cheatInput(d){
   if(state !== 'start') return;   // title screen only
@@ -1738,14 +2079,15 @@ ov.addEventListener('pointerup', e => {
 });
 function showSelect(isTeacher){
   state = 'chapter'; hud.hidden = true; cine = null; capEl.hidden = true; skipEl.hidden = true;
-  const later = ['Three','Four','Five','Six','Seven'];
+  const later = ['Four','Five','Six','Seven'];
   show(`<h2>${isTeacher ? 'Stage select' : 'Chapter select'}</h2><h3>${isTeacher ? 'Teacher mode' : 'Cheat code'}</h3>
     <p><b>Chapter One · Sir Patrick Spens</b></p>
     <div class="selgrid">${PARTS1.map((p, i) => `<button type="button" class="opt" data-c="0" data-p="${i}">${esc(p.title)}</button>`).join('')}
     <button type="button" class="opt" data-c="0" data-p="boss">The Kraken</button>
     </div><p><b>Chapter Two · The John B. Sails</b></p><div class="selgrid">
     ${PARTS2.map((p, i) => `<button type="button" class="opt" data-c="1" data-p="${i}">${esc(p.title)}</button>`).join('')}
-    <button type="button" class="opt" data-c="1" data-p="boss">The Lusca</button></div><div class="selgrid">
+    <button type="button" class="opt" data-c="1" data-p="boss">The Lusca</button></div><p><b>Chapter Three · Mandalay</b></p><div class="selgrid">
+    ${PARTS3.map((p, i) => `<button type="button" class="opt" data-c="2" data-p="${i}">${esc(p.title)}</button>`).join('')}<button type="button" class="opt" data-c="2" data-p="boss">The Quartermaster</button></div><div class="selgrid">
     ${later.map(n => `<button type="button" class="opt" disabled>Chapter ${n} · coming soon</button>`).join('')}</div>
     <div class="row"><button type="button" id="selBack" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button></div>`);
   ov.querySelector('#selBack').onclick = () => { hide(); showTitle(); };
@@ -1779,7 +2121,7 @@ function showTitle(){
     <button type="button" class="start" id="go">Press start</button>
     </div>`);
   const bgv = ov.querySelector('.bgv'); if(bgv){ bgv.muted = true; bgv.play().catch(() => {}); }   // looping title animation (still image if video can't play)
-  const go = () => { setChapter(readLS('hl_progress', {}).boss ? 1 : 0); showChapter(); };
+  const go = () => { setChapter(readLS('hl_progress_c2', {}).boss ? 2 : readLS('hl_progress', {}).boss ? 1 : 0); showChapter(); };
   ov.querySelector('#scrn').onclick = () => { if(swiped){ swiped = false; return; } go(); };
 }
 function showChapter(){
@@ -1789,13 +2131,15 @@ function showChapter(){
       <div class="ep">${C.quote}</div>
       <p class="short"><b>${PART.title}</b></p>
       <p class="more"><b>${PART.title}.</b> ${PART.intro}</p>
-      <p class="more">Find all ${bottles.length} bottles, then ring the ship's bell. ${PART.tips}</p>
+      <p class="more">Find all ${bottles.length} bottles, ${PART.goalText || "then ring the ship's bell."} ${PART.tips}</p>
       ${prog.next > 0 || prog.boss ? `<p class="more">${prog.boss ? 'Chapter complete ✓' : `Finished: ${PARTS.slice(0, prog.next).map(p => p.title.split(' · ')[0]).join(', ')}`}</p>` : ''}
       <div class="row">${prog.next > 0 && !prog.boss && (!built || C.boss) ? `<button type="button" id="go">Continue · ${!built ? PARTS[prog.next].title.split(' · ')[0] : BC().name}</button>
         <button type="button" id="restart" class="ghost" style="color:#efe4cf;border:1px solid #efe4cf66">Start from Part One</button>` : `<button type="button" id="go">${prog.boss || built ? 'Play again' : 'Begin'}</button>`}
-        ${done1 ? `<button type="button" id="ch2">Chapter Two</button>` : ''}${chap === 1 ? `<button type="button" id="ch1" class="ghost">Chapter One</button>` : ''}</div></div></div>`);
+        ${done1 ? `<button type="button" id="ch2">Chapter Two</button>` : ''}${chap === 1 && (readLS('hl_progress_c2', {}).boss || teacher) ? `<button type="button" id="ch3">Chapter Three</button>` : ''}${chap === 1 ? `<button type="button" id="ch1" class="ghost">Chapter One</button>` : ''}${chap === 2 ? `<button type="button" id="ch2b" class="ghost">Chapter Two</button>` : ''}</div></div></div>`);
   ov.querySelector('#go').onclick = () => { if(prog.next > 0 && !prog.boss && !built) startPart(prog.next); else if(built && !prog.boss && C.boss) startBoss(); else startPart(0); };
   ov.querySelector('#restart')?.addEventListener('click', () => startPart(0));
+  ov.querySelector('#ch3')?.addEventListener('click', () => { setChapter(2); showChapter(); });
+  ov.querySelector('#ch2b')?.addEventListener('click', () => { setChapter(1); showChapter(); });
   ov.querySelector('#ch2')?.addEventListener('click', () => { setChapter(1); showChapter(); });
   ov.querySelector('#ch1')?.addEventListener('click', () => { setChapter(0); showChapter(); });
 }
@@ -1832,7 +2176,7 @@ function drawOrder(msg){
 }
 function checkOrder(){
   score.tries++;
-  const right = ordSlots.map((li, i) => li === i);
+  const v = VERSES[ordV], right = ordSlots.map((li, i) => li === i || (li !== null && v[li] === v[i]));
   sfx.play(right.every(Boolean) ? 'right' : 'wrong');
   if(right.every(Boolean)){
     show(`<h2>Verse ${PART.first + ordV}</h2>${VERSES[ordV].map(t => `<p class="ln">${esc(t)}</p>`).join('')}
@@ -1842,7 +2186,7 @@ function checkOrder(){
   }
   const n = right.filter(Boolean).length;
   ordSlots = ordSlots.map((li, i) => right[i] ? li : null);
-  drawOrder(`${n} of 4 in the right place. The others have gone back: try again.`);
+  drawOrder(`${n} of ${VERSES[ordV].length} in the right place. The others have gone back: try again.`);
   ov.querySelectorAll('.slot').forEach((b, i) => { if(right[i]) b.classList.add('ok'); });
 }
 
@@ -1865,18 +2209,53 @@ function ask(){
   });
 }
 // start (or restart) a part: fresh level, full hearts
+let H3 = null, H3loading = false;
+function kill3D(){ if(H3){ H3.stop(); H3 = null; } }
+function hurt3D(){   // hearts in the 2.5D parts: out of hearts sends Henry back to the start with full hearts
+  if(!cheats.inf) life = Math.max(0, life - 1); drawHearts();
+  if(!life && boss && boss.threeD){ setTimeout(() => { kill3D(); bossLose(); }, 700); return 'dead'; }
+  if(!life){ life = MAXH; drawHearts(); toast('Lost overboard', 'Back to the start, hearts refilled'); return 'restart'; }
+  return 'ok';
+}
+function start3D(){
+  kill3D(); H3loading = true; hud.hidden = false; hudn.textContent = `0 / ${bottles.length}`; hide(); state = 'play3d';
+  const ENG = {hold: [ENG3D_FILES.hold.slice(7), 'startHold'], river: ['river3d.js?v=7', 'startRiver']}[PART.engine];
+  import('./assets/' + ENG[0]).then(m => m[ENG[1]]({
+    wrap: document.getElementById('wrap'), base: 'assets/', easy: settings.easy,
+    isActive: () => state === 'play3d',
+    say: (t, s2) => toast(t, s2 || ''), sfx: n => sfx.play(n), onHurt: hurt3D,
+    onBottle: k => { const b = bottles[k]; if(b && !b.got){ b.got = true; collected(b); } },
+    onExit: () => { state = 'order'; sfx.play('bell'); if(H3) H3.freeze(); setTimeout(() => { if(teacher && cheats.skip) teacherSkip(); else startOrder(); }, 1400); }
+  })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d') H3 = c; else c.stop(); })
+     .catch(err => { H3loading = false; toast('The 3D hold could not start', String(err.message || err)); showChapter(); });
+}
+const warmCv = document.createElement('canvas'); warmCv.width = warmCv.height = 300; const warmCtx = warmCv.getContext('2d');
+function warmPart(){   // during the intro card: bake each filtered backdrop and draw every image once, a few per frame, so play starts smooth
+  const P2 = PART, jobs = [];
+  for(const [n, f] of [[P2.sky, P2.skyF], [P2.far, P2.farF], [P2.midImg, P2.midF]]) if(n && A[n]) jobs.push([A[n], f]);
+  if(P2.flatWater){ const w = A[P2.waterImg] || A.river_water; if(w){ jobs.push([w, 'saturate(.85) brightness(.95)'], [w, 'brightness(.85) saturate(.9)']); } }
+  const txt = JSON.stringify(P2, (k, v) => typeof v === 'function' ? undefined : v), pre = ['nassau_', 'river_', 'pagoda_', 'creek_', 'london_', 'hold_'].filter(x => txt.includes(x));
+  for(const k in A) if(A[k] && A[k].width && pre.some(x => k.startsWith(x)) && !jobs.some(j => j[0] === A[k])) jobs.push([A[k], null]);   // this part's own sprites
+  const step = () => { if(PART !== P2) return; const t0 = performance.now();
+    for(let n = 0; jobs.length && n < (jobs[0][1] ? 1 : 3); n++){ const [im, f] = jobs.shift(); try{ const src = f ? baked(im, f) : im; warmCtx.drawImage(src, 0, 0, 300, 300); if(f) src.getContext('2d').getImageData(0, 0, 1, 1); }catch(_){} }
+    if(jobs.length) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 function startPart(i){
+  if(!chapterReady(chap)){ whenChapterReady(() => startPart(i)); return; }
+  kill3D();
   cine = null; capEl.hidden = true; skipEl.hidden = true;
   MAXH = settings.easy ? 10 : 6;
   boss = null; bossBar.hidden = true; loadPart(i); P.sw = null; P.cl = null; P.mt = null; P.crouch = false; P.h = 128; life = MAXH; drawHearts(); hudn.textContent = `0 / ${bottles.length}`; score = {tries: 0, q: 0};
   Object.assign(P, {x:-210, y:420, vx:0, vy:0, g:true, on:null, hurt:0, face:1, check:{x:80, y:300}}); cam = -150;
   compassOn = false; hide(); state = 'intro'; intro = {t: 0}; hud.hidden = true;
+  if(PART.engine) start3D(); else warmPart();
 }
 // short card between parts (the title screen and chapter card only show once)
 function showPart(i){
   state = 'chapter'; hud.hidden = true; const p = PARTS[i];
   show(`<h2>${p.title}</h2><h3>${CHAPTER}</h3><p>${p.intro}</p>
-    <p>Find all ${p.spots.length} bottles, then ring the ship's bell. ${p.tips}</p>
+    <p>Find all ${p.spots.length} bottles, ${p.goalText || "then ring the ship's bell."} ${p.tips}</p>
     <div class="row"><button type="button" id="go">Begin</button></div>`);
   ov.querySelector('#go').onclick = () => startPart(i);
 }
@@ -1921,7 +2300,7 @@ new MutationObserver(() => bookov.querySelectorAll('button').forEach(bakeButton)
 addEventListener('keydown', e => { if(e.code === 'Escape' && bookov.classList.contains('on')){ e.stopImmediatePropagation(); closeBook(); } }, true);
 
 /* ================= Papercraft buttons ================= */
-const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Continue · The Lusca": ["continue-the-lusca", 5.183], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "On to Chapter Two": ["on-to-chapter-two", 4.875], "Chapter Two": ["chapter-two", 3.85], "Chapter One": ["chapter-one", 3.6], "Copied": ["copied", 2.733], "Unlock": ["unlock", 2.958], "Stage select": ["stage-select", 3.608], "Teacher mode": ["teacher-mode", 3.75], "Leave teacher mode": ["leave-teacher-mode", 4.642]};
+const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Continue · The Lusca": ["continue-the-lusca", 5.183], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "On to Chapter Two": ["on-to-chapter-two", 4.875], "Chapter Two": ["chapter-two", 3.85], "Chapter One": ["chapter-one", 3.6], "Copied": ["copied", 2.733], "Unlock": ["unlock", 2.958], "Stage select": ["stage-select", 3.608], "Teacher mode": ["teacher-mode", 3.75], "Leave teacher mode": ["leave-teacher-mode", 4.642], "Chapter Three": ["chapter-three", 4.125], "On to Chapter Three": ["on-to-chapter-three", 5.15], "Into the hold": ["into-the-hold", 3.858], "Drop the net": ["drop-the-net", 3.817], "Back to the hold": ["back-to-the-hold", 4.367]};
 function bakeButton(b){
   if(!b || b.id === 'fs' || b.id === 'gear') return;
   const u = UI[b.textContent.trim()];
@@ -1938,7 +2317,7 @@ document.querySelectorAll('#wrap button').forEach(bakeButton);
 /* ================= Settings, saved progress, sound ================= */
 function readLS(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(_){ return d; } }
 function writeLS(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} }
-const settings = Object.assign({music: 50, sfx: 70, easy: false, shake: true}, readLS('hl_settings', {}));
+const settings = Object.assign({music: 50, sfx: 70, easy: false, shake: true, gfx: 'auto'}, readLS('hl_settings', {}));
 const progKey = () => (typeof chap === 'undefined' || !chap) ? 'hl_progress' : 'hl_progress_c' + (chap + 1);
 // saves from when the game asked for a player name: keep the last player's progress as the one save
 (() => { const st = readLS('hl_student', null); if(st && st.name && !readLS('hl_progress', null)){ const old = readLS('hl_progress:' + st.name.toLowerCase(), null); if(old) writeLS('hl_progress', old); } })();
@@ -1978,6 +2357,11 @@ const sfx = (() => {
       JBCH.forEach((c, bar) => [0, 1.5, 2, 3, 3.5].forEach((bt, k) => ev.push([2 + bar*4 + bt, UKE[c], k % 2 ? .07 : .1, k % 2 ? 'up' : 'down'])));
       return {ev, len: t, beat: .36}; }
   };
+  TUNES.mandalay = () => { const ev = []; let t = 0;
+    const M = [[62,1],[65,1],[67,1.5],[69,.5],[67,1],[65,1],[62,2],[60,1],[62,1],[65,1.5],[67,.5],[65,1],[62,1],[60,2],[57,1],[60,1],[62,1.5],[65,.5],[67,1],[69,1],[72,2],[69,1],[67,1],[65,1],[62,1],[60,1],[62,3]];
+    for(const [m, d] of M){ ev.push([t, m + 12, .2, 'box']); t += d; }
+    for(let b = 0; b < t; b += 4){ ev.push([b, 50, .14, 'box']); ev.push([b + 2, 57, .1, 'box']); }
+    return {ev, len: t, beat: .45}; };
   let tune = TUNES.spens(), tuneName = 'spens';
   const EV = tune.ev; let LOOP = tune.len, BEAT = tune.beat;
   EV.sort((x, y) => x[0] - y[0]);
@@ -2071,10 +2455,12 @@ function showSettings(){
     <label>Sound effects <input type="range" id="sSfx" min="0" max="100" value="${settings.sfx}"></label>
     <label><input type="checkbox" id="sEasy" ${settings.easy ? 'checked' : ''}> <span>Easy mode<small>Five hearts, slower gull and tentacles, gentler wind. Starts with the next part.</small></span></label>
     <label><input type="checkbox" id="sShake" ${settings.shake !== false ? 'checked' : ''}> <span>Screen shake<small>Turn off if the shaking feels uncomfortable.</small></span></label>
+    <label><input type="checkbox" id="sGfx" ${settings.gfx === 'low' ? 'checked' : ''}> <span>Smoother graphics<small>For older or slower laptops: a lower resolution and no soft shadows. The game also does this by itself if it notices it is running slowly.</small></span></label>
     ${teacher ? `<p><b>Teacher mode</b> \u00B7 every chapter and part is open.</p>` : ''}
     ${cheats.inf || cheats.noq || teacher ? `<p><b>${teacher ? 'Testing' : 'Cheat codes'}</b></p>
     <label><input type="checkbox" id="cInf" ${cheats.inf ? 'checked' : ''}> Infinite lives</label>
-    ${teacher ? `<label><input type="checkbox" id="cSkip" ${cheats.skip ? 'checked' : ''}> <span>No questions<small>Skips the line ordering and questions at the end of each part, and the questions in boss fights: the bottle fires the harpoon straight away.</small></span></label>` : `<label><input type="checkbox" id="cNoq" ${cheats.noq ? 'checked' : ''}> Questions switched off</label>`}` : ''}
+    ${teacher ? `<label><input type="checkbox" id="cSkip" ${cheats.skip ? 'checked' : ''}> <span>No questions<small>Skips the line ordering and questions at the end of each part, and the questions in boss fights: the bottle fires the harpoon straight away.</small></span></label>
+    <label><input type="checkbox" id="cClassic" ${cheats.classic ? 'checked' : ''}> <span>Classic Kraken<small>Chapter One’s boss as the original 2D fight on the seabed, instead of the 2.5D fight on the deck.</small></span></label>` : `<label><input type="checkbox" id="cNoq" ${cheats.noq ? 'checked' : ''}> Questions switched off</label>`}` : ''}
     <p class="ctl"><b>Controls.</b> Keyboard: \u2190 \u2192 move, Space jump, \u2193 crouch, \u2191 \u2193 climb rigging and ropes, Space lets go of a rope, P pause, Esc settings. Touch: hold a side to walk, swipe up to jump or let go, swipe down to crouch, swipe up and hold to climb. Controller: stick or D-pad to move and climb, A to jump or let go, Start for settings; in menus, D-pad to choose, A to press, B to go back.</p>
     <div class="row"><button type="button" id="sClose">Back to the game</button>
       ${pausedFrom !== 'start' ? '<button type="button" id="sMenu" class="ghost" style="color:#2b2622;border:1px solid #9c8a68">Back to the menu</button>' : ''}
@@ -2088,9 +2474,11 @@ function showSettings(){
   q('#sSfx').oninput = e => { settings.sfx = +e.target.value; sfx.volumes(); writeLS('hl_settings', settings); };
   q('#sEasy').onchange = e => { settings.easy = e.target.checked; writeLS('hl_settings', settings); };
   q('#sShake').onchange = e => { settings.shake = e.target.checked; writeLS('hl_settings', settings); };
+  q('#sGfx').onchange = e => { settings.gfx = e.target.checked ? 'low' : 'auto'; PERF.step = 0; writeLS('hl_settings', settings); applyGfx(); };
   q('#sClose').onclick = closeSettings;
   q('#sBook').onclick = () => showBook(Math.min(partI, PARTS.length - 1));
   q('#cInf')?.addEventListener('change', e => { cheats.inf = e.target.checked; writeLS('hl_cheats', cheats); drawHearts(); });
+  q('#cClassic')?.addEventListener('change', e => { cheats.classic = e.target.checked; writeLS('hl_cheats', cheats); });
   q('#cNoq')?.addEventListener('change', e => { cheats.noq = e.target.checked; writeLS('hl_cheats', cheats); });
   q('#cSkip')?.addEventListener('change', e => { cheats.skip = e.target.checked; writeLS('hl_cheats', cheats); if(cheats.skip && (pausedFrom === 'order' || (pausedFrom === 'q' && !boss))){ closeSettings(); teacherSkip(); } });
   q('#sMenu')?.addEventListener('click', () => {   // leave the level and go back to the title screen
@@ -2234,11 +2622,14 @@ const BOSSPART = {title:'The Kraken', lockCam:true, dive:-9999, nogull:true, sky
   plats:[{x:-400,y:500,w:1800,h:200,g:1,gk:'seabed',go:-62},{x:110,y:340,w:180,h:28},{x:390,y:230,w:180,h:28},{x:680,y:340,w:180,h:28}]};
 const BSPOTS = [[200,300],[480,190],[770,300],[150,460],[810,460]];
 const BOSSES = [
-  {name:'The Kraken', part:BOSSPART, open:'kraken_open', closed:'kraken_closed', tent:'tentacle', eye:[.375, .446], filt:'brightness(.8) saturate(.9)',
+  {name:'The Kraken', part:BOSSPART, engine:'kraken', engineName:'The Kraken', introH3d:'The storm breaks', go3d:'Face the deep', ask3d:'A bottle on the deck: answer to fire the harpoon', okBtn:'Fire the harpoon', noBtn:'Back to the fight',
+   intro3d:'The storm the moon warned of breaks over Sir Patrick’s ship, and something vast rises out of the sea beside it. The sea has a face.',
+   how3d:'Move with the arrows (↑ and ↓ step between the lanes of the deck) and jump with Space. A tentacle rears up at the end of a lane before it slams down along it: step into another lane. When a bottle glows, grab it and answer to fire the harpoon. Three hits will drive the Kraken back into the deep.',
+   open:'kraken_open', closed:'kraken_closed', tent:'tentacle', eye:[.375, .446], reye:[.485, .459], filt:'brightness(.8) saturate(.9)',
    pools:[['slam'], ['sweep', 'slam', 'sweep'], ['ink', 'sweep', 'slam', 'ink']],
    introH:'Fifty fathoms deep', intro:'Among the timbers of Patrick’s ship, something vast stirs. The sea that the moon warned of has a face.',
    how:'Every attack gives a warning. A glowing, bubbling patch on the seabed means a tentacle will burst up there. Later, a glowing band shows where a tentacle will sweep across, and dark shadows show where ink will land. When the great eye opens, grab the glowing bottle and answer to fire the harpoon. Three hits will drive it back into the dark.',
-   hit2:['The Kraken thrashes', 'Watch for sweeping tentacles: the glowing band shows where'], hit3:['The Kraken spits ink', 'Dark shadows on the seabed show where the ink will land'],
+   hit2:['The Kraken thrashes', 'Watch for sweeping tentacles: the glowing band shows where'], hit3:['The Kraken drags the wreck to the surface', 'Hop between the rafts. A trembling raft is about to be struck.'], rafts:true,
    rage:'The Kraken rages', sink:'The Kraken sinks into the dark', lose:'The Kraken drags you down. Catch your breath and face it again.'},
   {name:'The Lusca', part:{title:'The Lusca', lockCam:true, dive:-9999, uwImg:'nassau_bluehole', nogull:true, sky:'nassau_bluehole', ground:'ground', gOff:-10, mid:false, goal:99999, plats:BOSSPART.plats},
    open:'nassau_lusca_open', closed:'nassau_lusca_closed', tent:'nassau_lusca_tent', dash:'nassau_lusca_dash', eye:[.555, .413], filt:'brightness(.85) saturate(.95)',
@@ -2246,11 +2637,23 @@ const BOSSES = [
    introH:'The blue hole', intro:'The squall drives the John B over a blue hole, and something stirs far below. Half shark, half octopus: the Lusca, the monster Bahamian sailors whisper about.',
    how:'Every attack gives a warning. A glowing, bubbling patch on the sand means a tentacle will burst up there. Later, a glowing band shows where the Lusca will lunge across: jump over it or stay below it. Last of all, a swirl on the sand means a whirlpool: it drags you in, so run against it and keep away from its centre. When its great eye opens, grab the glowing bottle and answer to fire the harpoon. Three hits will drive it back into the deep.',
    hit2:['The Lusca circles', 'Watch for its lunge: the glowing band shows where'], hit3:['The Lusca stirs the water', 'A swirl on the sand means a whirlpool: run against the pull'],
-   rage:'The Lusca rages', sink:'The Lusca sinks back into the blue hole', lose:'The Lusca drags you down into the blue hole. Catch your breath and face it again.'}
+   rage:'The Lusca rages', sink:'The Lusca sinks back into the blue hole', lose:'The Lusca drags you down into the blue hole. Catch your breath and face it again.'},
+  {name:'The Quartermaster', engine:'hold', go3d:'Into the hold', ask3d:'A bottle in the hold: answer to drop the cargo net', okBtn:'Drop the net', noBtn:'Back to the hold', part:BOSSPART,
+   introH:'East of Suez', intro:'At last a troopship is sailing east, back towards Rangoon, and Henry has stowed away in its hold. But the quartermaster walks the cargo with his lantern, and he has found a stowaway\u2019s footprints.',
+   how:'Move through the hold with the arrows (\u2191 and \u2193 walk away from you and towards you) and jump with Space. Stay behind the cargo, out of his lantern\u2019s light: if he sees you, you lose a heart. Each time a bottle glows, reach it, answer the question, and a cargo net drops on him. Three nets and he is beaten.',
+   sink:'The quartermaster is tangled for good', lose:'The quartermaster drags you out of the hold. Catch your breath and try again.',
+   quiz:[
+    {q: "\u201CShip me somewhere east of Suez.\u201D What does the soldier want?", o: ["To go back to the East, far from England.", "To work on a ship in the Suez Canal.", "To visit Egypt on holiday.", "To join the navy."], a: 0, e: "East of Suez means the East: India, Burma and beyond. After everything, he still wants to go back."},
+    {q: "\u201CWhere the best is like the worst.\u201D What might he mean?", o: ["Everything there is terrible.", "Out there, people are not ranked as better or worse, as he feels they are at home.", "The food is the same every day.", "He has forgotten what it was like."], a: 1, e: "He imagines a place free of English class and rules. Whether that was really true is another question."},
+    {q: "\u201CWhere there aren\u2019t any Ten Commandments.\u201D What does he want to escape?", o: ["The rules and expectations of life in England.", "His church choir.", "School exams.", "The army\u2019s food."], a: 0, e: "He dreams of freedom from rules. It is a fantasy of the East, seen by an outsider."},
+    {q: "\u201CFor the temple bells are calling.\u201D Where have we met the bells before?", o: ["In the very first verse: they said \u201CCome back\u201D.", "Nowhere: this is the first time.", "In the chorus, on the steamers.", "In London, in a church."], a: 0, e: "The song comes full circle: the bells that called him back in the first verse are still calling."},
+    {q: "The song ends with the same line as the first verse: the old Moulmein Pagoda. Why end where it began?", o: ["Kipling ran out of ideas.", "He is stuck in the same memory and cannot let it go.", "To tell us he has finally arrived.", "Because the pagoda has moved."], a: 1, e: "Ending where it began makes the song a loop, like a memory he keeps replaying. Would going back really make him happy?"}
+   ]}
 ];
 const BC = () => BOSSES[chap] || BOSSES[0];
 const bossBar = document.getElementById('bossbar');
 function bossQuestions(){
+  if(BC().quiz) return BC().quiz.map(q => ({...q}));   // a boss with its own verse
   // every inference question in the chapter, plus "which line comes next?" questions built from the verses
   const qs = PARTS.flatMap(p => p.quiz.map(q => ({...q})));
   const all = PARTS.flatMap(p => p.verses.flat());
@@ -2260,19 +2663,51 @@ function bossQuestions(){
   })));
   return qs.sort(() => Math.random() - .5);
 }
+const bossEngine = () => { const e = BC().engine; return e && !(e === 'kraken' && cheats.classic) ? e : null; };
 function bossIntro(){
   state = 'chapter'; hud.hidden = true;
   const C = BC();
-  show(`<h2>${C.introH}</h2><h3>${CHAPTER} · ${C.name}</h3>
-    <p>${C.intro}</p>
-    <p>${C.how}</p>
-    <div class="row"><button type="button" id="go">Into the deep</button></div>`);
+  show(`<h2>${bossEngine() && C.introH3d || C.introH}</h2><h3>${CHAPTER} · ${C.name}</h3>
+    <p>${bossEngine() && C.intro3d || C.intro}</p>
+    <p>${bossEngine() && C.how3d || C.how}</p>
+    <div class="row"><button type="button" id="go">${bossEngine() ? C.go3d : 'Into the deep'}</button></div>`);
   ov.querySelector('#go').onclick = startBoss;
 }
+function startBoss3D(){
+  kill3D(); H3loading = true; cine = null; capEl.hidden = true; skipEl.hidden = true;
+  boss = {hp: 3, qs: bossQuestions(), threeD: true, won: false};
+  MAXH = settings.easy ? 10 : 6; life = MAXH; drawHearts(); hudn.textContent = ''; bossBar.querySelector('span').textContent = BC().name; drawBossBar(); bossBar.hidden = false; hud.hidden = false; hide(); state = 'play3d';
+  const [file, fn] = {hold: [ENG3D_FILES.hold.slice(7), 'startHold'], kraken: [ENG3D_FILES.kraken.slice(7), 'startKraken']}[bossEngine()];
+  import('./assets/' + file).then(m => m[fn]({
+    wrap: document.getElementById('wrap'), base: 'assets/', easy: settings.easy, isActive: () => state === 'play3d',
+    say: (t, s2) => toast(t, s2 || ''), sfx: n => sfx.play(n), onHurt: hurt3D, onBottle: () => {}, onExit: () => {},
+    boss: true, onBossBottle: ask3D, still: settings.shake === false
+  })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d') H3 = c; else c.stop(); })
+     .catch(err => { H3loading = false; toast('The fight could not start', String(err.message || err)); showChapter(); });
+}
+function ask3D(){
+  const hit = () => { hide(); state = 'play3d'; if(!H3) return; boss.hp--; drawBossBar(); H3.bossHit(); sfx.play('whoosh');
+    if(boss.hp <= 0){ boss.won = true; setTimeout(() => { H3 && H3.bossDefeat(); toast(BC().sink, ''); }, 900); setTimeout(() => { kill3D(); bossWin(); }, 3600); } };
+  if(noQ()){ hit(); return; }
+  state = 'q'; const Q = boss.qs.shift() || bossQuestions()[0], order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
+  show(`<h3>${BC().ask3d}</h3><p><b>${esc(Q.q)}</b></p>
+    ${order.map(i => `<button type="button" class="opt" data-i="${i}">${esc(Q.o[i])}</button>`).join('')}<div id="fbk"></div>${teacher ? `<div class="row">${skipBtn()}</div>` : ''}`);
+  { const b = ov.querySelector('#tSkip'); if(b) b.onclick = hit; }
+  const opts = ov.querySelectorAll('.opt');
+  opts.forEach(b => b.onclick = () => {
+    const ok = +b.dataset.i === Q.a; sfx.play(ok ? 'right' : 'wrong');
+    opts.forEach(x => { x.disabled = true; if(+x.dataset.i === Q.a) x.classList.add('ok'); }); if(!ok) b.classList.add('bad');
+    if(!ok) boss.qs.push(Q);
+    ov.querySelector('#fbk').innerHTML = `<div class="fb"><b>${ok ? 'Yes!' : 'Not quite.'}</b> ${esc(Q.e)}</div><div class="row"><button type="button" id="nq">${ok ? BC().okBtn : BC().noBtn}</button></div>`;
+    ov.querySelector('#nq').onclick = () => { if(ok) hit(); else { hide(); state = 'play3d'; H3 && H3.bossMiss(); } };
+  });
+}
 function startBoss(){
+  if(!chapterReady(chap)){ whenChapterReady(startBoss); return; }
+  if(bossEngine()){ startBoss3D(); return; }
   cine = null; capEl.hidden = true; skipEl.hidden = true;
   PART = BC().part; plats = PART.plats; bossBar.querySelector('span').textContent = BC().name;
-  awns = []; nets = []; crabs = []; fishes = []; cops = []; mates = []; pigs = []; cooks = []; pots = []; barrels = []; barrelSp = []; swRings = []; roll = 0; P.sw = null; P.cl = null; P.mt = null; movers = []; hearts = []; bottles = []; jellies = []; VERSES = []; GOAL = PART.goal;
+  awns = []; nets = []; crabs = []; fishes = []; cops = []; mates = []; pigs = []; cooks = []; pots = []; tigers = []; barrels = []; barrelSp = []; swRings = []; roll = 0; P.sw = null; P.cl = null; P.mt = null; movers = []; hearts = []; bottles = []; jellies = []; VERSES = []; GOAL = PART.goal;
   boss = {hp:3, t:0, next:1.8, slams:0, atkN:0, atk:[], eye:0, eyeIn:0, bottle:null, rage:0, shake:0, harp:null, ink:0, qs:bossQuestions(), won:false};
   MAXH = settings.easy ? 10 : 6; life = MAXH; drawHearts(); hudn.textContent = '';
   Object.assign(P, {x:60, y:300, vx:0, vy:0, on:null, hurt:0, check:{x:60, y:300}}); cam = 0;
@@ -2280,9 +2715,11 @@ function startBoss(){
 }
 function drawBossBar(){ bossBar.querySelectorAll('i').forEach((el, i) => el.classList.toggle('off', i >= boss.hp)); }
 function bossUpdate(dt){
+  if(boss && boss.threeD) return;
   const B = boss; B.shake = Math.max(0, B.shake - dt*2); B.ink = Math.max(0, B.ink - dt);
   if(B.harp){ B.harp.t += dt; if(B.harp.t >= .5 && !B.harp.hit){ B.harp.hit = true; harpoonHit(); } if(B.harp.t > 1.2) B.harp = null; }
   if(B.won){ B.sink = (B.sink || 0) + dt; return; }
+  if(B.raftIn > 0){ B.t += dt; B.raftIn -= dt; if(B.raftIn <= 0) startRaft(); return; }
   if(state !== 'play') return;
   B.t += dt; B.rage = Math.max(0, B.rage - dt);
   const phase = 4 - B.hp, spd = (B.rage > 0 ? 1.25 : 1)*(settings.easy ? .75 : 1);
@@ -2328,6 +2765,207 @@ function bossUpdate(dt){
     else if(B.bottle && Math.abs(B.bottle[0] - (P.x + P.w/2)) < 36 && B.bottle[1] > P.y - 24 && B.bottle[1] < P.y + P.h + 12){ B.bottle = null; bossAsk(); }
   }
 }
+/* --- the raft round: the wreck breaks into a 3 x 3 grid of rafts on the surface, seen from a low camera --- */
+const RF = {HOR: 150, CH: 3.0, F: 520, D: 6, SX: 2.9, SZ: 2.6, TW: 1.1, TD: .95, TH: .32};
+const rProj = (x, y, z) => { const s = RF.F/(z + RF.D); return [W/2 + x*s, RF.HOR + (RF.CH - y)*s, s]; };
+const rTileXZ = i => [((i % 3) - 1)*RF.SX, Math.floor(i/3)*RF.SZ];
+function startRaft(){
+  const B = boss;
+  B.raft = {view: 'back', t: 0, tiles: Array.from({length: 9}, (_, i) => ({i, warn: 0, sunk: 0, hit: 0})), at: 1, hop: null, buf: null, prev: {}, next: 2.2, n: 0, strikes: []};
+  B.atk = []; B.eye = 0; B.eyeIn = 0; B.bottle = null; P.hurt = 0; sfx.play('rumble'); kick(.6);
+}
+function rTileOk(i){ const T = boss.raft.tiles[i]; return T && T.sunk <= 0 && T.hit <= 0; }
+function raftStep(dt){
+  const B = boss, R = B.raft;
+  B.shake = Math.max(0, B.shake - dt*2); B.ink = Math.max(0, B.ink - dt); P.hurt = Math.max(0, P.hurt - dt);
+  if(B.harp){ B.harp.t += dt; if(B.harp.t >= .5 && !B.harp.hit){ B.harp.hit = true; harpoonHit(); } if(B.harp.t > 1.2) B.harp = null; }
+  B.t += dt; R.t += dt;
+  if(B.won) B.sink = (B.sink || 0) + dt;
+  for(const T of R.tiles){ if(T.hit > 0){ T.hit -= dt; if(T.hit <= 0) T.sunk = settings.easy ? 3.4 : 2.8; } else if(T.sunk > 0) T.sunk -= dt; }
+  for(const S2 of R.strikes) S2.t += dt; R.strikes = R.strikes.filter(S2 => S2.t < 1.3);
+  // hopping: one tile per press (keyboard, swipe or controller)
+  const now = {l: !!keys.l, r: !!keys.r, u: !!(keys.u || keys.j), d: !!keys.d}, pv = R.prev; R.prev = now;
+  let dir = null; for(const k of ['l','r','u','d']) if(now[k] && !pv[k]) dir = k;
+  if(state !== 'play') dir = null;
+  if(R.hop){ if(dir) R.buf = dir; R.hop.t += dt/.5; if(R.hop.t >= 1){ R.at = R.hop.to; R.hop = null; sfx.play('land'); JU.sq = -.16; JU.sqv = 0; boss.raft.tiles[R.at].bob = .6; if(R.buf){ dir = R.buf; R.buf = null; } } }
+  if(!R.hop && dir){
+    const c = R.at % 3, r = Math.floor(R.at/3), to = dir === 'l' ? (c > 0 ? R.at - 1 : -1) : dir === 'r' ? (c < 2 ? R.at + 1 : -1) : dir === 'u' ? (r < 2 ? R.at + 3 : -1) : (r > 0 ? R.at - 3 : -1);
+    if(to >= 0 && rTileOk(to)){ R.hop = {from: R.at, to, t: 0}; R.view = dir === 'u' ? 'back' : dir === 'd' ? 'front' : 'side'; sfx.play('jump'); JU.sq = .14; JU.sqv = 0; if(dir === 'l') P.face = -1; if(dir === 'r') P.face = 1; }
+    else { R.tiles[R.at].bob = .35; }
+  }
+  for(const T of R.tiles) if(T.bob > 0) T.bob = Math.max(0, T.bob - dt*2.4);
+  // keep the harpoon and the frame logic pointed at where Henry stands on screen
+  { const [x0, z0] = rTileXZ(R.hop ? R.hop.from : R.at), [x1, z1] = rTileXZ(R.hop ? R.hop.to : R.at), u = R.hop ? R.hop.t : 0, [sx, sy] = rProj(x0 + (x1 - x0)*u, 0, z0 + (z1 - z0)*u);
+    P.x = sx - P.w/2; P.y = sy - P.h; P.vx = 0; P.vy = 0; P.g = true; }
+  if(state !== 'play' || B.won) return;
+  // strikes: a raft trembles and cracks, then a tentacle smashes up through it
+  const easy = settings.easy, warnT = easy ? 1.6 : 1.25;
+  for(const T of R.tiles) if(T.warn > 0){
+    T.warn += dt;
+    if(T.warn >= warnT){ T.warn = 0; T.hit = .35; R.strikes.push({i: T.i, t: 0}); { const [cx, cz] = rTileXZ(T.i); rSplinters(cx, cz, 0, 10); } sfx.play('land'); kick(.4); rumble(.5, .3, 140);
+      const here = R.hop ? (R.hop.t < .5 ? R.hop.from : R.hop.to) : R.at;
+      if(here === T.i && !P.hurt){ hurt(1, true); P.hurt = 1.4;
+        const c = T.i % 3, r = Math.floor(T.i/3), nb = [c > 0 ? T.i - 1 : -1, c < 2 ? T.i + 1 : -1, r < 2 ? T.i + 3 : -1, r > 0 ? T.i - 3 : -1].filter(j => j >= 0 && rTileOk(j) && !R.tiles[j].warn);
+        const to = nb.length ? nb[Math.floor(Math.random()*nb.length)] : R.tiles.findIndex((_, j) => j !== T.i && rTileOk(j));
+        if(to >= 0){ R.hop = {from: T.i, to, t: 0}; R.buf = null; R.view = to === T.i + 3 ? 'back' : to === T.i - 3 ? 'front' : 'side'; } }
+    }
+  }
+  R.next -= dt;
+  if(R.next <= 0 && B.eyeIn <= 0){
+    const free = R.tiles.filter(T => rTileOk(T.i) && !T.warn && !(B.bottle && B.bottle.tile === T.i));
+    const mine = R.hop ? R.hop.to : R.at, pick = [];
+    if(free.some(T => T.i === mine) && Math.random() < .65) pick.push(mine);
+    const rest = free.filter(T => T.i !== mine).sort(() => Math.random() - .5);
+    while(pick.length < (R.n >= 6 && !easy ? 2 : 1) && rest.length) pick.push(rest.shift().i);
+    // never leave Henry with nowhere to go
+    if(R.tiles.filter(T => rTileOk(T.i) && !T.warn && !pick.includes(T.i)).length < 3) pick.length = Math.min(pick.length, 1);
+    pick.forEach(i => R.tiles[i].warn = .001); if(pick.length) sfx.play('rumble');
+    R.n++; R.next = (B.eye > 0 ? 2.3 : 1.7)*(easy ? 1.35 : 1)/(B.rage > 0 ? 1.25 : 1);
+    if(B.eye <= 0 && R.n % 4 === 0) B.eyeIn = 1.3;
+  }
+  B.rage = Math.max(0, B.rage - dt);
+  if(B.eyeIn > 0){ B.eyeIn -= dt; if(B.eyeIn <= 0){
+    const mine = R.hop ? R.hop.to : R.at, mc = mine % 3, mr = Math.floor(mine/3);
+    const ok = R.tiles.filter(T => rTileOk(T.i) && !T.warn && T.i !== mine).map(T => [T.i, Math.abs(T.i % 3 - mc) + Math.abs(Math.floor(T.i/3) - mr)]).sort((a, b) => b[1] - a[1]);
+    if(ok.length){ const far = ok.filter(o => o[1] >= ok[0][1] - 1); B.bottle = {tile: far[Math.floor(Math.random()*far.length)][0]}; B.eye = 7.5; sfx.play('bell'); toast('The great eye opens', 'Hop to the raft with the glowing bottle!'); }
+  } }
+  if(B.eye > 0){
+    B.eye -= dt;
+    if(B.eye <= 0){ B.bottle = null; toast('The eye closes', 'Keep hopping, and wait for it to open again'); }
+    else if(B.bottle && !R.hop && R.at === B.bottle.tile){ B.bottle = null; bossAsk(); }
+  }
+}
+function drawRaftScene(){
+  if(boss && boss.threeD) return;
+  const B = boss, R = B.raft, tq = B.t;
+  const sky = A.sky4 || A.bg.sky;
+  if(sky){ const s = Math.max((W+20)/sky.width, (H+20)/sky.height); ctx.drawImage(baked(sky, 'brightness(.82) saturate(.85)'), -10, -10, sky.width*s, sky.height*s); }
+  else { ctx.fillStyle = '#2a3340'; ctx.fillRect(0, 0, W, H); }
+  if(Math.floor(B.t*1.7) % 9 === 0 && (B.t*1.7) % 1 < .12){ ctx.fillStyle = 'rgba(255,246,220,.18)'; ctx.fillRect(0, 0, W, H); }   // lightning
+  // the Kraken towers over the rafts, with two tentacles curling out of the sea at the sides
+  const tent = A.tentacle;
+  if(false) [[-1, .0], [1, 1.3]].forEach(([sd, ph]) => { const th = 360, tw = tent.width*th/tent.height, x = W/2 + sd*335 + Math.sin(tq*1.1 + ph)*10, y = 120 + Math.sin(tq*.8 + ph)*12;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sd < 0 ? 1 : -1, 1); ctx.rotate(-.12 + Math.sin(tq*.9 + ph)*.05); ctx.drawImage(baked(tent, 'brightness(.8)'), -tw/2, 0, tw, th); ctx.restore(); });
+  drawKraken();
+  // the sea: a dark band, then strips of cut-paper waves stacked in depth
+  { const g = ctx.createLinearGradient(0, 260, 0, H); g.addColorStop(0, '#46666d'); g.addColorStop(1, '#1f3943'); ctx.fillStyle = g; ctx.fillRect(0, 262, W, H); }
+  const wb = A.waves_back, wf = A.waves_front;
+  const strip = (im, z, k, f, up) => { if(!im) return; const [, y, s] = rProj(0, -.1, z), h = Math.max(4, Math.round(s*k)), c = waveStrip(im, f, h), w = c.tw, dx = Math.sin(tq*1.3 + z)*s*.25 + z*37;
+    ctx.drawImage(c, ((dx % w) + w) % w - w, y - h*(up ?? .5) + Math.sin(tq*1.9 + z*1.7)*s*.04, c.width/dpr, h); };
+  // the whole sea is overlapping strips of paper waves, drawn far to near, with the rafts slotted in by depth
+  const items = [];
+  for(let z = 9.6, n = 0; z > -3.2; n++){ items.push({z, k: 'w', n}); z -= Math.max(.32, .085*(z + RF.D)); }
+  for(let i = 0; i < 9; i++){ const [, cz] = rTileXZ(i); items.push({z: cz - RF.TD + .02, k: 't', i}); }
+  if(B.bottle){ const [, cz] = rTileXZ(B.bottle.tile); items.push({z: cz - RF.TD + .01, k: 'b'}); }
+  for(const S2 of R.strikes){ const [, cz] = rTileXZ(S2.i); items.push({z: cz - RF.TD + .005, k: 's', S2}); }
+  { const r0 = R.hop ? Math.floor(R.hop.from/3) : Math.floor(R.at/3), r1 = R.hop ? Math.floor(R.hop.to/3) : r0, u = R.hop ? R.hop.t : 0; items.push({z: (r0 + (r1 - r0)*u)*RF.SZ - RF.TD + .004, k: 'h'}); }
+  [[-4.55, .55, 0], [4.55, .9, 1.6], [-4.35, 4.6, 3.1], [4.35, 4.3, 4.4]].forEach(([x, z, ph]) => items.push({z, k: 'n', x, ph}));
+  items.sort((a, b) => b.z - a.z);
+  for(const it of items){
+    if(it.k === 'w'){ const lv = Math.min(5, Math.max(1, Math.round((12 - it.z)/2.4))); strip(it.n % 2 ? wf : wb, it.z, .62, ['brightness(.5)','brightness(.58)','brightness(.66)','brightness(.74)','brightness(.84)','brightness(.94)'][lv], .62); }
+    else if(it.k === 'n') drawNearTentacle(it, tq);
+    else if(it.k === 't') drawRaftTile(R.tiles[it.i], tq);
+    else if(it.k === 'b') drawRaftBottle(R.tiles[B.bottle.tile], tq);
+    else if(it.k === 's') drawRaftStrike(it.S2);
+    else drawRaftHenry(tq);
+  }
+  drawDust();
+  if(R.t < .9){ ctx.fillStyle = `rgba(8,10,16,${1 - R.t/.9})`; ctx.fillRect(-20, -20, W + 40, H + 40); }   // arriving at the surface
+}
+const WSTRIP = new Map();
+function waveStrip(im, f, h){   // a ready-made row of waves at this height, wide enough to slide by one tile
+  const key = (im.__id || im.src || '') + '|' + (f || '') + '|' + h + '|' + dpr; let c = WSTRIP.get(key); if(c) return c;
+  const src = f ? baked(im, f) : im, tw = Math.max(8, Math.round(im.width*h/im.height)), n = Math.ceil(W/tw) + 2;
+  c = document.createElement('canvas'); c.width = Math.ceil(tw*n*dpr); c.height = Math.ceil(h*dpr); c.tw = tw;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; for(let i = 0; i < n; i++) g.drawImage(src, i*tw*dpr, 0, tw*dpr + 1, h*dpr);
+  c.__src = im; WSTRIP.set(key, c); return c;
+}
+function drawNearTentacle(it, tq){   // a huge tentacle curling up out of the sea beside the rafts
+  const im = A.tentacle; if(!im) return;
+  const [x, y, s] = rProj(it.x, -.1, it.z), th = s*(it.z < 2 ? 4.6 : 4), tw = im.width*th/im.height, sway = Math.sin(tq*1.1 + it.ph)*.07, rise = .82 + Math.sin(tq*.7 + it.ph)*.06;
+  ctx.save(); ctx.beginPath(); ctx.rect(-60, -60, W + 120, y + s*.12 + 60); ctx.clip();
+  ctx.translate(x, y - th*rise + s*.2); ctx.scale(it.x < 0 ? 1 : -1, 1); ctx.rotate(-.18 + sway); ctx.drawImage(baked(im, it.z < 2 ? 'brightness(.9)' : 'brightness(.78)'), -tw/2, 0, tw, th); ctx.restore();
+  const [fx, fy, fs] = rProj(it.x, -.1, it.z - .3); ctx.save(); ctx.fillStyle = 'rgba(240,234,220,.55)'; for(let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + tq*.8; ctx.beginPath(); ctx.ellipse(fx + Math.cos(a)*fs*.45, fy + Math.sin(a)*fs*.08, fs*.12, fs*.04, a, 0, 7); ctx.fill(); } ctx.restore();   // foam where it breaks the surface
+}
+function rTileY(T, tq){ const bob = Math.sin(tq*2.1 + T.i*1.7)*.045 + (T.bob ? -Math.sin((1 - T.bob)*14)*T.bob*.06 : 0); const sink = T.hit > 0 ? (1 - T.hit/.35)*.7 : T.sunk > 0 ? Math.min(.7, T.sunk*2.5) : 0; return bob - sink; }
+function rHenryRow(){ const R = boss.raft; if(!R.hop) return Math.floor(R.at/3); const a = Math.floor(R.hop.from/3), b = Math.floor(R.hop.to/3); return R.hop.t < .5 ? Math.max(a, b) : Math.min(a, b); }
+function rPieces(T){   // three pieces, split along jagged lines across the planks (made once per raft)
+  if(T.pc) return T.pc;
+  const cut = (x0, sd) => Array.from({length: 6}, (_, j) => [x0 + (hr(sd + j*3.1) - .5)*.26, -RF.TD + j*RF.TD*2/5]);
+  const c0 = cut(-.38 + (hr(T.i*5.3) - .5)*.14, T.i*11 + 1), c1 = cut(.36 + (hr(T.i*7.9) - .5)*.14, T.i*13 + 7);
+  const L = [[-RF.TW, -RF.TD], [-RF.TW, RF.TD]], Rr = [[RF.TW, -RF.TD], [RF.TW, RF.TD]];
+  T.pc = [[...L, ...c0.slice().reverse()], [...c0, ...c1.slice().reverse()], [...c1, ...Rr.slice().reverse()]].map((poly, k) => ({poly, k, x0: k === 0 ? -RF.TW : c0[0][0], x1: k === 2 ? RF.TW : c1[0][0]}));
+  return T.pc;
+}
+function drawRaftTile(T, tq){
+  const [cx, cz] = rTileXZ(T.i), y0 = rTileY(T, tq), wt = settings.easy ? 1.6 : 1.25;
+  const w = T.warn > 0 ? Math.min(1, T.warn/wt) : T.hit > 0 ? 1 + (1 - T.hit/.35)*2.5 : 0;
+  ctx.save();
+  if(T.sunk > 0 && T.hit <= 0) ctx.globalAlpha = .55;
+  // warning: the water churns and glows orange under the raft, like the seabed before a slam
+  if(T.warn > 0){ const g = rProj(cx, -.12, cz), pulse = .5 + .5*Math.sin(boss.t*14); ctx.fillStyle = `rgba(255,170,90,${.18 + .4*w*pulse})`; ctx.beginPath(); ctx.ellipse(g[0], g[1], g[2]*(1.5 + .3*w), g[2]*(.42 + .1*w), 0, 0, 7); ctx.fill(); }
+  { const d = [[-RF.TW, RF.TD], [RF.TW, RF.TD], [RF.TW, -RF.TD - .15], [-RF.TW, -RF.TD - .15]].map(([a, b]) => rProj(cx + a + .12, -.12, cz + b)); paper(d, 'rgba(8,16,22,.36)', 900 + T.i, {jag: 2, sh: 0, tex: 0}); }
+  const parts = w > 0 ? rPieces(T) : [{poly: [[-RF.TW, -RF.TD], [RF.TW, -RF.TD], [RF.TW, RF.TD], [-RF.TW, RF.TD]], k: 1, x0: -RF.TW, x1: RF.TW, whole: true}];
+  for(const pc of parts){
+    const k = pc.k, jit = T.warn > 0 ? Math.sin(boss.t*55 + k*2.1 + T.i)*.025*w : 0;
+    const ox = pc.whole ? 0 : (k - 1)*.13*w + jit, oz = pc.whole ? 0 : (hr(T.i*3 + k) - .5)*.1*w, oy = pc.whole ? 0 : [.05, -.06, .04][k]*w + (T.hit > 0 ? -.2*(w - 1) : 0);
+    const X = cx + ox, Z = cz + oz, Y = y0 + oy, P2 = ([a, b]) => rProj(X + a, Y, Z + b);
+    const top = pc.poly.map(P2);
+    // card edge along the front, and the side of an outer piece
+    const f0 = rProj(X + pc.x0, Y, Z - RF.TD), f1 = rProj(X + pc.x1, Y, Z - RF.TD), g0 = rProj(X + pc.x0, Y - RF.TH, Z - RF.TD), g1 = rProj(X + pc.x1, Y - RF.TH, Z - RF.TD);
+    const sideX = X + (cx < -.5 ? pc.x1 : pc.x0);
+    if((cx < -.5 && k === 2) || (cx > .5 && k === 0) || (pc.whole && Math.abs(cx) > .5)){ const sx = pc.whole ? X + (cx < -.5 ? RF.TW : -RF.TW) : sideX;
+      paper([rProj(sx, Y, Z + RF.TD), rProj(sx, Y, Z - RF.TD), rProj(sx, Y - RF.TH, Z - RF.TD), rProj(sx, Y - RF.TH, Z + RF.TD)], '#7a5a40', 940 + T.i + k, {jag: 1.2, sh: 0, tex: .25}); }
+    paper([f0, f1, g1, g0], '#8d6a4b', 920 + T.i + k, {jag: 1.4, sh: 0, tex: .25});
+    ctx.fillStyle = 'rgba(30,20,14,.6)'; const nh = Math.max(1, Math.round((pc.x1 - pc.x0)/(RF.TW*2)*5));
+    for(let j = 0; j < nh; j++){ const u = (j + .5)/nh, px = f0[0] + (f1[0] - f0[0])*u, py = (f0[1] + g0[1])/2; ctx.beginPath(); ctx.ellipse(px, py, f0[2]*.08, f0[2]*.07, 0, 0, 7); ctx.fill(); }
+    paper(top, '#e6c99c', 960 + T.i + k*17, {jag: pc.whole ? 2.2 : 1.6, sh: 0, tex: .3});
+    // planks in paper tones, clipped to this piece, with nails and seams
+    ctx.save(); ctx.beginPath(); top.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.closePath(); ctx.clip();
+    const tones = ['#e9cfa2', '#dcbb89', '#efd8b0', '#d6b27e', '#e4c595'];
+    for(let j = 0; j < 5; j++){ const z0 = -RF.TD + j*RF.TD*2/5, z1 = z0 + RF.TD*2/5, q = [P2([-RF.TW, z0]), P2([RF.TW, z0]), P2([RF.TW, z1]), P2([-RF.TW, z1])];
+      ctx.fillStyle = tones[(j + T.i) % 5]; ctx.beginPath(); q.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,60,38,.5)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.stroke();
+      ctx.fillStyle = 'rgba(70,45,28,.55)'; [-.85, .85].forEach(e => { const n = P2([e*RF.TW, (z0 + z1)/2]); ctx.beginPath(); ctx.arc(n[0], n[1], Math.max(1, n[2]*.02), 0, 7); ctx.fill(); }); }
+    // torn paper edge along the split: a pale fibrous rim
+    if(!pc.whole){ ctx.strokeStyle = 'rgba(250,240,220,.85)'; ctx.lineWidth = 2; ctx.beginPath(); top.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.closePath(); ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.restore();
+  // splinters fly up as the raft gives way
+  if(T.warn > .55*wt && !T.spl){ T.spl = 1; rSplinters(cx, cz, y0, 6); }
+  if(T.warn <= 0 && T.hit <= 0) T.spl = 0;
+}
+function rSplinters(cx, cz, y, n){ for(const x of [-.38, .36]){ const q = rProj(cx + x, y, cz); dust(q[0], q[1], n, q[2]*.5, q[2]*2.2); } }
+function drawRaftBottle(T, tq){
+  const im = A.bottle, [cx, cz] = rTileXZ(T.i), [x, y, s] = rProj(cx, rTileY(T, tq), cz); if(!im) return;
+  ctx.save(); ctx.fillStyle = `rgba(255,214,140,${.25 + .15*Math.sin(boss.t*8)})`; ctx.beginPath(); ctx.ellipse(x, y, s*.75, s*.24, 0, 0, 7); ctx.fill();
+  const h = s*.75, w = im.width*h/im.height; sh(2, 4, 6); ctx.drawImage(im, x - w/2, y - h + Math.sin(boss.t*3)*3 - 4, w, h); ctx.restore();
+}
+function drawRaftStrike(S2){
+  const im = A.tentacle; if(!im) return;
+  const [cx, cz] = rTileXZ(S2.i), [x, y, s] = rProj(cx, -.1, cz), u = S2.t < .18 ? S2.t/.18 : S2.t < .7 ? 1 : Math.max(0, 1 - (S2.t - .7)/.6), th = s*3.1, tw = im.width*th/im.height;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, -50, W, y + s*.1 + 50); ctx.clip();   // it comes up out of the water
+  sh(4, 6, 8); ctx.translate(x, y - th*u + s*.15); ctx.rotate(Math.sin(S2.t*9)*.06); ctx.drawImage(im, -tw/2, 0, tw, th); ctx.restore();
+  dustAt(x, y, s, S2.t);
+}
+function dustAt(x, y, s, t){ if(t > .5) return; ctx.save(); ctx.globalAlpha = 1 - t*2; ctx.fillStyle = '#e9e1cf';   // a burst of paper spray
+  for(let k = 0; k < 9; k++){ const a = k/9*Math.PI*2, r = s*(.3 + t*2.2); ctx.save(); ctx.translate(x + Math.cos(a)*r, y - Math.abs(Math.sin(a))*r*.7 - t*s*.6); ctx.rotate(a*3 + t*8); ctx.fillRect(-s*.06, -s*.035, s*.12, s*.07); ctx.restore(); } ctx.restore(); }
+function drawRaftHenry(tq){
+  const R = boss.raft, T0 = R.tiles[R.hop ? R.hop.from : R.at], T1 = R.tiles[R.hop ? R.hop.to : R.at], u = R.hop ? R.hop.t : 0, ue = u*u*(3 - 2*u);
+  const [x0, z0] = rTileXZ(T0.i), [x1, z1] = rTileXZ(T1.i), xx = x0 + (x1 - x0)*ue, zz = z0 + (z1 - z0)*ue, yb = rTileY(T0, tq)*(1 - ue) + rTileY(T1, tq)*ue;
+  const [sx, gy, s] = rProj(xx, yb, zz), [, hy] = rProj(xx, yb + Math.sin(u*Math.PI)*.95, zz), k = s/92;
+  const v = R.view || 'back', throwing = boss.harp && boss.harp.t < .45;
+  const name = throwing ? (boss.harp.t < 0 ? 'throw_1' : 'throw_2')
+    : v === 'side' ? (R.hop ? (u < .15 ? 'jump_0' : u < .55 ? 'jump' : 'jump_2') : (JU.sq < -.05 ? 'land' : (tq % 3.4 < 2.7 ? 'idle_1' : 'idle_3')))
+    : R.hop ? `${v}_hop_${u < .22 || u > .85 ? 1 : 2}` : (JU.sq < -.08 ? `${v}_hop_1` : `${v}_idle`);
+  const flip = throwing || v === 'side' ? P.face : 1;
+  const f = A.fr[name] || A.fr.idle_1; if(!f) return;
+  ctx.save(); ctx.fillStyle = `rgba(20,14,10,${.32 - Math.sin(u*Math.PI)*.15})`; ctx.beginPath(); ctx.ellipse(sx, gy, s*.32, s*.09, 0, 0, 7); ctx.fill();
+  if(P.hurt > 0 && Math.floor(boss.t*10) % 2) ctx.globalAlpha = .35;
+  const sq = Math.max(.78, Math.min(1.2, 1 + JU.sq)), h = fh(name)*k, w = f.width*h/f.height;
+  ctx.translate(sx, hy); ctx.scale(flip*(2 - sq), sq); sh(3, 5, 6); ctx.drawImage(f, -w/2, -h, w, h); ctx.restore();
+}
 function tentH(t){ return t < 1.4 ? 0 : t < 1.65 ? (t - 1.4)/.25 : t < 2.25 ? 1 : t < 2.65 ? 1 - (t - 2.25)/.4 : 0; }   // 1.4 s warning, then up, hold, down
 function bossAsk(){
   if(noQ()){ boss.eye = 0; P.face = 1; boss.harp = {t: -.24, x: P.x + P.w/2 + 26, y: P.y + 30}; sfx.play('whoosh'); return; }   // questions switched off: the bottle fires the harpoon
@@ -2349,15 +2987,17 @@ function bossAsk(){
     };
   });
 }
-function krakenBox(){ const C = BC(), im = A[C.closed], kw = 470, kh = im ? kw*im.height/im.width : kw*686/720, kx = W*.62 + Math.sin(boss.t*.7)*14, ky = 70 + Math.sin(boss.t*.9)*10; return {kw, kh, kx, ky, ex: kx - kw/2 + kw*C.eye[0], ey: ky + kh*C.eye[1]}; }
+function krakenBox(){ const C = BC(), im = A[C.closed], R = boss.raft, tq = boss.t, kw = R ? 1000 : 470, kh = im ? kw*im.height/im.width : kw*686/720, eyeF = R ? (C.reye || C.eye) : C.eye, kx = R ? W*.5 + 1000*(.5 - eyeF[0]) + Math.sin(tq*.7)*12 : W*.62 + Math.sin(boss.t*.7)*14, ky = R ? -300 + Math.sin(tq*.9)*8 : 70 + Math.sin(boss.t*.9)*10; return {kw, kh, kx, ky, ex: kx - kw/2 + kw*eyeF[0], ey: ky + kh*eyeF[1]}; }
 function harpoonHit(){
   sfx.play('roar');
   boss.hp--; drawBossBar(); boss.ink = 1.4; boss.shake = 1.2; hitStop(.14); rumble(1, 1, 400);
   if(boss.hp <= 0){ boss.won = true; boss.atk = []; toast(BC().sink, ''); setTimeout(bossWin, 2200); }
+  else if(boss.hp === 1 && BC().rafts && !boss.raft){ boss.raftIn = 2.6; boss.next = 99; boss.eyeIn = 0; boss.eye = 0; boss.bottle = null; heal(1, 'A hit! 1 to go'); boss.atk = []; setTimeout(() => toast(...BC().hit3), 1800); return; }
   else { heal(1, `A hit! ${boss.hp} to go`); boss.slams = 0; boss.atkN = 0; boss.atk = [];
     setTimeout(() => toast(...(boss.hp === 2 ? BC().hit2 : BC().hit3)), 1800); }
 }
 function drawKraken(){
+  if(boss && boss.threeD) return;
   const k = krakenBox(), open = boss.eye > 0 || (boss.harp && boss.harp.t < .9) || boss.rage > 6.3, im = A[open ? BC().open : BC().closed];
   ctx.save(); const sk = boss.sink || 0; ctx.globalAlpha = boss.won ? Math.max(0, 1 - sk/2) : 1;
   if(boss.won) ctx.translate(0, sk*130);
@@ -2366,6 +3006,7 @@ function drawKraken(){
   ctx.restore();
 }
 function drawTentacles(){
+  if(boss && boss.threeD) return;
   const im = A[BC().tent], dash = A[BC().dash || ''];
   for(const T of boss.atk){
     const warn = Math.min(1, Math.max(0, T.t)/1.4), pulse = .5 + .5*Math.sin(T.t*14);
@@ -2417,6 +3058,7 @@ function drawTentacles(){
   }
 }
 function drawBossFx(){
+  if(boss && boss.threeD) return;
   const k = krakenBox();
   if(boss.harp && A.harpoon){   // harpoon flies from the sailor to the eye
     if(boss.harp.t < 0) return;   // still winding up
@@ -2427,20 +3069,32 @@ function drawBossFx(){
 }
 function bossLose(){
   hud.hidden = true; bossBar.hidden = true;
-  show(`<h2>The deep wins</h2><h3>${CHAPTER} · ${BC().name}</h3><p>${BC().lose}</p>
+  kill3D();
+  show(`<h2>${chap === 2 ? 'Caught!' : 'The deep wins'}</h2><h3>${CHAPTER} · ${BC().name}</h3><p>${BC().lose}</p>
     <div class="row"><button type="button" id="retry">Try again</button></div>`);
   ov.querySelector('#retry').onclick = startBoss;
 }
 function bossWin(){
   prog.boss = true; saveProg(); sfx.play('bell');
   state = 'done'; hud.hidden = true; bossBar.hidden = true;
+  kill3D();
+  if(chap === 2){
+    show(`<h2>Chapter Three complete</h2><h3>Mandalay</h3>
+      <p>The quartermaster lies tangled in his own cargo nets, and the troopship steams on, east of Suez, towards the temple bells.</p>
+      <p class="ln">\u201CFor the temple bells are calling, and it\u2019s there that I would be.\u201D Would going back really make the soldier happy?</p>
+      <div class="fb"><b>Talk about it.</b> The song paints Burma through one homesick soldier\u2019s eyes. What does he leave out? How might the Burmese girl, or the people of Moulmein, tell the story?</div>
+      <div class="row"><button type="button" id="again">Play the chapter again</button></div>`);
+    ov.querySelector('#again').onclick = () => { boss = null; showChapter(); };
+    return;
+  }
   if(chap === 1){
     show(`<h2>Chapter Two complete</h2><h3>The John B. Sails</h3>
       <p>The Lusca sinks back into the blue hole, the squall blows itself out, and at last the John B heads for home.</p>
       <p class="ln">“This is the worst trip since I was born.” Is the singer telling the truth, or exaggerating?</p>
       <div class="fb"><b>Talk about it.</b> Who caused the most trouble on this trip: the singer, the first mate, the cook, or the captain who stayed ashore? Find a line from the song that supports your answer.</div>
-      <div class="row"><button type="button" id="again">Play the chapter again</button></div>`);
+      <div class="row"><button type="button" id="ch3">On to Chapter Three</button><button type="button" id="again" class="ghost">Play the chapter again</button></div>`);
     ov.querySelector('#again').onclick = () => { boss = null; showChapter(); };
+    ov.querySelector('#ch3').onclick = () => { boss = null; setChapter(2); showChapter(); };
     return;
   }
   show(`<h2>Chapter One complete</h2><h3>Sir Patrick Spens</h3>
