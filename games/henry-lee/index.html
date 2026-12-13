@@ -166,7 +166,7 @@ input[type=checkbox]{flex:0 0 auto}
 .fb{padding:10px 12px;border-left:4px solid #2f5e6e;background:#e7dcc5;margin:8px 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #wrap:fullscreen,#wrap.full{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border:0;border-radius:0;background:#000;z-index:10}
-#wrap:fullscreen canvas,#wrap.full canvas{position:absolute;left:50%;top:50%;width:var(--cw,100%);height:var(--ch,100%);transform:translate(-50%,-50%)}
+#wrap:fullscreen #c,#wrap.full #c{position:absolute;left:50%;top:50%;width:var(--cw,100%);height:var(--ch,100%);transform:translate(-50%,-50%)}
 #wrap:fullscreen,#wrap.full{overflow:hidden}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
 #bar{display:none}html,body{overflow:hidden;background:#000}
@@ -225,6 +225,7 @@ fillScreen(); addEventListener('resize', fillScreen); document.addEventListener(
 const fadeEl = document.getElementById('fade');
 function fadeTo(op, ms = 700, delay = 0){ fadeEl.style.transition = `opacity ${ms}ms ease-in-out ${delay}ms`; fadeEl.style.opacity = op; }
 function fadeIn(ms = 700){ fadeEl.style.transition = 'none'; fadeEl.style.opacity = 1; void fadeEl.offsetWidth; fadeTo(0, ms, 120); }
+function fadeHold(){ fadeEl.style.transition = 'none'; fadeEl.style.opacity = 1; mainCtx.clearRect(0, 0, cv.width, cv.height); }
 function fadeClear(){ fadeEl.style.transition = 'none'; fadeEl.style.opacity = 0; }
 let dpr = Math.min(2, devicePixelRatio || 1), lowFx = false;
 cv.width = W*dpr; cv.height = H*dpr; ctx.scale(dpr, dpr);
@@ -300,7 +301,7 @@ function loadImg(src){ return new Promise(res => { const i = new Image(); i.onlo
 /* Assets load in groups: the core set (Henry, Chapter One, the menus) before the title, then each chapter's own art
    when that chapter is chosen. Images are decoded off the main thread (createImageBitmap), so nothing stalls the
    first time it is drawn, and art from chapters not being played is let go to keep memory low on school laptops. */
-const ENG3D_FILES = {hold: 'assets/hold3d.js?v=15', kraken: 'assets/kraken3d.js?v=13'};
+const ENG3D_FILES = {hold: 'assets/hold3d.js?v=16', kraken: 'assets/kraken3d.js?v=14'};
 const UI = {"Press start": ["press-start", 3.358], "Begin": ["begin", 2.708], "Back to the game": ["back-to-the-game", 4.492], "Check": ["check", 2.783], "Next verse": ["next-verse", 3.458], "On to the questions": ["on-to-the-questions", 4.858], "Next question": ["next-question", 4.0], "See results": ["see-results", 3.417], "Fire the harpoon": ["fire-the-harpoon", 4.433], "Back to the fight": ["back-to-the-fight", 4.417], "Try again": ["try-again", 3.275], "Face the deep": ["face-the-deep", 3.95], "Into the deep": ["into-the-deep", 3.908], "Play the chapter again": ["play-the-chapter-again", 5.242], "Play again": ["play-again", 3.367], "Continue to Part Two": ["continue-to-part-two", 5.208], "Continue to Part Three": ["continue-to-part-three", 5.475], "Continue to Part Four": ["continue-to-part-four", 5.283], "Continue · Part Two": ["continue-part-two", 4.95], "Continue · Part Three": ["continue-part-three", 5.225], "Continue · Part Four": ["continue-part-four", 5.033], "Continue · The Kraken": ["continue-the-kraken", 5.417], "Continue · The Lusca": ["continue-the-lusca", 5.183], "Next": ["next", 2.575], "Close the songbook": ["close-the-songbook", 4.908], "Let's go": ["let-s-go", 3.083], "Back to the menu": ["back-to-the-menu", 4.25], "Watch the prologue": ["watch-the-prologue", 4.608], "Reset progress": ["reset-progress", 3.85], "Replay this part": ["replay-this-part", 4.017], "Start from Part One": ["start-from-part-one", 4.633], "Skip ›": ["skip", 2.467], "Tap again to erase all progress": ["tap-again-to-erase-all-progress", 6.15], "Progress erased": ["progress-erased", 3.95], "Henry's songbook": ["henry-s-songbook", 4.417], "Previous": ["previous", 2.9], "Copy results": ["copy-results", 3.508], "On to Chapter Two": ["on-to-chapter-two", 4.875], "Chapter Two": ["chapter-two", 3.85], "Chapter One": ["chapter-one", 3.6], "Copied": ["copied", 2.733], "Unlock": ["unlock", 2.958], "Stage select": ["stage-select", 3.608], "Teacher mode": ["teacher-mode", 3.75], "Leave teacher mode": ["leave-teacher-mode", 4.642], "Chapter Three": ["chapter-three", 4.125], "On to Chapter Three": ["on-to-chapter-three", 5.15], "Into the hold": ["into-the-hold", 3.858], "Drop the net": ["drop-the-net", 3.817], "Back to the hold": ["back-to-the-hold", 4.367]};
 const UI_KEEP = [];
 const ANCHOR = {};   // per frame: where the torso sits across the picture (0..1), so frames line up instead of sliding
@@ -349,7 +350,7 @@ function whenChapterReady(fn){   // a short loading card if this chapter's art i
   loadChapter(c).then(() => { if(chap === c && state === 'loading'){ hide(); fn(); } });
 }
 function prefetchRest(){   // quietly download (not decode) the other chapters, so choosing one later is quick and works offline
-  const rest = THEMES[THEME].files.filter(n => groupOf(n) !== 'core').map(assetURL).concat(["assets/three.module.min.js", "assets/hold/barrel.webp", "assets/hold/crate.webp", "assets/hold/door.webp", "assets/hold/floor.webp", "assets/hold/giant_1.webp", "assets/hold/giant_2.webp", "assets/hold/lantern.webp", "assets/hold/rib.webp", "assets/hold/wall.webp", "assets/kraken/sea_1.webp", "assets/kraken/sea_2.webp", "assets/kraken/sea_3.webp"], [ENG3D_FILES.hold, ENG3D_FILES.kraken, 'assets/river3d.js?v=7']);
+  const rest = THEMES[THEME].files.filter(n => groupOf(n) !== 'core').map(assetURL).concat(["assets/three.module.min.js", "assets/hold/barrel.webp?v=12", "assets/hold/crate.webp?v=12", "assets/hold/door.webp?v=12", "assets/hold/floor.webp?v=12", "assets/hold/giant_1.webp?v=12", "assets/hold/giant_2.webp?v=12", "assets/hold/lantern.webp?v=12", "assets/hold/rib.webp?v=12", "assets/hold/wall.webp?v=12", "assets/kraken/sea_1.webp?v=12", "assets/kraken/sea_2.webp?v=12", "assets/kraken/sea_3.webp?v=12"], [ENG3D_FILES.hold, ENG3D_FILES.kraken, 'assets/river3d.js?v=7']);
   let i = 0; const next = () => { if(i >= rest.length) return; fetch(rest[i++], {priority: 'low'}).catch(() => {}).finally(() => setTimeout(next, 30)); };
   next(); next();
 }
@@ -2302,7 +2303,7 @@ function hurt3D(){   // hearts in the 2.5D parts: out of hearts sends Henry back
   return 'ok';
 }
 function start3D(){
-  kill3D(); H3loading = true; hud.hidden = false; hudn.textContent = `0 / ${bottles.length}`; hide(); state = 'play3d';
+  kill3D(); H3loading = true; fadeHold(); hud.hidden = false; hudn.textContent = `0 / ${bottles.length}`; hide(); state = 'play3d';
   const ENG = {hold: [ENG3D_FILES.hold.slice(7), 'startHold'], river: ['river3d.js?v=7', 'startRiver']}[PART.engine];
   import('./assets/' + ENG[0]).then(m => m[ENG[1]]({
     wrap: document.getElementById('wrap'), base: 'assets/', easy: settings.easy,
@@ -2310,8 +2311,8 @@ function start3D(){
     say: (t, s2) => toast(t, s2 || ''), sfx: n => sfx.play(n), onHurt: hurt3D,
     onBottle: k => { const b = bottles[k]; if(b && !b.got){ b.got = true; collected(b); } },
     onExit: () => { state = 'order'; sfx.play('bell'); fadeTo(1, 900, 300); if(H3) H3.freeze(); setTimeout(() => { if(teacher && cheats.skip) teacherSkip(); else startOrder(); }, 1400); }
-  })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d') H3 = c; else c.stop(); })
-     .catch(err => { H3loading = false; toast('The 3D hold could not start', String(err.message || err)); showChapter(); });
+  })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d'){ H3 = c; requestAnimationFrame(() => fadeTo(0, 800)); } else c.stop(); })
+     .catch(err => { H3loading = false; fadeClear(); toast('The 3D hold could not start', String(err.message || err)); showChapter(); });
 }
 const warmCv = document.createElement('canvas'); warmCv.width = warmCv.height = 300; const warmCtx = warmCv.getContext('2d');
 function warmPart(){   // during the intro card: bake each filtered backdrop and draw every image once, a few per frame, so play starts smooth
@@ -2755,7 +2756,7 @@ function bossIntro(){
   ov.querySelector('#go').onclick = startBoss;
 }
 function startBoss3D(){
-  kill3D(); H3loading = true; cine = null; capEl.hidden = true; skipEl.hidden = true;
+  kill3D(); H3loading = true; fadeHold(); cine = null; capEl.hidden = true; skipEl.hidden = true;
   boss = {hp: 3, qs: bossQuestions(), threeD: true, won: false};
   MAXH = settings.easy ? 10 : 6; life = MAXH; drawHearts(); hudn.textContent = ''; bossBar.querySelector('span').textContent = BC().name; drawBossBar(); bossBar.hidden = false; hud.hidden = false; hide(); state = 'play3d';
   const [file, fn] = {hold: [ENG3D_FILES.hold.slice(7), 'startHold'], kraken: [ENG3D_FILES.kraken.slice(7), 'startKraken']}[bossEngine()];
@@ -2763,8 +2764,8 @@ function startBoss3D(){
     wrap: document.getElementById('wrap'), base: 'assets/', easy: settings.easy, isActive: () => state === 'play3d',
     say: (t, s2) => toast(t, s2 || ''), sfx: n => sfx.play(n), onHurt: hurt3D, onBottle: () => {}, onExit: () => {},
     boss: true, onBossBottle: ask3D, still: settings.shake === false
-  })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d') H3 = c; else c.stop(); })
-     .catch(err => { H3loading = false; toast('The fight could not start', String(err.message || err)); showChapter(); });
+  })).then(c => { H3loading = false; if(state === 'play3d' || pausedFrom === 'play3d'){ H3 = c; requestAnimationFrame(() => fadeTo(0, 800)); } else c.stop(); })
+     .catch(err => { H3loading = false; fadeClear(); toast('The fight could not start', String(err.message || err)); showChapter(); });
 }
 function ask3D(){
   const hit = () => { hide(); state = 'play3d'; if(!H3) return; boss.hp--; drawBossBar(); H3.bossHit(); sfx.play('whoosh');
@@ -2783,8 +2784,9 @@ function ask3D(){
     ov.querySelector('#nq').onclick = () => { if(ok) hit(); else { hide(); state = 'play3d'; H3 && H3.bossMiss(); } };
   });
 }
-function startBoss(){ fadeIn(800);
+function startBoss(){
   if(!chapterReady(chap)){ whenChapterReady(startBoss); return; }
+  fadeIn(800);
   if(bossEngine()){ startBoss3D(); return; }
   cine = null; capEl.hidden = true; skipEl.hidden = true;
   PART = BC().part; plats = PART.plats; bossBar.querySelector('span').textContent = BC().name;

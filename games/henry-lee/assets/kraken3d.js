@@ -12,7 +12,9 @@ export async function startKraken(o){
   const after = o.after || wrap.querySelector('canvas');
   const back = document.createElement('div'); back.style.cssText = 'position:absolute;inset:0;pointer-events:none';
   if(SEA === 'flat2d') back.style.background = `url(${base}harbour/waves_front.webp) repeat-x 0 100%/auto 24%, url(${base}harbour/waves_back.webp) repeat-x 0 88%/auto 28%, url(${base}harbour/sea3.webp) repeat-x 0 100%/auto 58%, url(${base}harbour/sky3.webp) center top/cover`;
-  if(SEA === 'paint' || SEA === 'boil') back.style.background = `url(${base}kraken/sea_1.webp) center/cover`;
+  const seaURL = i => `${base}kraken/sea_${i}.webp?v=12`;   // versioned, so a phone never shows an older cached sea
+  const seaReady = (SEA === 'paint' || SEA === 'boil') ? Promise.all([1, 2, 3].slice(0, SEA === 'boil' ? 3 : 1).map(i => { const im = new Image(); im.src = seaURL(i); return im.decode().catch(() => {}); })) : Promise.resolve();
+  if(SEA === 'paint' || SEA === 'boil') back.style.background = `url(${seaURL(1)}) center/cover`;
   if(BACKDROP){ after.after(back); back.after(cv); } else after.after(cv);
   const rain = document.createElement('div'); rain.style.cssText = `position:absolute;inset:0;pointer-events:none;opacity:.32;background:url(${base}london/rain.webp);background-size:300px 300px`; cv.after(rain);
   const fx = document.createElement('div'); fx.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.45) 85%,rgba(0,0,0,.75) 100%)'; rain.after(fx);
@@ -30,9 +32,10 @@ export async function startKraken(o){
 
   /* ---- textures: all art from Chapter One ---- */
   const loader = new THREE.TextureLoader();
-  const load = (p, rep) => new Promise(res => loader.load(base + p + '?v=11', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.aspect = t.image.width/t.image.height; res(t); }, undefined, () => res(null)));
+  const load = (p, rep) => new Promise(res => loader.load(base + p + '?v=12', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.aspect = t.image.width/t.image.height; res(t); }, undefined, () => res(null)));
   const HN = ['run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','idle_1','idle_2','idle_3','jump','jump_2','fall','land','front_idle','back_idle','front_hop_1','front_hop_2','back_hop_1','back_hop_2','front_walk_1','front_walk_2','front_walk_3','front_walk_4','back_walk_1','back_walk_2','back_walk_3','back_walk_4'];
   const HT = {};
+  await seaReady;
   const [ta, tb, skyT, wbT, wfT, floorT, hullT, krO, krC, tentT, harpT, crateT, bottleT, mastT, sparT] = await Promise.all([
     THEATRE ? load('kraken/twave_a.webp', true) : null, THEATRE ? load('kraken/twave_b.webp', true) : null, load('harbour/sky3.webp'), load('harbour/waves_back.webp', true), load('harbour/waves_front.webp', true), load('hold/floor.webp', true), load('harbour/deck.webp', true),
     load('harbour/kraken_open.webp'), load('harbour/kraken_closed.webp'), load('harbour/tentacle.webp'), load('harbour/harpoon.webp'), load('hold/crate.webp'), load('harbour/bottle.webp'), load('harbour/mast_mid.webp', true), load('harbour/spar.webp'),
@@ -250,7 +253,7 @@ export async function startKraken(o){
     lamp.position.set(H.x + .5, H.y + 2.2, H.z + 1.6);
     lightning -= dt; if(lightning <= 0){ lightning = (DARK ? 3.5 : 5) + Math.random()*6; flash(.35); o.sfx('thunder'); if(DARK){ bolt = .45; } }
     if(DARK){ bolt = Math.max(0, bolt - dt); hemi.intensity = .25 + bolt*6; }
-    if(SEA === 'boil'){ const f = 1 + Math.floor(t*7) % 3; if(f !== boilF){ boilF = f; back.style.backgroundImage = `url(${base}kraken/sea_${f}.webp)`; } }
+    if(SEA === 'boil'){ const f = 1 + Math.floor(t*7) % 3; if(f !== boilF){ boilF = f; back.style.backgroundImage = `url(${seaURL(f)})`; } }
     if(BACKDROP){ const roll = phase === 3 ? Math.sin(t*.7)*.045 : 0; back.style.transform = `rotate(${-roll}rad) scale(${phase === 3 ? 1.08 : 1})`; }   // the painted sea rolls with the camera
     if(SEA === 'flat2d') back.style.backgroundPosition = `${(-t*40) % 2000}px 100%, ${(t*18) % 2000}px 88%, ${(-t*8) % 3000}px 100%, center top`;
     rain.style.backgroundPosition = `${(-t*60) % 300}px ${(t*520) % 300}px`;

@@ -20,7 +20,7 @@ export async function startHold(o){
 
   /* ---- textures ---- */
   const loader = new THREE.TextureLoader();
-  const load = (p, rep) => new Promise(res => loader.load(base + p + '?v=11', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.aspect = t.image.width/t.image.height; res(t); }, undefined, () => res(null)));
+  const load = (p, rep) => new Promise(res => loader.load(base + p + '?v=12', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.aspect = t.image.width/t.image.height; res(t); }, undefined, () => res(null)));
   const HN = ['run_1','run_2','run_3','run_4','run_5','run_6','run_7','run_8','idle_1','idle_2','idle_3','jump_0','jump','jump_2','fall','land','front_idle','back_idle','front_hop_1','front_hop_2','back_hop_1','back_hop_2','front_walk_1','front_walk_2','front_walk_3','front_walk_4','back_walk_1','back_walk_2','back_walk_3','back_walk_4'];
   const HT = {};
   const netArt = await load('pagoda/net.webp');
