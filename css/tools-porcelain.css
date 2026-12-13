@@ -1,0 +1,71 @@
+body.porcelain-tools {
+  --ink: var(--deck-ink);
+  --paper: #fafafa;
+  --muted: var(--deck-muted);
+}
+.porcelain-tools .tools-main {
+  max-width: 1680px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 2.25vw, 2.5rem) 2.5rem;
+}
+.porcelain-tools .tools-heading { padding: 0; }
+.porcelain-tools .tools-heading h1 { margin-bottom: .75rem; font: 400 clamp(3rem, 4.6vw, 5.25rem)/1 var(--deck-serif); letter-spacing: normal; }
+.tools-teacher-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.porcelain-tools .tools-teacher-links a {
+  padding: .45rem .7rem;
+  border: 1px solid var(--deck-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--deck-accent);
+  font: 600 .85rem/1.4 var(--deck-sans);
+  text-decoration: none;
+}
+.porcelain-tools .tools-teacher-links a:hover { border-color: var(--deck-accent); }
+.porcelain-tools .tools-grid { max-width: none; gap: .9rem; }
+.porcelain-tools .tool-card {
+  --tool-accent: var(--deck-ink);
+  border: 1px solid var(--deck-line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 3px 10px #10254409;
+}
+.porcelain-tools .tool-card::after { content: none; }
+.porcelain-tools .tools-grid > .tool-card { padding: 1rem; }
+.porcelain-tools .tool-head h2 { font: 400 clamp(1.75rem, 2.6vw, 2.35rem)/1 var(--deck-serif); }
+.porcelain-tools :is(.tool-value, .dice-face, .roller-name) { font-family: var(--deck-sans); font-weight: 600; color: var(--deck-ink); }
+.porcelain-tools :is(.tool-expand, .secondary, .timer-preset, .class-option, .mode-option, .focus-close, .name-roller, .dice-face, .tool-input input) {
+  border-color: var(--deck-line);
+  background: white;
+  color: var(--deck-ink);
+}
+.porcelain-tools .tool-card :is(.timer-preset[aria-pressed="true"], .class-option.selected, .mode-option.selected) {
+  border-color: #c6d3e0;
+  background: #eaf0f6;
+  color: var(--deck-ink);
+}
+.porcelain-tools .tool-card :is(.tool-expand, .secondary, .timer-preset, .class-option, .mode-option):hover { border-color: #a3b3c4; }
+.porcelain-tools .timer-progress, .porcelain-tools .timer-progress::-webkit-progress-bar { background: #eaf0f6; }
+.porcelain-tools .timer-card[data-timer-state="finished"] .tool-value { color: var(--deck-accent); }
+.porcelain-tools .class-picker { flex-wrap: wrap; }
+.porcelain-tools .tool-focus { background: var(--paper); }
+.porcelain-tools .focus-controls { border-color: var(--deck-line); }
+.porcelain-tools .focus-controls h2 { font: 400 1.75rem/1.15 var(--deck-serif); }
+.porcelain-tools .focus-slot .tool-value { letter-spacing: -.04em; }
+.porcelain-tools .tools-footer {
+  grid-column: 2;
+  padding: 1rem clamp(1rem, 2.25vw, 2.5rem);
+  background: var(--paper);
+  border-color: var(--deck-line);
+  color: var(--deck-muted);
+}
+.porcelain-tools .tools-footer a { border-color: var(--deck-line); color: var(--deck-ink) !important; }
+.porcelain-tools :is(a, button, input):focus-visible { outline: 2px solid var(--deck-accent); outline-offset: 3px; }
+@media (max-width: 850px) {
+  .porcelain-tools .tools-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .porcelain-tools .deck-header-links { margin: 0; }
+  .porcelain-tools .focus-slot .tool-card { padding: 1rem .65rem; }
+  .porcelain-tools .focus-slot .tool-value { font-size: clamp(2.5rem, 12vw, 4rem); }
+}
