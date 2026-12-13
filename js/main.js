@@ -9,7 +9,7 @@ const classUnits = {
   },
   '6SI': {
     theme: 'holes', title: 'Holes', subtitle: 'Secrets, unlikely friendships, and the story beneath the surface.',
-    image: '/lessons/6si/unit-2/assets/camp-green-lake.webp', previous: 'In Search of Adventure', previousImage: '/lessons/6si/unit-1/Unit1.png',
+    image: '/lessons/6si/unit-2/assets/camp-green-lake.webp', previous: 'In Search of Adventure', previousImage: '/assets/lesson-covers/6si-unit-1.webp',
     nextUnit: { title: 'Identity', href: '/identity', image: '/assets/lesson-covers/6si-unit-3.webp' }
   },
   '5SI': {
