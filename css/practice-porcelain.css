@@ -1,0 +1,113 @@
+@font-face {
+  font-family: Instrument Serif;
+  src: url("../assets/fonts/instrument-serif-400.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: Practice Inter;
+  src: url("../assets/fonts/inter-400.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Practice Inter;
+  src: url("../assets/fonts/inter-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+body.porcelain-practice {
+  --practice-navy: #102544;
+  --practice-crimson: #a6203e;
+  --practice-line: #e0e3e7;
+  --practice-serif: "Instrument Serif", Georgia, serif;
+  --practice-sans: "Practice Inter", system-ui, sans-serif;
+  --practice-rail: clamp(156px, 14vw, 230px);
+  background: #fafafa;
+  color: var(--practice-navy);
+  font-family: var(--practice-sans);
+}
+.porcelain-practice .site-header {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: block;
+  overflow-y: auto;
+  width: var(--practice-rail);
+  height: auto;
+  padding: clamp(1rem, 2.1vw, 2.25rem);
+  background: #f6f6f7;
+  border: 0;
+  border-right: 1px solid var(--practice-line);
+}
+.porcelain-practice .brand { display: inline-block; color: var(--practice-navy); font: 400 clamp(2rem, 3.1vw, 3.4rem)/.92 var(--practice-serif); }
+.practice-byline { margin: 1.25rem 0 2.5rem; padding-top: 1rem; border-top: 1px solid var(--practice-line); color: #4b5666; font-size: .9rem; }
+.practice-nav { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.practice-nav a { padding: .65rem .8rem; border-radius: 9px; color: var(--practice-navy); text-decoration: none; font-weight: 600; }
+.practice-nav a:hover { background: #e7ebf0; }
+.practice-nav a[aria-current] { background: var(--practice-navy); color: white; }
+.porcelain-practice .site-header .breadcrumb { display: none; }
+.porcelain-practice .site-header .class-switcher-menu { position: static; min-width: 0; margin-top: .4rem; }
+.porcelain-practice .site-header .class-switcher-menu a { white-space: normal; }
+.practice-skip { position: fixed; top: 1rem; left: 1rem; z-index: 100; background: white; padding: .6rem 1rem; }
+.practice-skip:not(:focus) { clip-path: inset(50%); }
+.porcelain-practice :is(main, .footer-class-switcher, footer) { margin-left: var(--practice-rail); }
+.porcelain-practice .cr {
+  --paper: #fff;
+  --ink: var(--practice-navy);
+  --soft: #4b5666;
+  --hi: #eaf0f6;
+  --pink: var(--practice-crimson);
+  --pen: var(--practice-crimson);
+  --mono: var(--practice-sans);
+  padding-inline: clamp(1rem, 2.25vw, 2.5rem);
+}
+.porcelain-practice .pick-head { border-bottom: 1px solid var(--practice-line); }
+.porcelain-practice #picker .cr-title { flex-basis: 100%; font: 400 clamp(3rem, 4.6vw, 5.25rem)/1 var(--practice-serif); }
+.porcelain-practice .cr-title span { padding: 0; background: transparent; }
+.porcelain-practice :is(.pick-body h2, .latest-card h3, .latest h2, .drill-title, .band-head .band-lvl, .cr-top .cr-title, .sheet h2, .card h3, .passage h3.sub, .tally b) {
+  font-family: var(--practice-serif);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.porcelain-practice :is(.pick-body h2, .latest h2, .drill-title, .sheet h2) { font-size: clamp(1.65rem, 2.4vw, 2.35rem); }
+.porcelain-practice :is(.pick-head p, .drill-sub, .pick-body p, .latest-card p) { font-family: var(--practice-sans); font-size: .88rem; color: var(--soft); }
+.porcelain-practice :is(.pick-card, .latest-card, .drill-bar, .band-head, .sheet, .card, .fullbtn, .backbtn, .opt, .stages span, .lvl-filter button, .drill-chip, .pick-search input, .tools-menu > summary, .tools-menu-pop) {
+  border: 1px solid var(--practice-line);
+}
+.porcelain-practice :is(.pick-card, .latest-card, .sheet, .card) { background: white; border-radius: 12px; }
+.porcelain-practice :is(.pick-card, .latest-card):hover { transform: none; box-shadow: 0 4px 14px #10254413; border-color: #abb6c4; }
+.porcelain-practice :is(.pick-card, .latest-card):focus-visible { outline: 2px solid var(--practice-crimson); outline-offset: 2px; transform: none; }
+.porcelain-practice :is(.thumb, .pick-meta, .sheet-head) { border-color: var(--practice-line); border-width: 1px; }
+.porcelain-practice :is(.drill-chip, .band-head, .lvl-filter button, .pick-search input, .backbtn, .fullbtn, .tools-menu > summary, .stages span) {
+  font-family: var(--practice-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.porcelain-practice .band-head { background: white; }
+.porcelain-practice .band-head[aria-expanded="true"] { background: var(--hi); }
+.porcelain-practice .next { border: 1px solid var(--pen); background: var(--pen); color: white; font-family: var(--practice-sans); letter-spacing: normal; font-weight: 600; }
+.porcelain-practice #work .next { font-size: calc(.9rem * var(--z)); }
+.porcelain-practice .next:hover { background: #821930; }
+.porcelain-practice .next.ghost { background: white; color: var(--pen); }
+.porcelain-practice .opt.right { border-color: var(--ink); }
+.porcelain-practice .opt.wrong { border-color: var(--pen); }
+.porcelain-practice .sheet-head { flex-wrap: wrap; }
+@media (max-width: 1000px) {
+  .porcelain-practice .cr-grid { grid-template-columns: minmax(0, 1fr); }
+  .porcelain-practice #panel { position: static; order: -1; }
+}
+@media (max-width: 680px) {
+  body.porcelain-practice { --practice-rail: 0px; }
+  .porcelain-practice .site-header { position: relative; inset: auto; width: auto; overflow: visible; padding: .65rem 1rem; border: 0; border-bottom: 1px solid var(--practice-line); }
+  .porcelain-practice .brand { display: inline-block; margin-bottom: .55rem; font-size: 1.65rem; }
+  .porcelain-practice .brand br, .practice-byline { display: none; }
+  .practice-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .4rem; text-align: center; font-size: .9rem; }
+  .porcelain-practice .pick-search { margin-left: 0; width: 100%; }
+  .porcelain-practice .pick-search input { width: 100%; }
+}
+.porcelain-practice .thumb:not(.has-img),
+.porcelain-practice .latest-card .mini:not(.has-img) { background: #eef1f5; }
+.porcelain-practice .thumb::before { color: var(--practice-navy); font-family: var(--practice-serif); }
+.porcelain-practice .thumb .ph { border-color: #aab4c2; color: var(--soft); font-family: var(--practice-sans); letter-spacing: .03em; text-transform: none; }
+.porcelain-practice .lvl-badge { font: 600 .75rem/1 var(--practice-sans); }
+.porcelain-practice .footer-class-switcher { background: #f6f6f7; border-top: 1px solid var(--practice-line); }
+.porcelain-practice .footer-class-switcher :is(a, span) { color: var(--practice-navy); }
+.porcelain-practice .footer-class-switcher a { background: #fff; border-color: var(--practice-line); }
