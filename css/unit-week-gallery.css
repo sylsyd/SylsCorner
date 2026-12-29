@@ -48,8 +48,8 @@
   z-index: -1;
   inset: -28px;
   content: "";
-  background: linear-gradient(#f7eeeadb, #f7eeead1), url("/lessons/5si/unit-3/week-1/art/ballads-pop-up.webp") center / cover;
-  filter: blur(22px);
+  background: linear-gradient(#27162955, #27162944), url("/lessons/5si/unit-3/week-1/art/ballads-pop-up.webp") center / cover;
+  filter: blur(6px);
   pointer-events: none;
 }
 .ballads-week .week-hero {
@@ -67,3 +67,5 @@
 }
 .ballads-week li a:hover { border-color: var(--accent); }
 .ballads-week .lesson-copy { border-top: 1px solid #dec4ad; }
+
+.ballads-week nav a { color: #fff4e8; background: #271629ed; border-radius: .45rem; padding-inline: .65rem; }
