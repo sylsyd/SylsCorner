@@ -43,12 +43,25 @@
   background: #efe8e4;
   color: #2d1d2c;
 }
-.ballads-week::before {
+.week-gallery[class~="6si"] {
+  --backdrop: url("/lessons/6si/unit-3/week-1/art/identity-cover.webp");
+  --backdrop-tint: #1f254a44;
+}
+.week-gallery[class~="6lva"] {
+  --backdrop: url("/lessons/6lva/unit-3/week-1/art/australia-cover.webp");
+  --backdrop-tint: #103e4638;
+}
+.ballads-week {
+  --backdrop: url("/lessons/5si/unit-3/week-1/art/ballads-pop-up.webp");
+  --backdrop-tint: #27162944;
+}
+.week-gallery:is(.ballads-week, [class~="6si"], [class~="6lva"]) { isolation: isolate; }
+.week-gallery:is(.ballads-week, [class~="6si"], [class~="6lva"])::before {
   position: fixed;
   z-index: -1;
   inset: -28px;
   content: "";
-  background: linear-gradient(#27162955, #27162944), url("/lessons/5si/unit-3/week-1/art/ballads-pop-up.webp") center / cover;
+  background: linear-gradient(var(--backdrop-tint), var(--backdrop-tint)), var(--backdrop) center / cover;
   filter: blur(6px);
   pointer-events: none;
 }
@@ -68,4 +81,8 @@
 .ballads-week li a:hover { border-color: var(--accent); }
 .ballads-week .lesson-copy { border-top: 1px solid #dec4ad; }
 
-.ballads-week nav a { color: #fff4e8; background: #271629ed; border-radius: .45rem; padding-inline: .65rem; }
+.week-gallery:is(.ballads-week, [class~="6si"], [class~="6lva"]) nav a { color: #fff4e8; background: var(--banner); border-radius: .45rem; padding-inline: .65rem; }
+
+.week-gallery:is([class~="6si"], [class~="6lva"]) li a {
+  box-shadow: 0 6px 18px #1017273b;
+}
