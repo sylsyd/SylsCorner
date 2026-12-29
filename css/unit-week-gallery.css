@@ -1,0 +1,38 @@
+.week-gallery {
+  --accent: #9a3048;
+  --banner: #301e2d;
+  margin: 0;
+  background: #faf9f7;
+  color: #102544;
+  font: 1rem/1.5 var(--deck-sans);
+}
+.week-gallery[class~="6si"] { --accent: #444786; --banner: #1f254a; }
+.week-gallery[class~="6lva"] { --accent: #17635c; --banner: #103e46; }
+.week-gallery main { max-width: 76rem; margin: auto; padding: 1.25rem clamp(1rem, 4vw, 3rem) 3rem; }
+.week-gallery nav { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-bottom: 1rem; }
+.week-gallery nav a { color: var(--accent); text-underline-offset: .2em; padding-block: .3rem; }
+.week-hero {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: clamp(13rem, 26vw, 21rem);
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--banner);
+  color: white;
+}
+.week-hero img, .week-hero::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.week-hero img { z-index: -2; object-fit: cover; object-position: center 48%; }
+.week-hero::after { z-index: -1; content: ""; background: linear-gradient(90deg, var(--banner), transparent 86%), linear-gradient(0deg, #081323b3, transparent 75%); }
+.week-hero div { padding: clamp(1.25rem, 5vw, 3.6rem); }
+.week-hero p { margin: 0 0 .45rem; font-weight: 600; }
+.week-hero h1 { margin: 0; font: 400 clamp(2.3rem, 5vw, 4.5rem)/1.05 var(--deck-serif); }
+.week-gallery ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; padding: 0; margin: 1.25rem 0 0; list-style: none; }
+.week-gallery li a { display: block; height: 100%; overflow: hidden; color: inherit; background: white; border: 1px solid #e0e3e7; border-radius: .85rem; box-shadow: 0 4px 14px #10254409; text-decoration: none; }
+.week-gallery li a:hover { border-color: var(--accent); }
+.week-gallery li img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--banner); }
+.lesson-copy { padding: .85rem 1rem 1.1rem; }
+.lesson-copy span { display: block; color: var(--accent); margin-bottom: .25rem; font-size: .85rem; font-weight: 600; }
+.lesson-copy strong { display: block; font: 400 clamp(1.14rem, 2vw, 1.4rem)/1.3 var(--deck-serif); }
+.week-gallery a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
