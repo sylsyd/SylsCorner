@@ -17,7 +17,8 @@
       padding: .4rem .8rem; border: 0; border-radius: .4rem; background: rgb(0 0 0 / 80%);
       color: inherit; font: inherit; text-decoration: none; cursor: pointer; pointer-events: auto;
     }
-    .actions a { margin-inline-start: auto; }
+    .actions { flex-wrap: wrap; }
+    .actions a:first-of-type { margin-inline-start: auto; }
     .actions [hidden] { display: none; }
     :focus-visible { outline: 3px solid #f1c77d; outline-offset: 2px; }
   </style>
@@ -27,6 +28,7 @@
     <video id="intro" src="intro.mp4" autoplay playsinline preload="auto" aria-label="Ballads introduction"></video>
     <div class="actions">
       <button id="sound" type="button" hidden>Turn sound on</button>
+      <a href="week-1/">Week 1 lessons →</a>
       <a id="planner" href="scope-and-sequence.html">Scope and sequence →</a>
     </div>
   </main>

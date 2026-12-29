@@ -11,12 +11,14 @@
     .cover, video { position: absolute; inset: 0; width: 100%; height: 100%; }
     .cover { color: inherit; }
     video { object-fit: contain; }
-    .action, .back, button { border: 1px solid #ffffff80; border-radius: 2rem; background: #211b16ed; color: white; padding: .65rem 1rem; }
+    .action, .back, .week-link, button { border: 1px solid #ffffff80; border-radius: 2rem; background: #211b16ed; color: white; padding: .65rem 1rem; }
     .action { position: absolute; bottom: max(1.5rem, env(safe-area-inset-bottom)); right: 1rem; }
     .back, button { position: absolute; top: 1rem; text-decoration: none; }
     .back { left: 1rem; }
     button { right: 1rem; cursor: pointer; font: inherit; }
     :focus-visible { outline: 3px solid #ffd480; outline-offset: 3px; }
+    .week-link { position: absolute; bottom: max(1.5rem, env(safe-area-inset-bottom)); left: 1rem; text-decoration: none; }
+    @media (max-width: 420px) { .week-link { bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 3.5rem); } }
     .cover:focus-visible { outline-offset: -5px; }
   </style>
 </head>
@@ -28,6 +30,7 @@
     </a>
     <a class="back" href="../../../classes.html?class=6LVA">← 6LVA</a>
     <button type="button" hidden>Turn sound on</button>
+    <a class="week-link" href="week-1/">Week 1 lessons →</a>
   </main>
   <script>
     const video = document.querySelector('video');
